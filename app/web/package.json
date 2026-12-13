@@ -1,0 +1,114 @@
+{
+  "name": "@portfolio/web",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./rpc": "./app/rpc/admin-service.ts"
+  },
+  "scripts": {
+    "dev": "wireit",
+    "build": "wireit",
+    "preview": "wireit",
+    "typecheck": "wireit",
+    "migrate:local": "wireit",
+    "migrate:dev": "wireit",
+    "migrate:prod": "wireit",
+    "deploy:dev": "wireit",
+    "deploy:prod": "wireit"
+  },
+  "wireit": {
+    "dev": {
+      "command": "vite --port 5173",
+      "service": {
+        "readyWhen": {
+          "lineMatches": "Local:"
+        }
+      },
+      "dependencies": [
+        "migrate:local"
+      ]
+    },
+    "build": {
+      "command": "vite build --mode client && vite build",
+      "files": [
+        "app/**",
+        "public/**",
+        "vite.config.ts",
+        "tsconfig.json",
+        "../../pkg/*/src/**"
+      ],
+      "output": [
+        "dist/**"
+      ]
+    },
+    "preview": {
+      "#comment": "ビルド済みの Worker を wrangler dev で起動する。dev registry に登録されるため、admin から Service Binding (AdminService) で呼び出せる",
+      "command": "wrangler dev --port 8800",
+      "service": {
+        "readyWhen": {
+          "lineMatches": "Ready on"
+        }
+      },
+      "dependencies": [
+        "build",
+        "migrate:local"
+      ]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json",
+      "files": [
+        "app/**",
+        "vite.config.ts",
+        "tsconfig.json",
+        "../../tsconfig.base.json",
+        "../../pkg/*/src/**"
+      ],
+      "output": []
+    },
+    "migrate:local": {
+      "command": "wrangler d1 migrations apply DB --local",
+      "files": [
+        "../../pkg/db/migrations/**"
+      ],
+      "output": []
+    },
+    "migrate:dev": {
+      "command": "wrangler d1 migrations apply DB --remote --env dev"
+    },
+    "migrate:prod": {
+      "command": "wrangler d1 migrations apply DB --remote --env production"
+    },
+    "deploy:dev": {
+      "command": "wrangler deploy --env dev",
+      "dependencies": [
+        "build",
+        "migrate:dev"
+      ]
+    },
+    "deploy:prod": {
+      "command": "wrangler deploy --env production",
+      "dependencies": [
+        "build",
+        "migrate:prod"
+      ]
+    }
+  },
+  "dependencies": {
+    "@portfolio/db": "workspace:*",
+    "@portfolio/markdown": "workspace:*",
+    "@portfolio/schema": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.2",
+    "honox": "^0.1.63"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@hono/vite-build": "^1.13.0",
+    "@hono/vite-dev-server": "^0.26.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "wrangler": "^4.173.1"
+  }
+}

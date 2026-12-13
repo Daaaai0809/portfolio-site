@@ -1,0 +1,92 @@
+{
+  "name": "@portfolio/admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wireit",
+    "build": "wireit",
+    "preview": "wireit",
+    "typecheck": "wireit",
+    "deploy:dev": "wireit",
+    "deploy:prod": "wireit"
+  },
+  "wireit": {
+    "dev": {
+      "#comment": "Service Binding (PORTFOLIO_WEB) の接続先として web を wrangler dev で起動する",
+      "command": "vite --port 5174",
+      "service": {
+        "readyWhen": {
+          "lineMatches": "Local:"
+        }
+      },
+      "dependencies": [
+        "../web:preview"
+      ]
+    },
+    "build": {
+      "command": "vite build --mode client && vite build",
+      "files": [
+        "app/**",
+        "public/**",
+        "vite.config.ts",
+        "tsconfig.json",
+        "../../pkg/*/src/**"
+      ],
+      "output": [
+        "dist/**"
+      ]
+    },
+    "preview": {
+      "command": "wrangler dev --port 8801",
+      "service": {
+        "readyWhen": {
+          "lineMatches": "Ready on"
+        }
+      },
+      "dependencies": [
+        "build",
+        "../web:preview"
+      ]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json",
+      "files": [
+        "app/**",
+        "vite.config.ts",
+        "tsconfig.json",
+        "../../tsconfig.base.json",
+        "../../pkg/*/src/**"
+      ],
+      "output": []
+    },
+    "deploy:dev": {
+      "command": "wrangler deploy --env dev",
+      "dependencies": [
+        "build"
+      ]
+    },
+    "deploy:prod": {
+      "command": "wrangler deploy --env production",
+      "dependencies": [
+        "build"
+      ]
+    }
+  },
+  "dependencies": {
+    "@portfolio/markdown": "workspace:*",
+    "@portfolio/schema": "workspace:*",
+    "hono": "^5.0.2",
+    "honox": "^0.1.63"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@hono/vite-build": "^1.13.0",
+    "@hono/vite-dev-server": "^0.26.1",
+    "@portfolio/web": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "wrangler": "^4.173.1"
+  }
+}

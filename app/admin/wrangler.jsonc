@@ -1,0 +1,59 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // NOTE: Blog / Product の管理画面 Worker。Cloudflare Zero Trust (Access + GitHub IdP) で保護する
+  // DB / R2 の binding は持たせず、web Worker の AdminService を Service Binding (RPC) で呼び出して操作する
+  "name": "portfolio-admin",
+  "main": "./dist/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // NOTE: Access を経由しない経路を作らないため、workers.dev / Preview URL は無効にする
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    // NOTE: Access の JWT (Cf-Access-Jwt-Assertion) 検証に使う。値は公開されても問題ないが、実際の値は env ごとに設定する
+    // 例: <team-name>.cloudflareaccess.com
+    "CF_ACCESS_TEAM_DOMAIN": "",
+    "CF_ACCESS_AUD": "",
+    // NOTE: ログインを許可する GitHub アカウント
+    "ALLOWED_GITHUB_LOGIN": "Daaaai0809",
+  },
+  "services": [
+    { "binding": "PORTFOLIO_WEB", "service": "portfolio-web", "entrypoint": "AdminService" },
+  ],
+  "env": {
+    "dev": {
+      "name": "portfolio-admin-dev",
+      "vars": {
+        // TODO: Zero Trust で Access Application を作成後に設定する
+        "CF_ACCESS_TEAM_DOMAIN": "",
+        "CF_ACCESS_AUD": "",
+        "ALLOWED_GITHUB_LOGIN": "Daaaai0809",
+      },
+      "services": [
+        {
+          "binding": "PORTFOLIO_WEB",
+          "service": "portfolio-web-dev",
+          "entrypoint": "AdminService",
+        },
+      ],
+    },
+    "production": {
+      "name": "portfolio-admin",
+      "vars": {
+        // TODO: Zero Trust で Access Application を作成後に設定する
+        "CF_ACCESS_TEAM_DOMAIN": "",
+        "CF_ACCESS_AUD": "",
+        "ALLOWED_GITHUB_LOGIN": "Daaaai0809",
+      },
+      "services": [
+        { "binding": "PORTFOLIO_WEB", "service": "portfolio-web", "entrypoint": "AdminService" },
+      ],
+    },
+  },
+}

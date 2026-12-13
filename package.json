@@ -1,0 +1,95 @@
+{
+  "name": "portfolio-site",
+  "private": true,
+  "workspaces": [
+    "app/*",
+    "pkg/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "lint": "wireit",
+    "lint:fix": "wireit",
+    "format": "wireit",
+    "format:check": "wireit",
+    "typecheck": "wireit",
+    "build": "wireit",
+    "build:web": "wireit",
+    "build:admin": "wireit",
+    "start": "wireit",
+    "start:web": "wireit",
+    "start:admin": "wireit",
+    "db:generate": "wireit",
+    "db:migrate:local": "wireit"
+  },
+  "wireit": {
+    "lint": {
+      "command": "oxlint"
+    },
+    "lint:fix": {
+      "command": "oxlint --fix"
+    },
+    "format": {
+      "command": "oxfmt"
+    },
+    "format:check": {
+      "command": "oxfmt --check"
+    },
+    "typecheck": {
+      "dependencies": [
+        "./pkg/db:typecheck",
+        "./pkg/schema:typecheck",
+        "./pkg/markdown:typecheck",
+        "./app/web:typecheck",
+        "./app/admin:typecheck"
+      ]
+    },
+    "build": {
+      "dependencies": [
+        "./app/web:build",
+        "./app/admin:build"
+      ]
+    },
+    "build:web": {
+      "dependencies": [
+        "./app/web:build"
+      ]
+    },
+    "build:admin": {
+      "dependencies": [
+        "./app/admin:build"
+      ]
+    },
+    "start": {
+      "dependencies": [
+        "./app/web:dev",
+        "./app/admin:dev"
+      ]
+    },
+    "start:web": {
+      "dependencies": [
+        "./app/web:dev"
+      ]
+    },
+    "start:admin": {
+      "dependencies": [
+        "./app/admin:dev"
+      ]
+    },
+    "db:generate": {
+      "dependencies": [
+        "./pkg/db:generate"
+      ]
+    },
+    "db:migrate:local": {
+      "dependencies": [
+        "./app/web:migrate:local"
+      ]
+    }
+  },
+  "devDependencies": {
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "typescript": "^7.0.2",
+    "wireit": "^0.15.0"
+  }
+}
