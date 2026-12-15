@@ -34,13 +34,16 @@ export const appError = (code: ErrorCode, message: string, fieldErrors?: FieldEr
 
 /** zod のエラーをフィールドごとのメッセージに変換する。ルート (パスなし) のエラーは含めない */
 export const toFieldErrors = (error: z.ZodError): FieldErrors => {
-  const fieldErrors: FieldErrors = {};
+  // NOTE: `constructor` / `__proto__` などのキーで継承プロパティを参照しないよう Map に集めてから own プロパティとして組み立てる
+  const fieldErrors = new Map<string, string[]>();
   for (const issue of error.issues) {
     if (issue.path.length === 0) continue;
     const key = issue.path.map(String).join(".");
-    (fieldErrors[key] ??= []).push(issue.message);
+    const messages = fieldErrors.get(key);
+    if (messages) messages.push(issue.message);
+    else fieldErrors.set(key, [issue.message]);
   }
-  return fieldErrors;
+  return Object.fromEntries(fieldErrors);
 };
 
 /** zod のエラーから VALIDATION_ERROR を作る */
