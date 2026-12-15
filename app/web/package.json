@@ -106,6 +106,7 @@
     "@hono/vite-build": "^1.13.0",
     "@hono/vite-dev-server": "^0.26.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@vanilla-extract/vite-plugin": "^5.2.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
