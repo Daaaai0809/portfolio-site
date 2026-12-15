@@ -9,7 +9,7 @@ import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
-import { rehypeFootnoteLinks } from "./rehype-footnote-links";
+import { rehypeFragmentLinks } from "./rehype-fragment-links";
 import { sanitizeSchema } from "./sanitize-schema";
 
 // NOTE: rehype-sanitize の後に KaTeX・ハイライト・見出し ID を付ける。
@@ -22,7 +22,7 @@ const processor = unified()
   .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: "" })
   .use(rehypeRaw)
   .use(rehypeSanitize, sanitizeSchema)
-  .use(rehypeFootnoteLinks)
+  .use(rehypeFragmentLinks)
   .use(rehypeKatex)
   .use(rehypeHighlight)
   .use(rehypeSlug)

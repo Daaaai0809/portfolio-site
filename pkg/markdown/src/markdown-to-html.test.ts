@@ -112,6 +112,26 @@ describe("見出し", () => {
   });
 });
 
+describe("ページ内リンク", () => {
+  test("生 HTML で id を付けた要素へのリンクを、接頭辞付きの id に合わせる", () => {
+    const html = render(["[jump](#part)", "", '<h2 id="part">Part</h2>'].join("\n"));
+
+    expect(html).toContain('<a href="#user-content-part">jump</a>');
+    expect(html).toContain('<h2 id="user-content-part">Part</h2>');
+  });
+
+  test("rehype-slug が付ける見出しの id へのリンクは書き換えない", () => {
+    const html = render(["[見出しへ](#見出し)", "", "## 見出し"].join("\n"));
+
+    expect(html).toContain('<a href="#%E8%A6%8B%E5%87%BA%E3%81%97">見出しへ</a>');
+    expect(html).toContain('<h2 id="見出し">見出し</h2>');
+  });
+
+  test("存在しない id へのリンクは書き換えない", () => {
+    expect(render("[x](#missing)")).toBe('<p><a href="#missing">x</a></p>');
+  });
+});
+
 describe("生 HTML", () => {
   test("許可リストにある要素は残す", () => {
     const html = render(
