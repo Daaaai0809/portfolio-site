@@ -43,6 +43,13 @@ describe("GFM", () => {
     expect(html).toContain('<a href="#user-content-fnref-1" data-footnote-backref');
     expect(html).not.toContain("user-content-user-content-");
   });
+
+  test("脚注の参照の aria-describedby が脚注の見出しの id と一致する", () => {
+    const html = render(["本文[^1]", "", "[^1]: 注釈"].join("\n"));
+
+    expect(html).toContain('aria-describedby="user-content-footnote-label"');
+    expect(html).toContain('id="user-content-footnote-label"');
+  });
 });
 
 describe("数式 (KaTeX)", () => {
