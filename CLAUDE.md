@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+プロジェクトの構成・スクリプト・環境は [README.md](README.md) を参照する。ここには作業の進め方を記す。
+
+## ブランチ運用 (Epic Issue 共通)
+
+```
+main
+ └─ develop
+     └─ feature/#<epic番号>-<epic の概要>            … Epic ごとのブランチ (develop から切る)
+         └─ <作業内容>/#<issue番号>-<作業の概要>    … Issue ごとの作業ブランチ (feature から切る)
+```
+
+- Epic に着手するときは `develop` から Epic 用ブランチを切る
+  - 命名: `feature/#<epic番号>-<概要>` (例: `feature/#1-foundation`)
+- Epic の子 Issue は Epic 用ブランチから作業ブランチを切って作業する
+  - 命名: `<簡単な作業内容の英語>/#<issue番号>-<概要>` (例: `schema/#6-common-schema`)
+  - Issue 番号以降の文言は単語を `-` で接続する (英小文字)
+- PR の向き先
+  - 作業ブランチ → Epic 用ブランチ (`feature/#...`)
+  - Epic の子 Issue がすべてマージされたら Epic 用ブランチ → `develop`
+- 依存する Issue (例: #7 は #6 に依存) は、依存先の作業ブランチが Epic 用ブランチにマージされた後に、最新の Epic 用ブランチから切って着手する
+- PR のマージは人が行う。エージェントはマージしない
+
+## 並列作業
+
+- 依存関係のない Issue は、Issue ごとに別のセッション (worktree) を作成して並列に作業する
+- 依存関係のある Issue は、依存先を担当したセッションで依存先のマージ後に続けて対応する
+- 同じファイルを複数のセッションで同時に編集しない
+
+## PR
+
+- PR を作成したら、その PR に `@codex review` とコメントを送信する
+  ```sh
+  gh pr comment <PR番号> --body "@codex review"
+  ```
+- PR 本文には対応する Issue (`Closes #<番号>`) を記載する
+
+## Cloudflare 側の操作
+
+- Cloudflare ダッシュボード (Zero Trust / D1 / R2 / Workers の設定など) での操作は Claude in Chrome (ユーザーの Chrome のブラウザ) で行う
+- 秘密情報 (トークン・シークレット) の入力はユーザーが行う
+
+## 不明点の確認
+
+- 不明点や仕様が固まっていない箇所は推測で作業せず、必ず選択式の質問 (AskUserQuestion) でユーザーに確認してから進める
