@@ -63,7 +63,8 @@ export const header = style({
   justifyContent: "space-between",
   gap: space(4),
   paddingInline: space(6),
-  paddingTop: space(5),
+  paddingTop: space(6),
+  paddingBottom: space(2),
 });
 
 export const title = style({
@@ -78,10 +79,15 @@ export const description = style({
   color: vars.color.muted,
 });
 
+// NOTE: 本文はスクロールする領域なので、上下にも余白を持たせて最後の要素やフォーカスリング (outline) が切れないようにする
 export const body = style({
   overflowY: "auto",
   paddingInline: space(6),
-  paddingTop: space(4),
+  paddingBlock: space(4),
+  selectors: {
+    // フッターがないときは、モーダルの下端までの余白をヘッダーの上と揃える
+    "&:last-child": { paddingBottom: space(6) },
+  },
 });
 
 export const footer = style({
@@ -90,8 +96,8 @@ export const footer = style({
   justifyContent: "flex-end",
   gap: space(3),
   paddingInline: space(6),
-  paddingBottom: space(5),
   paddingTop: space(4),
+  paddingBottom: space(6),
 });
 
 export const close = style({
