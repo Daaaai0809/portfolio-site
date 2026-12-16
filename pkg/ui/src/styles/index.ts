@@ -3,6 +3,7 @@
 import "./reset.css";
 import "./theme.css";
 import "./base.css";
+import "./utilities.css";
 
 // NOTE: HonoX は Server Component が import した CSS を配信しないため、コンポーネントのスタイルもここでまとめて含める (story 用は除く)
 import.meta.glob(["../components/**/*.css.ts", "!../components/**/*.stories.css.ts"], {
