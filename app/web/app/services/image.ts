@@ -42,8 +42,11 @@ const matchesSignature = (contentType: ImageContentType, bytes: Uint8Array): boo
 
 // NOTE: <img> 以外 (直接開く・<object> で埋め込む等) で表示されたときにスクリプトが動かないよう、スクリプトを実行できる要素・属性を含む SVG を拒否する
 // Workers には XML パーサーがないため、名前空間の接頭辞 (`<s:script>` 等) と文字参照 (`&#106;avascript:` 等) を考慮したパターンで判定する
-/** 要素名・属性名に付く名前空間の接頭辞 (`s:` / `xlink:` など) */
-const PREFIX = String.raw`(?:[\w.-]+:)?`;
+/**
+ * 要素名・属性名に付く名前空間の接頭辞 (`s:` / `xlink:` など)
+ * NOTE: XML の名前には非 ASCII 文字 (`é:` 等) も使えるため、名前の区切りになる文字以外はすべて接頭辞として扱う
+ */
+const PREFIX = String.raw`(?:[^\s<>/="':]+:)?`;
 const element = (names: string) => new RegExp(String.raw`<\s*${PREFIX}(?:${names})(?=[\s/>])`, "i");
 
 const UNSAFE_SVG_PATTERNS: { pattern: RegExp; label: string }[] = [
@@ -85,7 +88,8 @@ const findUnsafeSvg = (bytes: Uint8Array): string | null => {
   } catch {
     return "UTF-8 のテキストではありません";
   }
-  if (!/<\s*(?:[\w.-]+:)?svg[\s>]/i.test(text)) return "<svg> 要素がありません";
+  if (!new RegExp(String.raw`<\s*${PREFIX}svg[\s>]`, "i").test(text))
+    return "<svg> 要素がありません";
 
   const unsafeMarkup = UNSAFE_SVG_PATTERNS.find(({ pattern }) => pattern.test(text));
   if (unsafeMarkup) return unsafeMarkup.label;
