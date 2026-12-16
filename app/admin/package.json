@@ -12,7 +12,7 @@
   },
   "wireit": {
     "dev": {
-      "#comment": "Service Binding (PORTFOLIO_WEB) の接続先として web を wrangler dev で起動する",
+      "#comment": "Service Binding (PORTFOLIO_WEB) の接続先として web を wrangler dev で起動する。アップロードした画像 (ローカルの R2) を配信するため web の Vite の dev サーバーも起動する",
       "command": "vite --port 5174",
       "service": {
         "readyWhen": {
@@ -20,7 +20,8 @@
         }
       },
       "dependencies": [
-        "../web:preview"
+        "../web:preview",
+        "../web:dev"
       ]
     },
     "build": {

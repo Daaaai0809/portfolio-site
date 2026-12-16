@@ -6,4 +6,6 @@
 export type WebBindings = {
   DB: D1Database;
   BUCKET: R2Bucket;
+  /** R2 のカスタムドメイン (CDN) のベース URL。画像の配信 URL はこれとオブジェクトキーを結合して生成する */
+  ASSETS_BASE_URL: string;
 };
