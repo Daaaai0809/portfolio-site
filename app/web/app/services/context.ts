@@ -12,12 +12,15 @@ export type Audience = "public" | "admin";
 export type ServiceContext = {
   db: Database;
   bucket: R2Bucket;
+  /** R2 のカスタムドメイン (CDN) のベース URL */
+  assetsBaseUrl: string;
   audience: Audience;
 };
 
 export const createServiceContext = (env: WebBindings, audience: Audience): ServiceContext => ({
   db: createDb(env.DB),
   bucket: env.BUCKET,
+  assetsBaseUrl: env.ASSETS_BASE_URL,
   audience,
 });
 
