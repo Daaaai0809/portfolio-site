@@ -56,13 +56,14 @@ const roles = [
   ["surfaceHover", "surface の hover"],
   ["foreground", "本文"],
   ["muted", "補足のテキスト"],
-  ["subtle", "placeholder・アイコン"],
+  ["subtle", "アイコン・控えめな文字"],
   ["border", "区切り線・枠"],
   ["borderStrong", "入力欄の枠"],
   ["ring", "focus ring"],
   ["link", "リンク"],
   ["onPrimary", "primary の塗りの上の文字"],
   ["dangerText", "エラーの文字"],
+  ["placeholder", "入力欄の placeholder"],
 ] as const;
 
 export const Colors: Story = {

@@ -55,7 +55,7 @@ export const control = recipe({
     transitionProperty: "border-color, box-shadow",
     transitionDuration: "150ms",
     selectors: {
-      "&::placeholder": { color: vars.color.subtle },
+      "&::placeholder": { color: vars.color.placeholder, opacity: 1 },
       "&:hover:not(:disabled, [readonly])": { borderColor: vars.color.ring },
       "&:focus-visible": {
         outline: `2px solid ${vars.color.ring}`,

@@ -40,6 +40,7 @@ const roleKeys = {
   link: true,
   onPrimary: true,
   dangerText: true,
+  placeholder: true,
 };
 
 /** 用途ごとの色 (ライト) */
@@ -56,6 +57,8 @@ const lightRoles: Record<keyof typeof roleKeys, string> = {
   link: p[700],
   onPrimary: "#fff",
   dangerText: vars.color.danger[700],
+  // NOTE: 入力済みの文字と区別できるよう、彩度を抑えたグレー寄りの色にする
+  placeholder: "oklch(55% 0.02 310.05)",
 };
 
 /** 用途ごとの色 (ダーク) */
@@ -73,6 +76,7 @@ const darkRoles: Record<keyof typeof roleKeys, string> = {
   onPrimary: "#fff",
   // NOTE: 暗い背景でも読めるよう、danger[500] より明るい赤にする
   dangerText: "oklch(70.4% 0.191 22.216)",
+  placeholder: "oklch(68% 0.03 310.05)",
 };
 
 createGlobalTheme(":root", vars, {
