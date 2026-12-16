@@ -12,6 +12,7 @@ pkg/
   db/       @portfolio/db        Drizzle のスキーマ定義・マイグレーション
   schema/   @portfolio/schema    web / admin で共有する入出力の型・バリデーション (zod)
   markdown/ @portfolio/markdown  Markdown (GFM + 拡張記法) の変換
+  ui/       @portfolio/ui        デザイントークン (Tailwind v4 の @theme)・UI コンポーネント・Storybook
 ```
 
 ```
@@ -36,6 +37,13 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 | Package manager | bun (workspaces)                                |
 | Task runner     | wireit                                          |
 | Lint / Format   | oxlint / oxfmt                                  |
+| UI カタログ     | Storybook (html-vite + hono/jsx/dom)            |
+
+## デザイントークン・UI コンポーネント
+
+- トークンは `pkg/ui/src/styles/theme.css` に Tailwind v4 の `@theme` で定義する。ベースカラー `#210033` の明度スケール (`primary-50`〜`primary-950`)、セマンティックカラー (`success` / `info` / `caution` / `danger`)、用途ごとの色 (`background` / `foreground` / `border` / `ring` など)、フォント・余白・角丸・影
+- web / admin は `style.css` で `@import "@portfolio/ui/styles.css"` を読み込む。pkg/ui のコンポーネントが使うクラスもアプリの CSS に生成される
+- コンポーネントは hono/jsx で書き、Storybook (`@storybook/html-vite`) では `renderJsx` (`pkg/ui/src/render.ts`) で hono/jsx/dom を使って描画する。トークンの一覧は Storybook の `Tokens` で確認する
 
 ## セットアップ
 
@@ -52,6 +60,8 @@ bun install
 | `bun run start`                   | web (http://localhost:5173) / admin (http://localhost:5174) を Vite で起動する。admin の Service Binding 用に web を wrangler dev (http://localhost:8800) でも起動する |
 | `bun run start:web`               | web のみを Vite で起動する                                                                                                                                             |
 | `bun run start:admin`             | admin を起動する (Service Binding 用の web の wrangler dev と、画像配信用の web の Vite も起動する)                                                                    |
+| `bun run storybook`               | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                                 |
+| `bun run build:storybook`         | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                                       |
 | `bun run build`                   | web / admin をビルドする                                                                                                                                               |
 | `bun run typecheck`               | 全パッケージを型チェックする                                                                                                                                           |
 | `bun run test`                    | テストを実行する (bun test)                                                                                                                                            |

@@ -1,0 +1,13 @@
+@import "tailwindcss" source(none);
+@import "../src/styles/theme.css";
+@source "../src";
+
+/* NOTE: Tokens の story はクラス名を動的に組み立てるため、走査では検出されない。一覧に出すクラスをここで生成する */
+@source inline("bg-{primary,success,info,caution,danger}-{50,100,200,300,400,500,600,700,800,900,950}");
+@source inline("bg-{background,surface,surface-hover,foreground,muted,subtle,border,border-strong,ring}");
+@source inline("rounded-{sm,md,lg,xl,full}");
+@source inline("shadow-{xs,sm,md,lg}");
+
+body {
+  @apply bg-background font-sans text-foreground;
+}

@@ -1,0 +1,94 @@
+/*
+ * @portfolio/ui のデザイントークン (Tailwind v4 の @theme)
+ *
+ * アプリからは styles.css (トークン + pkg/ui のコンポーネントの走査) を読み込む。
+ * このファイルはトークンだけを定義する (Storybook からも読み込む)
+ */
+@theme {
+  /*
+   * カラースケール: ベースカラー #210033 (oklch(19.1% 0.097 310.05)) の色相を固定し、明度を調整したもの
+   * 950 がベースカラーそのもの。chroma は sRGB の色域に収まる範囲で中間の明度ほど高くしている
+   */
+  --color-primary-50: oklch(97.5% 0.014 310.05);
+  --color-primary-100: oklch(94.5% 0.032 310.05);
+  --color-primary-200: oklch(88.5% 0.069 310.05);
+  --color-primary-300: oklch(80% 0.12 310.05);
+  --color-primary-400: oklch(70% 0.17 310.05);
+  --color-primary-500: oklch(60% 0.2 310.05);
+  --color-primary-600: oklch(51% 0.21 310.05);
+  --color-primary-700: oklch(43% 0.19 310.05);
+  --color-primary-800: oklch(35.5% 0.16 310.05);
+  --color-primary-900: oklch(28.5% 0.13 310.05);
+  --color-primary-950: oklch(19.1% 0.097 310.05);
+
+  /*
+   * セマンティックカラー: Tailwind の既定のパレット (green / blue / amber / red) と同じ値
+   * 50/100: 背景, 500/600: アイコン・塗り, 700/800: テキスト・hover
+   */
+  --color-success-50: oklch(98.2% 0.018 155.826);
+  --color-success-100: oklch(96.2% 0.044 156.743);
+  --color-success-500: oklch(72.3% 0.219 149.579);
+  --color-success-600: oklch(62.7% 0.194 149.214);
+  --color-success-700: oklch(52.7% 0.154 150.069);
+  --color-success-800: oklch(44.8% 0.119 151.328);
+
+  --color-info-50: oklch(97% 0.014 254.604);
+  --color-info-100: oklch(93.2% 0.032 255.585);
+  --color-info-500: oklch(62.3% 0.214 259.815);
+  --color-info-600: oklch(54.6% 0.245 262.881);
+  --color-info-700: oklch(48.8% 0.243 264.376);
+  --color-info-800: oklch(42.4% 0.199 265.638);
+
+  --color-caution-50: oklch(98.7% 0.022 95.277);
+  --color-caution-100: oklch(96.2% 0.059 95.617);
+  --color-caution-500: oklch(76.9% 0.188 70.08);
+  --color-caution-600: oklch(66.6% 0.179 58.318);
+  --color-caution-700: oklch(55.5% 0.163 48.998);
+  --color-caution-800: oklch(47.3% 0.137 46.201);
+
+  --color-danger-50: oklch(97.1% 0.013 17.38);
+  --color-danger-100: oklch(93.6% 0.032 17.717);
+  --color-danger-500: oklch(63.7% 0.237 25.331);
+  --color-danger-600: oklch(57.7% 0.245 27.325);
+  --color-danger-700: oklch(50.5% 0.213 27.518);
+  --color-danger-800: oklch(44.4% 0.177 26.899);
+
+  /* タイポグラフィ */
+  --font-sans:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo",
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
+
+  /* 余白: Tailwind の既定と同じ 4px 刻み (p-4 = 1rem) */
+  --spacing: 0.25rem;
+
+  /* 角丸 */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* 影: ベースカラー (#210033 = rgb(33 0 51)) で色を付ける */
+  --shadow-xs: 0 1px 2px 0 rgb(33 0 51 / 0.06);
+  --shadow-sm: 0 1px 3px 0 rgb(33 0 51 / 0.1), 0 1px 2px -1px rgb(33 0 51 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(33 0 51 / 0.1), 0 2px 4px -2px rgb(33 0 51 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(33 0 51 / 0.1), 0 4px 6px -4px rgb(33 0 51 / 0.1);
+}
+
+/*
+ * 用途ごとの色 (背景・テキスト・border・focus ring)。コンポーネントは原則こちらを使う
+ * inline にして、utility が --color-primary-* を直接参照するようにする
+ */
+@theme inline {
+  --color-background: var(--color-white);
+  --color-surface: var(--color-primary-50);
+  --color-surface-hover: var(--color-primary-100);
+  --color-foreground: var(--color-primary-950);
+  --color-muted: var(--color-primary-800);
+  --color-subtle: var(--color-primary-600);
+  --color-border: var(--color-primary-200);
+  --color-border-strong: var(--color-primary-300);
+  --color-ring: var(--color-primary-500);
+}

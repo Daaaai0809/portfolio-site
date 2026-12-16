@@ -1,0 +1,58 @@
+{
+  "name": "@portfolio/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./styles.css": "./src/styles/index.css",
+    "./theme.css": "./src/styles/theme.css"
+  },
+  "scripts": {
+    "typecheck": "wireit",
+    "storybook": "wireit",
+    "build:storybook": "wireit"
+  },
+  "wireit": {
+    "typecheck": {
+      "command": "tsc -p tsconfig.json",
+      "files": [
+        "src/**",
+        ".storybook/**",
+        "tsconfig.json",
+        "../../tsconfig.base.json"
+      ],
+      "output": []
+    },
+    "storybook": {
+      "command": "storybook dev --port 6006 --no-open",
+      "service": {
+        "readyWhen": {
+          "lineMatches": "Local:"
+        }
+      }
+    },
+    "build:storybook": {
+      "command": "storybook build --output-dir storybook-static",
+      "files": [
+        "src/**",
+        ".storybook/**",
+        "tsconfig.json"
+      ],
+      "output": [
+        "storybook-static/**"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "^11.0.6",
+    "@storybook/addon-docs": "^11.0.6",
+    "@storybook/html-vite": "^11.0.6",
+    "@tailwindcss/vite": "^4.3.5",
+    "storybook": "^11.0.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "peerDependencies": {
+    "hono": "^5.0.2"
+  }
+}
