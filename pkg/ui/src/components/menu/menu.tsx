@@ -44,6 +44,8 @@ export const Menu = ({
   const panelRef = useRef<HTMLDivElement>(null);
   // NOTE: ボタンで ↑ を押して開いたときは最後の項目にフォーカスする
   const focusLast = useRef(false);
+  // NOTE: anchor positioning に対応していないブラウザで、開いている間の位置の追従を止める関数
+  const stopFollowing = useRef<(() => void) | undefined>(undefined);
 
   const triggerId = `${id}-trigger`;
   const anchorName = `--${id.replace(/[^a-zA-Z0-9_-]/g, "-")}-anchor`;
@@ -82,11 +84,25 @@ export const Menu = ({
     trigger()?.setAttribute("aria-expanded", isOpen ? "true" : "false");
     if (isOpen) {
       placeFallback(panel);
+      // NOTE: anchor positioning がないときは、開いている間のスクロール・リサイズでボタンに追従させる
+      if (!supportsAnchor()) {
+        const follow = () => placeFallback(panel);
+        window.addEventListener("scroll", follow, { capture: true, passive: true });
+        window.addEventListener("resize", follow, { passive: true });
+        stopFollowing.current = () => {
+          window.removeEventListener("scroll", follow, { capture: true });
+          window.removeEventListener("resize", follow);
+        };
+      }
       const last = focusLast.current;
       focusLast.current = false;
       requestAnimationFrame(() => focusItem(last ? -1 : 0));
-    } else if (panel.contains(document.activeElement) || document.activeElement === document.body) {
-      trigger()?.focus();
+    } else {
+      stopFollowing.current?.();
+      stopFollowing.current = undefined;
+      if (panel.contains(document.activeElement) || document.activeElement === document.body) {
+        trigger()?.focus();
+      }
     }
   };
 
@@ -110,6 +126,15 @@ export const Menu = ({
         event.preventDefault();
         focusItem(-1);
         break;
+      case " ": {
+        // NOTE: リンクの項目は Space で選べない (ページがスクロールする) ため、クリックとして扱う。ボタンの項目はブラウザの標準の動作
+        const active = document.activeElement;
+        if (active instanceof HTMLAnchorElement && list.includes(active)) {
+          event.preventDefault();
+          active.click();
+        }
+        break;
+      }
       case "Tab":
         // NOTE: メニュー内では Tab で移動せず、閉じてボタンに戻る
         event.preventDefault();
@@ -207,10 +232,19 @@ export const MenuItem = (props: MenuItemProps) => {
     (event.currentTarget as HTMLElement).closest<HTMLElement>("[popover]")?.hidePopover();
 
   if (props.href !== undefined) {
-    const { href, tone: _tone, disabled: _disabled, onSelect: _onSelect, ...rest } = props;
+    const { href, tone: _tone, disabled: _disabled, onSelect: _onSelect, onClick, ...rest } = props;
     return (
       <a
         {...rest}
+        // NOTE: 無効なときは渡されたハンドラーも呼ばない。それ以外はハンドラーを呼んでからメニューを閉じる (遷移はそのまま行う)
+        onClick={(event: MouseEvent) => {
+          if (disabled) {
+            event.preventDefault();
+            return;
+          }
+          (onClick as ((event: MouseEvent) => void) | undefined)?.(event);
+          closeMenu(event);
+        }}
         role="menuitem"
         tabindex={-1}
         class={className}
