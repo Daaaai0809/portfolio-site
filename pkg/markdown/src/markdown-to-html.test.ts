@@ -139,6 +139,13 @@ describe("ページ内リンク", () => {
     expect(html).toContain('<h2 id="user-content-user-content-part">Part</h2>');
   });
 
+  test("生 HTML の <a name> へのリンクを、接頭辞付きの name に合わせる", () => {
+    const html = render(["[jump](#part)", "", '<a name="part"></a>'].join("\n"));
+
+    expect(html).toContain('<a href="#user-content-part">jump</a>');
+    expect(html).toContain('<a name="user-content-part"></a>');
+  });
+
   test("rehype-slug が付ける見出しの id へのリンクは書き換えない", () => {
     const html = render(["[見出しへ](#見出し)", "", "## 見出し"].join("\n"));
 

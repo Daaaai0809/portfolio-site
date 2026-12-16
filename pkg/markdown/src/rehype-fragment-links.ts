@@ -14,8 +14,10 @@ const prefix = sanitizeSchema.clobberPrefix ?? "";
 export const rehypeFragmentLinks = () => (tree: Root) => {
   const ids = new Set<string>();
   visit(tree, "element", (node) => {
-    const { id } = node.properties;
+    const { id, name } = node.properties;
     if (typeof id === "string") ids.add(id);
+    // NOTE: ブラウザは <a name> もページ内リンクのリンク先として扱う
+    if (node.tagName === "a" && typeof name === "string") ids.add(name);
   });
 
   visit(tree, "element", (node) => {
