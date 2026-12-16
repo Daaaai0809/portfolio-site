@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { charsetOf, isFetchableUrl, parseOgp } from "./ogp";
+import { charsetOf, decodeHtml, declaredCharsetOf, isFetchableUrl, parseOgp } from "./ogp";
 
 describe("isFetchableUrl", () => {
   test.each([
@@ -201,5 +201,50 @@ describe("parseOgp の HTML の解釈", () => {
     const started = performance.now();
     parseOgp(html, "https://example.com");
     expect(performance.now() - started).toBeLessThan(500);
+  });
+});
+
+describe("decodeHtml", () => {
+  // NOTE: 「テスト」の Shift_JIS
+  const sjisTest = [0x83, 0x65, 0x83, 0x58, 0x83, 0x67];
+  const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+  const bytesOf = (...parts: (string | number[])[]) =>
+    new Uint8Array(parts.flatMap((part) => (typeof part === "string" ? ascii(part) : part)));
+
+  test("Content-Type に charset がなければ <meta charset> の文字コードで読む", () => {
+    const bytes = bytesOf('<head><meta charset="shift_jis"><title>', sjisTest, "</title>");
+    expect(parseOgp(decodeHtml(bytes, "text/html"), "https://example.com").title).toBe("テスト");
+  });
+
+  test('<meta http-equiv="Content-Type"> の charset でも読む', () => {
+    const bytes = bytesOf(
+      '<meta http-equiv="Content-Type" content="text/html; charset=Shift_JIS"><title>',
+      sjisTest,
+      "</title>",
+    );
+    expect(parseOgp(decodeHtml(bytes, null), "https://example.com").title).toBe("テスト");
+  });
+
+  test("Content-Type の charset を HTML の中の宣言より優先する", () => {
+    const bytes = bytesOf('<meta charset="utf-8"><title>', sjisTest, "</title>");
+    expect(
+      parseOgp(decodeHtml(bytes, "text/html; charset=shift_jis"), "https://example.com").title,
+    ).toBe("テスト");
+  });
+
+  test("宣言がなければ UTF-8 で読む", () => {
+    const bytes = new TextEncoder().encode("<title>日本語</title>");
+    expect(parseOgp(decodeHtml(bytes, "text/html"), "https://example.com").title).toBe("日本語");
+  });
+
+  test("使えない文字コードの宣言は無視して UTF-8 で読む", () => {
+    const bytes = new TextEncoder().encode('<meta charset="no-such-charset"><title>日本語</title>');
+    expect(parseOgp(decodeHtml(bytes, null), "https://example.com").title).toBe("日本語");
+  });
+
+  test("コメントの中の宣言は無視する", () => {
+    expect(declaredCharsetOf('<!-- <meta charset="shift_jis"> --><meta charset="euc-jp">')).toBe(
+      "euc-jp",
+    );
   });
 });

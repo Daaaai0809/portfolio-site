@@ -5,7 +5,7 @@ import {
   ok,
   type Result,
 } from "@portfolio/schema";
-import { charsetOf, isFetchableUrl, parseOgp } from "../lib/ogp";
+import { decodeHtml, isFetchableUrl, parseOgp } from "../lib/ogp";
 import type { ServiceContext } from "./context";
 import { withInput } from "./result";
 
@@ -75,25 +75,25 @@ const fetchHtml = async (url: string): Promise<{ response: Response; url: string
  * NOTE: </head> で止めない。コメントや script の中の </head> で止めると、その後ろの meta を読めないまま結果をキャッシュしてしまうため
  */
 const readHtml = async (response: Response): Promise<string> => {
-  const charset = charsetOf(response.headers.get("content-type"));
-  let decoder: TextDecoder;
-  try {
-    decoder = new TextDecoder(charset ?? "utf-8");
-  } catch {
-    decoder = new TextDecoder("utf-8");
-  }
   const reader = response.body?.getReader();
   if (!reader) return "";
-  let html = "";
+  const chunks: Uint8Array[] = [];
   let bytes = 0;
   while (bytes < MAX_HTML_BYTES) {
     const { done, value } = await reader.read();
     if (done) break;
+    chunks.push(value);
     bytes += value.byteLength;
-    html += decoder.decode(value, { stream: true });
   }
   await reader.cancel().catch(() => {});
-  return html;
+  // NOTE: 文字コードを HTML の中の宣言からも決めるため、バイト列を集めてからまとめて文字列にする
+  const body = new Uint8Array(bytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return decodeHtml(body, response.headers.get("content-type"));
 };
 
 const fetchOgp = async (url: string): Promise<CachedOgp> => {

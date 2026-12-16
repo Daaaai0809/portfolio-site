@@ -183,6 +183,64 @@ const attributesOf = (tag: string): Record<string, string> => {
   return attributes;
 };
 
+/** 文字コードの宣言を探す範囲 (先頭からのバイト数) */
+const CHARSET_PRESCAN_BYTES = 4096;
+
+/**
+ * HTML の中の文字コードの宣言 (<meta charset> / <meta http-equiv="content-type" content="...; charset=...">) を探す
+ * NOTE: 宣言は ASCII で書かれるため、呼び出し側は先頭のバイトを latin1 等で読んだ文字列を渡してよい
+ */
+export const declaredCharsetOf = (html: string): string | undefined => {
+  for (const { name, tag } of startTagsOf(html)) {
+    if (name !== "meta") continue;
+    const attributes = attributesOf(tag);
+    const charset = attributes.charset?.trim();
+    if (charset) return charset;
+    if (attributes["http-equiv"]?.trim().toLowerCase() === "content-type") {
+      const declared = charsetOf(attributes.content ?? null);
+      if (declared) return declared;
+    }
+  }
+  return undefined;
+};
+
+/** BOM から文字コードを決める (なければ undefined) */
+const bomCharsetOf = (bytes: Uint8Array): string | undefined => {
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return "utf-8";
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return "utf-16be";
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return "utf-16le";
+  return undefined;
+};
+
+/** 使える文字コードなら TextDecoder を返す (使えなければ undefined) */
+const decoderOf = (charset: string | undefined): TextDecoder | undefined => {
+  if (!charset) return undefined;
+  try {
+    return new TextDecoder(charset);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * HTML のバイト列を文字列にする
+ *
+ * 文字コードは BOM → Content-Type の charset → HTML の中の宣言 → UTF-8 の順に決める
+ * NOTE: <meta charset="shift_jis"> だけで宣言しているページを UTF-8 で読むと文字化けするため、HTML の中の宣言も見る
+ */
+export const decodeHtml = (bytes: Uint8Array, contentType: string | null): string => {
+  const prefix = new TextDecoder("latin1").decode(bytes.subarray(0, CHARSET_PRESCAN_BYTES));
+  let declared = declaredCharsetOf(prefix);
+  // NOTE: HTML の中で UTF-16 と宣言されていても、ASCII で読めている時点で UTF-16 ではないため UTF-8 とみなす (HTML の仕様と同じ)
+  if (declared?.toLowerCase().startsWith("utf-16")) declared = "utf-8";
+  const decoder =
+    decoderOf(bomCharsetOf(bytes)) ??
+    decoderOf(charsetOf(contentType)) ??
+    decoderOf(declared) ??
+    new TextDecoder("utf-8");
+  return decoder.decode(bytes);
+};
+
 /** 相対 URL を絶対 URL にし、http / https 以外 (data: 等) は捨てる */
 const absoluteHttpUrl = (value: string | undefined, baseUrl: string): string | undefined => {
   if (!value) return undefined;
