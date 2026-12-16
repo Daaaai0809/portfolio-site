@@ -38,10 +38,12 @@ const textOf = (node: ElementContent): string =>
 /**
  * 「URL だけの行」(最上位の段落で、中身が URL と同じ文字のリンク 1 つだけ) なら、その URL を返す
  *
- * 例: 段落に `https://example.com` / `<https://example.com>` だけを書いた行。文中のリンクや [文字](URL) は対象外
+ * 例: 段落に `https://example.com` / `<https://example.com>` だけを書いた行。文中のリンクや [文字](URL)、属性を持つ段落は対象外
  */
 const linkCardUrlOf = (node: ElementContent): string | undefined => {
   if (node.type !== "element" || node.tagName !== "p") return undefined;
+  // NOTE: id 等の属性を持つ段落 (本文の HTML で <p id="..."> と書いたもの) は、ページ内リンクの行き先が消えないようリンクカードにしない
+  if (Object.keys(node.properties).length > 0) return undefined;
   const children = node.children.filter(
     (child) => !(child.type === "text" && child.value.trim() === ""),
   );

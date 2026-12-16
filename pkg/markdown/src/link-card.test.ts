@@ -52,6 +52,23 @@ describe("markdownToHtml のリンクカードの目印", () => {
     );
   });
 
+  test("id を持つ段落はリンクカードにせず、ページ内リンクの行き先を残す", () => {
+    const html = markdownToHtml(
+      [
+        '<p id="target"><a href="https://example.com">https://example.com</a></p>',
+        "",
+        "[jump](#target)",
+      ].join("\n"),
+    );
+    expect(html).not.toContain("data-link-card");
+    expect(html).toContain('id="user-content-target"');
+    expect(
+      extractLinkCardUrls(
+        '<p id="target"><a href="https://example.com">https://example.com</a></p>',
+      ),
+    ).toEqual([]);
+  });
+
   test("本文の HTML に書いた data-link-card は sanitize で落とし、目印を偽造できない", () => {
     const html = markdownToHtml('<div data-link-card="https://evil.example">x</div>');
     expect(html).not.toContain("data-link-card");

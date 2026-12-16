@@ -1,4 +1,5 @@
 import type { LinkCardData } from "@portfolio/schema";
+import { decodeHTML, decodeHTMLAttribute } from "entities";
 
 // NOTE: OGP の取得 (services/link-card.ts) で使う、通信を伴わない処理。テストしやすいよう分けている
 
@@ -54,32 +55,65 @@ export const charsetOf = (contentType: string | null): string | undefined => {
   return charset ? charset : undefined;
 };
 
-const decodeEntities = (value: string): string =>
-  value
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-      String.fromCodePoint(Number.parseInt(hex, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number.parseInt(dec, 10)))
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;|&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&");
-
 /** 空白をまとめて前後を除き、長すぎるものは切る。空なら undefined */
 const clean = (value: string | undefined, maxLength = MAX_TITLE_LENGTH): string | undefined => {
   if (value === undefined) return undefined;
-  const text = decodeEntities(value).replace(/\s+/g, " ").trim();
+  // NOTE: &mdash; / &copy; などの名前付き文字参照も含めて変換する
+  const text = decodeHTML(value).replace(/\s+/g, " ").trim();
   if (text === "") return undefined;
   return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
 };
 
 /**
- * タグ全体に一致する正規表現。属性値の中の > (例: content="A > B") でタグが終わったとみなさないよう、引用符の中は読み飛ばす
+ * name のタグ (例: <meta ...>) を前から順に取り出す
+ *
+ * - 属性値の中の > (例: content="A > B") でタグが終わったとみなさないよう、引用符の中は読み飛ばす
+ * - 入力を 1 回だけ前から読む (読み直さない)。閉じていないタグが大量にあるような HTML でも、処理時間は入力の長さに比例する
  */
-const tagPattern = (name: string) =>
-  new RegExp(String.raw`<${name}\b(?:[^>"']|"[^"]*"|'[^']*')*>`, "gi");
+function* scanTags(
+  html: string,
+  lowerHtml: string,
+  name: string,
+): Generator<{ tag: string; end: number }> {
+  const open = `<${name}`;
+  let index = 0;
+  while (index < html.length) {
+    const start = lowerHtml.indexOf(open, index);
+    if (start === -1) return;
+    const next = lowerHtml[start + open.length];
+    // NOTE: <metadata> 等の別のタグは対象外 (名前の直後が空白・/・> のときだけ)
+    if (next !== undefined && !/[\s/>]/.test(next)) {
+      index = start + open.length;
+      continue;
+    }
+    let quote: string | undefined;
+    let end = -1;
+    for (let i = start + open.length; i < html.length; i++) {
+      const char = html[i];
+      if (quote) {
+        if (char === quote) quote = undefined;
+      } else if (char === '"' || char === "'") {
+        quote = char;
+      } else if (char === ">") {
+        end = i;
+        break;
+      }
+    }
+    // NOTE: 閉じていないタグがあれば、それ以降には完全なタグはないため終える
+    if (end === -1) return;
+    yield { tag: html.slice(start, end + 1), end: end + 1 };
+    index = end + 1;
+  }
+}
+
+/** <title> の中身を取り出す (正規表現を使わず、indexOf で前から 1 回だけ探す) */
+const titleOf = (html: string, lowerHtml: string): string | undefined => {
+  for (const { end } of scanTags(html, lowerHtml, "title")) {
+    const contentEnd = lowerHtml.indexOf("</title", end);
+    return contentEnd === -1 ? undefined : html.slice(end, contentEnd);
+  }
+  return undefined;
+};
 
 /** タグの属性を取り出す (属性名は小文字にする) */
 const attributesOf = (tag: string): Record<string, string> => {
@@ -97,7 +131,7 @@ const attributesOf = (tag: string): Record<string, string> => {
 const absoluteHttpUrl = (value: string | undefined, baseUrl: string): string | undefined => {
   if (!value) return undefined;
   try {
-    const url = new URL(decodeEntities(value.trim()), baseUrl);
+    const url = new URL(decodeHTMLAttribute(value.trim()), baseUrl);
     return url.protocol === "http:" || url.protocol === "https:" ? url.href : undefined;
   } catch {
     return undefined;
@@ -112,8 +146,9 @@ const absoluteHttpUrl = (value: string | undefined, baseUrl: string): string | u
  * - 画像・favicon の相対 URL は baseUrl (リダイレクト後の URL) から絶対 URL にする
  */
 export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
+  const lowerHtml = html.toLowerCase();
   const meta = new Map<string, string>();
-  for (const [tag] of html.matchAll(tagPattern("meta"))) {
+  for (const { tag } of scanTags(html, lowerHtml, "meta")) {
     const attributes = attributesOf(tag);
     const key = (attributes.property ?? attributes.name)?.toLowerCase();
     if (key && attributes.content !== undefined && !meta.has(key))
@@ -121,7 +156,7 @@ export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
   }
 
   let favicon: string | undefined;
-  for (const [tag] of html.matchAll(tagPattern("link"))) {
+  for (const { tag } of scanTags(html, lowerHtml, "link")) {
     const attributes = attributesOf(tag);
     const rel = attributes.rel?.toLowerCase().split(/\s+/) ?? [];
     // NOTE: rel="icon" / "shortcut icon" を優先し、なければ apple-touch-icon を使う
@@ -132,7 +167,7 @@ export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
     if (rel.includes("apple-touch-icon") && favicon === undefined) favicon = attributes.href;
   }
 
-  const title = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1];
+  const title = titleOf(html, lowerHtml);
 
   const data: LinkCardData = {
     url: baseUrl,

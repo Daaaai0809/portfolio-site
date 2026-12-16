@@ -103,3 +103,26 @@ describe("charsetOf", () => {
     expect(charsetOf(contentType)).toBe(expected);
   });
 });
+
+describe("parseOgp の文字参照と処理時間", () => {
+  test("名前付きの文字参照 (&mdash; / &copy; 等) も変換する", () => {
+    const html = "<title>Tom &amp; Jerry &mdash; Official &copy; 2026 caf&eacute;</title>";
+    expect(parseOgp(html, "https://example.com").title).toBe("Tom & Jerry — Official © 2026 café");
+  });
+
+  test("<metadata> 等の別のタグを meta とみなさない", () => {
+    const html =
+      '<metadata property="og:title" content="x"></metadata><meta property="og:title" content="y">';
+    expect(parseOgp(html, "https://example.com").title).toBe("y");
+  });
+
+  test("閉じていないタグが大量にあっても、時間をかけずに処理を終える", () => {
+    const html =
+      "<meta ".repeat(80_000) +
+      '<link rel="icon" href="/a"'.repeat(10_000) +
+      "<title".repeat(80_000);
+    const started = performance.now();
+    parseOgp(html, "https://example.com");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});
