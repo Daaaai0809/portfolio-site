@@ -98,6 +98,7 @@
     "@portfolio/markdown": "workspace:*",
     "@portfolio/schema": "workspace:*",
     "@portfolio/ui": "workspace:*",
+    "@vanilla-extract/css": "^1.21.3",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.2",
     "honox": "^0.1.63",
@@ -107,9 +108,7 @@
     "@cloudflare/workers-types": "^5.20261210.1",
     "@hono/vite-build": "^1.13.0",
     "@hono/vite-dev-server": "^0.26.1",
-    "@tailwindcss/vite": "^4.3.5",
     "@vanilla-extract/vite-plugin": "^5.2.6",
-    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "wrangler": "^4.173.1"

@@ -11,7 +11,7 @@ type MarkdownProps = {
  * Markdown を sanitize 済みの HTML に変換して描画する
  *
  * NOTE: 公開サイトと管理画面のプレビューで同じ変換結果になるよう、どちらもこのコンポーネントを使う。
- *       スタイルは MarkdownStyles (または styles エントリ) で別途読み込む
+ *       スタイルは styles エントリ (@portfolio/markdown/styles) を app の CSS のエントリから import して読み込む
  */
 export const Markdown = ({ source, class: className }: MarkdownProps) => (
   <div

@@ -1,14 +1,11 @@
 import { createGlobalThemeContract } from "@vanilla-extract/css";
 
 /**
- * vanilla-extract から参照するデザイントークン
+ * デザイントークンの契約
  *
- * 値は theme.css (Tailwind v4 の @theme) にだけ定義し、ここでは同じ名前の CSS 変数を参照する契約だけを定義する。
- * 例: vars.color.primary[500] → var(--color-primary-500)
- *
- * theme.css は @theme static で全トークンを :root に出力するため、Tailwind のクラスで使っていないトークンも参照できる。
- * 用途ごとの色 (vars.color.background など) は theme.css の light-dark() でテーマに応じて切り替わる。
- * トークンを追加・削除したら theme.css とこのファイルの両方を更新する
+ * 値は theme.css.ts で :root に CSS 変数として定義する。スタイルからはこの vars を参照する。
+ * 変数名はパスをケバブケースでつないだもの (例: vars.color.primary[500] → var(--color-primary-500),
+ * vars.fontSize.lg → var(--font-size-lg))
  */
 const scale = {
   50: null,
@@ -33,28 +30,53 @@ const semanticScale = {
   800: null,
 };
 
+const toKebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
 export const vars = createGlobalThemeContract(
   {
     color: {
+      // カラースケール・セマンティックカラー (テーマによらず固定)
       primary: scale,
       success: semanticScale,
       info: semanticScale,
       caution: semanticScale,
       danger: semanticScale,
+      // 用途ごとの色 (ライト / ダークで切り替わる)
       background: null,
       surface: null,
-      "surface-hover": null,
+      surfaceHover: null,
       foreground: null,
       muted: null,
       subtle: null,
       border: null,
-      "border-strong": null,
+      borderStrong: null,
       ring: null,
       link: null,
+      onPrimary: null,
     },
     font: {
       sans: null,
       mono: null,
+    },
+    fontSize: {
+      xs: null,
+      sm: null,
+      base: null,
+      lg: null,
+      xl: null,
+      "2xl": null,
+      "3xl": null,
+      "4xl": null,
+    },
+    fontWeight: {
+      normal: null,
+      medium: null,
+      bold: null,
+    },
+    lineHeight: {
+      tight: null,
+      normal: null,
+      relaxed: null,
     },
     spacing: null,
     radius: {
@@ -62,6 +84,7 @@ export const vars = createGlobalThemeContract(
       md: null,
       lg: null,
       xl: null,
+      full: null,
     },
     shadow: {
       xs: null,
@@ -70,5 +93,5 @@ export const vars = createGlobalThemeContract(
       lg: null,
     },
   },
-  (_value, path) => path.join("-"),
+  (_value, path) => path.map(toKebab).join("-"),
 );

@@ -12,7 +12,7 @@ pkg/
   db/       @portfolio/db        Drizzle のスキーマ定義・マイグレーション
   schema/   @portfolio/schema    web / admin で共有する入出力の型・バリデーション (zod)
   markdown/ @portfolio/markdown  Markdown (GFM + 拡張記法) の変換
-  ui/       @portfolio/ui        デザイントークン (Tailwind v4 の @theme)・UI コンポーネント・Storybook
+  ui/       @portfolio/ui        デザイントークン・リセット CSS (vanilla-extract)・UI コンポーネント・Storybook
 ```
 
 ```
@@ -32,20 +32,26 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 | 用途            | 技術                                            |
 | --------------- | ----------------------------------------------- |
 | Runtime / Infra | Cloudflare Workers, D1, R2, Zero Trust (Access) |
-| FE / BE         | HonoX (Hono, hono/jsx), Vite, Tailwind CSS      |
+| FE / BE         | HonoX (Hono, hono/jsx), Vite                    |
+| スタイル        | vanilla-extract                                 |
 | ORM             | Drizzle                                         |
 | Package manager | bun (workspaces)                                |
 | Task runner     | wireit                                          |
 | Lint / Format   | oxlint / oxfmt                                  |
 | UI カタログ     | Storybook (html-vite + hono/jsx/dom)            |
 
-## デザイントークン・UI コンポーネント
+## スタイル・デザイントークン・UI コンポーネント
 
-- トークンは `pkg/ui/src/styles/theme.css` に Tailwind v4 の `@theme` で定義する。ベースカラー `#210033` の明度スケール (`primary-50`〜`primary-950`)、セマンティックカラー (`success` / `info` / `caution` / `danger`)、用途ごとの色 (`background` / `foreground` / `border` / `ring` など)、フォント・余白・角丸・影
-- web / admin は `style.css` で `@import "@portfolio/ui/styles.css"` を読み込む。pkg/ui のコンポーネントが使うクラスもアプリの CSS に生成される
-- ダークモード: 用途ごとの色 (`background` / `foreground` / `link` など) は `light-dark()` でライト / ダークの値を持つ。既定は OS の設定に従い、`<html data-theme="light" | "dark">` で上書きできる。Tailwind の `dark:` バリアントも同じ条件で効く。カラースケール・セマンティックカラーはテーマによらず固定
-- vanilla-extract からは `import { vars } from "@portfolio/ui/vars"` で同じトークンを参照する (例: `vars.color.primary[500]` → `var(--color-primary-500)`)。値は `theme.css` にだけ定義し、`@theme static` で全トークンを CSS 変数として出力している
-- コンポーネントは hono/jsx で書き、Storybook (`@storybook/html-vite`) では `renderJsx` (`pkg/ui/src/render.ts`) で hono/jsx/dom を使って描画する。トークンの一覧は Storybook の `Tokens` で確認する
+スタイルはすべて vanilla-extract (`*.css.ts`) で書く。Tailwind CSS は使わない。
+
+- トークンは `pkg/ui/src/styles/vars.css.ts` (契約) と `theme.css.ts` (値) に定義し、`:root` に CSS 変数として出力する
+  - ベースカラー `#210033` の明度スケール (`primary[50]`〜`primary[950]`)、セマンティックカラー (`success` / `info` / `caution` / `danger`)、用途ごとの色 (`background` / `foreground` / `border` / `ring` / `link` など)、フォント・文字サイズ・太さ・行の高さ・余白・角丸・影
+  - スタイルからは `import { space, vars } from "@portfolio/ui/vars"` で参照する (例: `vars.color.primary[500]` → `var(--color-primary-500)`、`space(4)` → `calc(var(--spacing) * 4)`)
+- ダークモード: 用途ごとの色だけがライト / ダークで切り替わる。既定は OS の設定に従い、`<html data-theme="light" | "dark">` で上書きできる。カラースケール・セマンティックカラーはテーマによらず固定
+- リセット CSS (`pkg/ui/src/styles/reset.css.ts`) は `@layer reset` に入れているため、レイヤー外のスタイルより常に優先度が低い
+- HonoX は Server Component が import した CSS を配信しないため、各アプリの `app/style.ts` (client の input) で `@portfolio/ui/styles`・`@portfolio/markdown/styles`・app 配下の `*.css.ts` をまとめて import し、`_renderer.tsx` の `<Stylesheet entry="/app/style.ts" />` (`@portfolio/ui/components`) で読み込む
+- アプリのスタイルは `app/styles/*.css.ts` に置く (`routes/` 配下の `.ts` はルート、`islands/` 配下はアイランドとして扱われるため)
+- コンポーネントは hono/jsx で書き、Storybook (`@storybook/html-vite`) では `renderJsx` (`pkg/ui/src/render.ts`) で hono/jsx/dom を使って描画する。トークンの一覧は Storybook の `Tokens` で確認する (ツールバーの Theme でライト / ダークを切り替えられる)
 
 ## セットアップ
 

@@ -1,5 +1,4 @@
 import type { StorybookConfig } from "@storybook/html-vite";
-import tailwindcss from "@tailwindcss/vite";
 import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import { mergeConfig } from "vite";
 
@@ -15,7 +14,7 @@ const config: StorybookConfig = {
   },
   viteFinal: (config) =>
     mergeConfig(config, {
-      plugins: [tailwindcss(), vanillaExtractPlugin()],
+      plugins: [vanillaExtractPlugin()],
       // NOTE: story はブラウザ上で hono/jsx/dom の render で描画するため、JSX を hono/jsx/dom のランタイムに変換する
       //       (コンポーネントは SSR では hono/jsx、island では hono/jsx/dom として動く想定)
       oxc: {

@@ -1,5 +1,5 @@
 import type { Preview } from "@storybook/html-vite";
-import "./storybook.css";
+import "../src/styles";
 
 const preview: Preview = {
   parameters: {
