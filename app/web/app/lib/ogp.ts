@@ -257,13 +257,14 @@ const absoluteHttpUrl = (value: string | undefined, baseUrl: string): string | u
  *
  * - og:title / og:description / og:image / og:site_name と favicon (<link rel="icon">)
  * - ない場合は twitter:* / <title> / <meta name="description"> で代替する
- * - 画像・favicon の相対 URL は baseUrl (リダイレクト後の URL) から絶対 URL にする
+ * - 画像・favicon の相対 URL は <base href> (なければ baseUrl = リダイレクト後の URL) から絶対 URL にする
  */
 export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
   const meta = new Map<string, string>();
   let icon: string | undefined;
   let appleTouchIcon: string | undefined;
   let title: string | undefined;
+  let baseHref: string | undefined;
   for (const { name, tag, text } of startTagsOf(html)) {
     if (name === "meta") {
       const attributes = attributesOf(tag);
@@ -275,12 +276,17 @@ export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
       const rel = attributes.rel?.toLowerCase().split(/\s+/) ?? [];
       if (rel.includes("icon")) icon ??= attributes.href;
       else if (rel.includes("apple-touch-icon")) appleTouchIcon ??= attributes.href;
+    } else if (name === "base") {
+      // NOTE: href を持つ最初の <base> だけが有効 (HTML の仕様と同じ)
+      baseHref ??= attributesOf(tag).href;
     } else if (name === "title") {
       title ??= text;
     }
   }
   // NOTE: rel="icon" / "shortcut icon" を優先し、なければ apple-touch-icon を使う
   const favicon = icon ?? appleTouchIcon;
+  // NOTE: 画像・favicon の相対 URL は <base href> があればそれを基準にする (なければ取得した URL)
+  const assetBase = absoluteHttpUrl(baseHref, baseUrl) ?? baseUrl;
 
   const data: LinkCardData = {
     url: baseUrl,
@@ -291,10 +297,10 @@ export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
     ),
     image: absoluteHttpUrl(
       meta.get("og:image") ?? meta.get("og:image:url") ?? meta.get("twitter:image"),
-      baseUrl,
+      assetBase,
     ),
     siteName: clean(meta.get("og:site_name")),
-    favicon: absoluteHttpUrl(favicon, baseUrl),
+    favicon: absoluteHttpUrl(favicon, assetBase),
   };
   // NOTE: 取得できなかった項目は省く (RPC でそのまま渡せるプレーンなオブジェクトにする)
   return Object.fromEntries(

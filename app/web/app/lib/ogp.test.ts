@@ -248,3 +248,28 @@ describe("decodeHtml", () => {
     );
   });
 });
+
+describe("parseOgp の <base href>", () => {
+  test("画像・favicon の相対 URL は <base href> を基準にする", () => {
+    const html =
+      '<base href="https://cdn.example.com/assets/"><base href="https://ignored.example/">' +
+      '<link rel="icon" href="icon.png"><meta property="og:image" content="og.png">';
+    const data = parseOgp(html, "https://example.com/post");
+    expect(data.url).toBe("https://example.com/post");
+    expect(data.favicon).toBe("https://cdn.example.com/assets/icon.png");
+    expect(data.image).toBe("https://cdn.example.com/assets/og.png");
+  });
+
+  test("<base href> が相対 URL なら取得した URL から解決し、http / https 以外なら使わない", () => {
+    expect(
+      parseOgp('<base href="/static/"><link rel="icon" href="i.png">', "https://example.com/a/b")
+        .favicon,
+    ).toBe("https://example.com/static/i.png");
+    expect(
+      parseOgp(
+        '<base href="javascript:alert(1)"><link rel="icon" href="i.png">',
+        "https://example.com/a/b",
+      ).favicon,
+    ).toBe("https://example.com/a/i.png");
+  });
+});

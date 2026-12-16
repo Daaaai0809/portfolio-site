@@ -100,7 +100,8 @@ const fetchOgp = async (url: string): Promise<CachedOgp> => {
   try {
     const fetched = await fetchHtml(url);
     if (!fetched) return { ok: false };
-    if (!fetched.response.headers.get("content-type")?.includes("html")) {
+    // NOTE: メディアタイプは大文字・小文字を区別しない (TEXT/HTML も HTML として扱う)
+    if (!fetched.response.headers.get("content-type")?.toLowerCase().includes("html")) {
       await fetched.response.body?.cancel();
       return { ok: false };
     }
