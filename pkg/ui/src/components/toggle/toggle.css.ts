@@ -1,4 +1,7 @@
 import { style } from "@vanilla-extract/css";
+
+// NOTE: つまみの動き。動き出しは速く、終わりに少し行き過ぎてから戻る (バネのような動き)
+const springEasing = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 import { recipe } from "@vanilla-extract/recipes";
 import { space, vars } from "../../styles/tokens";
 
@@ -37,7 +40,8 @@ export const control = recipe({
     backgroundColor: vars.color.placeholder,
     cursor: "inherit",
     transitionProperty: "background-color",
-    transitionDuration: "150ms",
+    transitionDuration: "200ms",
+    transitionTimingFunction: "ease-out",
     selectors: {
       // つまみ
       "&::before": {
@@ -48,8 +52,7 @@ export const control = recipe({
         borderRadius: vars.radius.full,
         backgroundColor: "#fff",
         boxShadow: vars.shadow.sm,
-        transitionProperty: "transform",
-        transitionDuration: "150ms",
+        transition: `transform 300ms ${springEasing}, width 200ms ease-out`,
       },
       "&:checked": { backgroundColor: vars.color.primary[600] },
       "&:hover:not(:disabled)": { backgroundColor: vars.color.muted },
@@ -59,7 +62,7 @@ export const control = recipe({
     "@media": {
       "(prefers-reduced-motion: reduce)": {
         transitionDuration: "0s",
-        selectors: { "&::before": { transitionDuration: "0s" } },
+        selectors: { "&::before": { transition: "none" } },
       },
     },
   },
@@ -71,6 +74,9 @@ export const control = recipe({
         selectors: {
           "&::before": { width: "1rem", height: "1rem" },
           "&:checked::before": { transform: "translateX(1rem)" },
+          // 押している間はつまみを伸ばす (ON のときは左に伸ばす)
+          "&:active:not(:disabled)::before": { width: "1.3rem" },
+          "&:checked:active:not(:disabled)::before": { transform: "translateX(0.7rem)" },
         },
       },
       md: {
@@ -79,6 +85,9 @@ export const control = recipe({
         selectors: {
           "&::before": { width: "1.25rem", height: "1.25rem" },
           "&:checked::before": { transform: "translateX(1.25rem)" },
+          // 押している間はつまみを伸ばす (ON のときは左に伸ばす)
+          "&:active:not(:disabled)::before": { width: "1.625rem" },
+          "&:checked:active:not(:disabled)::before": { transform: "translateX(0.875rem)" },
         },
       },
     },
