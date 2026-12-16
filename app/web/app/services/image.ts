@@ -41,15 +41,41 @@ const matchesSignature = (contentType: ImageContentType, bytes: Uint8Array): boo
 };
 
 // NOTE: <img> 以外 (直接開く・<object> で埋め込む等) で表示されたときにスクリプトが動かないよう、スクリプトを実行できる要素・属性を含む SVG を拒否する
+// Workers には XML パーサーがないため、名前空間の接頭辞 (`<s:script>` 等) と文字参照 (`&#106;avascript:` 等) を考慮したパターンで判定する
+/** 要素名・属性名に付く名前空間の接頭辞 (`s:` / `xlink:` など) */
+const PREFIX = String.raw`(?:[\w.-]+:)?`;
+const element = (names: string) => new RegExp(String.raw`<\s*${PREFIX}(?:${names})(?=[\s/>])`, "i");
+
 const UNSAFE_SVG_PATTERNS: { pattern: RegExp; label: string }[] = [
-  { pattern: /<\s*script\b/i, label: "<script>" },
-  { pattern: /<\s*foreignObject\b/i, label: "<foreignObject>" },
-  { pattern: /<\s*(iframe|embed|object)\b/i, label: "<iframe> / <embed> / <object>" },
-  { pattern: /\son[a-z]+\s*=/i, label: "on* 属性 (イベントハンドラ)" },
-  { pattern: /(java|vb)script\s*:/i, label: "javascript: URL" },
-  { pattern: /data\s*:\s*text\/html/i, label: "data:text/html URL" },
+  { pattern: element("script"), label: "<script>" },
+  { pattern: element("foreignObject"), label: "<foreignObject>" },
+  {
+    pattern: element("iframe|embed|object|handler|listener"),
+    label: "<iframe> / <embed> / <object> / <handler> / <listener>",
+  },
+  {
+    pattern: new RegExp(String.raw`[\s"'/]${PREFIX}on[a-z]+\s*=`, "i"),
+    label: "on* 属性 (イベントハンドラ)",
+  },
   { pattern: /<!ENTITY\b/i, label: "<!ENTITY>" },
 ];
+
+/** URL として解釈されたときに危険なスキーム (空白・制御文字を除いた後の文字列で判定する) */
+const UNSAFE_URL_PATTERNS: { pattern: RegExp; label: string }[] = [
+  { pattern: /(?:java|vb)script:/i, label: "javascript: URL" },
+  // NOTE: ラスター画像以外の data: URL (text/html や image/svg+xml) は中身のスクリプトが動く可能性があるため拒否する
+  { pattern: /data:(?!image\/(?:png|jpeg|gif|webp)[;,])/i, label: "data: URL (ラスター画像以外)" },
+];
+
+const XML_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/** 文字参照 (`&#106;` / `&#x6A;`) と XML の定義済み実体参照を展開する */
+const decodeReferences = (text: string): string =>
+  text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));?/gi, (match, dec, hex, name) => {
+    if (name) return XML_ENTITIES[name.toLowerCase()] ?? match;
+    const codePoint = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex, 16);
+    return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : match;
+  });
 
 /** SVG に危険な要素が含まれていれば、その内容を返す */
 const findUnsafeSvg = (bytes: Uint8Array): string | null => {
@@ -59,8 +85,15 @@ const findUnsafeSvg = (bytes: Uint8Array): string | null => {
   } catch {
     return "UTF-8 のテキストではありません";
   }
-  if (!/<svg[\s>]/i.test(text)) return "<svg> 要素がありません";
-  return UNSAFE_SVG_PATTERNS.find(({ pattern }) => pattern.test(text))?.label ?? null;
+  if (!/<\s*(?:[\w.-]+:)?svg[\s>]/i.test(text)) return "<svg> 要素がありません";
+
+  const unsafeMarkup = UNSAFE_SVG_PATTERNS.find(({ pattern }) => pattern.test(text));
+  if (unsafeMarkup) return unsafeMarkup.label;
+
+  // NOTE: ブラウザは URL の空白・制御文字を無視するため (`java\tscript:` 等)、取り除いてから判定する
+  // eslint-disable-next-line no-control-regex
+  const compact = decodeReferences(text).replace(/[\u0000-\u0020]/g, "");
+  return UNSAFE_URL_PATTERNS.find(({ pattern }) => pattern.test(compact))?.label ?? null;
 };
 
 /** ファイルの中身が Content-Type どおりの安全な画像か検証する */
