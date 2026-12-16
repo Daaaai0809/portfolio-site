@@ -51,6 +51,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 - リセット CSS (`pkg/ui/src/styles/reset.css.ts`) は `@layer reset` に入れているため、レイヤー外のスタイルより常に優先度が低い
 - HonoX は Server Component が import した CSS を配信しないため、各アプリの `app/style.ts` (client の input) で `@portfolio/ui/styles`・`@portfolio/markdown/styles`・app 配下の `*.css.ts` をまとめて import し、`_renderer.tsx` の `<Stylesheet entry="/app/style.ts" />` (`@portfolio/ui/components`) で読み込む
 - アプリのスタイルは `app/styles/*.css.ts` に置く (`routes/` 配下の `.ts` はルート、`islands/` 配下はアイランドとして扱われるため)
+- UI コンポーネントは `pkg/ui/src/components/<名前>/` に置き、`@portfolio/ui/components` から export する (例: `Button`)。バリエーションは vanilla-extract の recipe (`@vanilla-extract/recipes`) で定義する。コンポーネントのスタイル (`*.css.ts`、story 用の `*.stories.css.ts` を除く) は `@portfolio/ui/styles` に含まれるため、アプリ側で追加の設定は不要
 - コンポーネントは hono/jsx で書き、Storybook (`@storybook/html-vite`) では `renderJsx` (`pkg/ui/src/render.ts`) で hono/jsx/dom を使って描画する。トークンの一覧は Storybook の `Tokens` で確認する (ツールバーの Theme でライト / ダークを切り替えられる)
 
 ## セットアップ
