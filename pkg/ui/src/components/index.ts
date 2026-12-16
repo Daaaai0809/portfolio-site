@@ -3,3 +3,4 @@ export * from "./card";
 export * from "./form";
 export * from "./modal";
 export { Stylesheet } from "./stylesheet";
+export * from "./toggle";
