@@ -71,7 +71,9 @@ export const Menu = ({
         : rect.bottom + 4;
     const left = align === "end" ? rect.right - panel.offsetWidth : rect.left;
     panel.style.top = `${Math.max(4, top)}px`;
-    panel.style.left = `${Math.max(4, left)}px`;
+    // NOTE: 画面の左右の端からはみ出さないよう、4px の余白を残して収める
+    const maxLeft = window.innerWidth - panel.offsetWidth - 4;
+    panel.style.left = `${Math.max(4, Math.min(left, maxLeft))}px`;
     panel.style.marginBlock = "0";
   };
 
