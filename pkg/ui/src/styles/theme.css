@@ -3,8 +3,12 @@
  *
  * アプリからは styles.css (トークン + pkg/ui のコンポーネントの走査) を読み込む。
  * このファイルはトークンだけを定義する (Storybook からも読み込む)
+ *
+ * vanilla-extract からは vars.css.ts の契約で同じ CSS 変数を参照する。
+ * Tailwind は既定ではクラスで使われたトークンしか CSS 変数として出力しないため、
+ * vanilla-extract からだけ使うトークンも参照できるよう @theme static で全トークンを :root に出力する
  */
-@theme {
+@theme static {
   /*
    * カラースケール: ベースカラー #210033 (oklch(19.1% 0.097 310.05)) の色相を固定し、明度を調整したもの
    * 950 がベースカラーそのもの。chroma は sRGB の色域に収まる範囲で中間の明度ほど高くしている
@@ -79,10 +83,9 @@
 
 /*
  * 用途ごとの色 (背景・テキスト・border・focus ring)。コンポーネントは原則こちらを使う
- * inline にして、utility が --color-primary-* を直接参照するようにする
  */
-@theme inline {
-  --color-background: var(--color-white);
+@theme static {
+  --color-background: #fff;
   --color-surface: var(--color-primary-50);
   --color-surface-hover: var(--color-primary-100);
   --color-foreground: var(--color-primary-950);

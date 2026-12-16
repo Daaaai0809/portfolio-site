@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import type { Child } from "hono/jsx";
 import { renderJsx } from "../render";
+import * as sample from "./vanilla-extract-sample.css";
 
 /**
  * デザイントークンの一覧 (pkg/ui/src/styles/theme.css)
@@ -158,5 +159,23 @@ export const SpacingRadiusShadow: Story = {
           </div>
         </Section>
       </div>,
+    ),
+};
+
+export const VanillaExtract: Story = {
+  name: "vanilla-extract",
+  render: () =>
+    renderJsx(
+      <Section title="vanilla-extract から参照する (@portfolio/ui/vars)">
+        <div class={sample.card}>
+          <p class={sample.title}>vars.color.primary[700]</p>
+          <p class={sample.code}>
+            import {"{ vars }"} from "@portfolio/ui/vars";
+            <br />
+            style({"{ color: vars.color.foreground }"})
+          </p>
+          <span class={sample.badge}>vars.color.success[100] / [800]</span>
+        </div>
+      </Section>,
     ),
 };

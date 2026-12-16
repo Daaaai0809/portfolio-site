@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     "./styles.css": "./src/styles/index.css",
-    "./theme.css": "./src/styles/theme.css"
+    "./theme.css": "./src/styles/theme.css",
+    "./vars": "./src/styles/vars.css.ts"
   },
   "scripts": {
     "typecheck": "wireit",
@@ -42,11 +43,15 @@
       ]
     }
   },
+  "dependencies": {
+    "@vanilla-extract/css": "^1.21.3"
+  },
   "devDependencies": {
     "@storybook/addon-a11y": "^11.0.6",
     "@storybook/addon-docs": "^11.0.6",
     "@storybook/html-vite": "^11.0.6",
     "@tailwindcss/vite": "^4.3.5",
+    "@vanilla-extract/vite-plugin": "^5.2.6",
     "storybook": "^11.0.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",

@@ -43,6 +43,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 
 - トークンは `pkg/ui/src/styles/theme.css` に Tailwind v4 の `@theme` で定義する。ベースカラー `#210033` の明度スケール (`primary-50`〜`primary-950`)、セマンティックカラー (`success` / `info` / `caution` / `danger`)、用途ごとの色 (`background` / `foreground` / `border` / `ring` など)、フォント・余白・角丸・影
 - web / admin は `style.css` で `@import "@portfolio/ui/styles.css"` を読み込む。pkg/ui のコンポーネントが使うクラスもアプリの CSS に生成される
+- vanilla-extract からは `import { vars } from "@portfolio/ui/vars"` で同じトークンを参照する (例: `vars.color.primary[500]` → `var(--color-primary-500)`)。値は `theme.css` にだけ定義し、`@theme static` で全トークンを CSS 変数として出力している
 - コンポーネントは hono/jsx で書き、Storybook (`@storybook/html-vite`) では `renderJsx` (`pkg/ui/src/render.ts`) で hono/jsx/dom を使って描画する。トークンの一覧は Storybook の `Tokens` で確認する
 
 ## セットアップ
