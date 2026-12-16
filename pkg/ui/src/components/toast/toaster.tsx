@@ -149,14 +149,15 @@ const ToastItem = ({ item }: { item: Toast }) => {
 export type ToasterProps = {
   /** 最初から出す通知 (例: フォーム送信後のリダイレクト先で、サーバーから渡す「保存しました」) */
   initial?: readonly ({ message: Child } & ToastOptions)[];
-  /** 同時に出す最大の件数。超えた分は古いものから隠す (既定: 5) */
+  /** 同時に出す最大の件数。超えた分は古いものから閉じる (既定: 5) */
   max?: number;
 };
 
 /**
  * トーストの表示領域
  *
- * - アプリに 1 つだけ置く (island から)。toast.success() などで積まれた通知を右下 (狭い画面では下の中央) に積み重ねる
+ * - アプリに 1 つだけ置く (island から)。toast.success() などで積まれた通知を右下 (狭い画面では下の中央) に積み重ねる。
+ *   max を超えたら古いものから閉じる
  * - 領域は aria-live="polite" で、通知が出ると読み上げられる。danger は role="alert" で即座に読み上げる
  * - 自動で消える (既定 5 秒。danger は消さない)。マウスが乗っている間・フォーカスがある間は止まる。閉じるボタンでも閉じる
  */
@@ -166,6 +167,12 @@ export const Toaster = ({ initial, max = 5 }: ToasterProps) => {
   useEffect(() => {
     for (const { message, ...options } of initial ?? []) showToast(message, options);
   }, []);
+
+  // NOTE: 件数を超えた古い通知は隠すのではなく閉じる。隠しておくとタイマーが止まり、
+  //       新しい通知が消えたあとに残り時間がリセットされた状態で再び出てしまうため
+  useEffect(() => {
+    for (const item of toasts.slice(0, Math.max(0, toasts.length - max))) dismissToast(item.id);
+  }, [toasts, max]);
 
   return (
     <section class={styles.region} aria-label="通知" aria-live="polite">
