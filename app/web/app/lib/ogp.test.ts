@@ -273,3 +273,39 @@ describe("parseOgp の <base href>", () => {
     ).toBe("https://example.com/a/i.png");
   });
 });
+
+describe("parseOgp の title / script / template の終わり", () => {
+  test("</titlecase> のような別の名前の終了タグで title を終えない", () => {
+    expect(parseOgp("<title>Using </titlecase> in HTML</title>", "https://example.com").title).toBe(
+      "Using </titlecase> in HTML",
+    );
+  });
+
+  test("</scripture> のような文字列で script を終えない", () => {
+    const html =
+      '<script>const s = "</scripture><meta property=og:title content=Fake>";</script>' +
+      '<meta property="og:title" content="Real">';
+    expect(parseOgp(html, "https://example.com").title).toBe("Real");
+  });
+
+  test("入れ子の template の中のタグも無視する", () => {
+    const html =
+      '<template><template></template><meta property="og:title" content="Inactive"></template>' +
+      '<meta property="og:title" content="Real">';
+    expect(parseOgp(html, "https://example.com").title).toBe("Real");
+  });
+
+  test("template の中の script に </template> があっても template を終えない", () => {
+    const html =
+      '<template><script>"</template>"</script><meta property="og:title" content="Inactive"></template>' +
+      '<meta property="og:title" content="Real">';
+    expect(parseOgp(html, "https://example.com").title).toBe("Real");
+  });
+
+  test("別の名前の終了タグのような文字列が大量にあっても、時間をかけずに処理を終える", () => {
+    const html = `<title>${"</titlex".repeat(100_000)}` + "<template>".repeat(50_000);
+    const started = performance.now();
+    parseOgp(html, "https://example.com");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});

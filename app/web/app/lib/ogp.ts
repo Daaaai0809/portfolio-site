@@ -72,10 +72,25 @@ const asciiLowerCase = (value: string): string =>
   value.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
 
 /** 中身がタグとして解釈されない要素 (中にタグのような文字列があっても無視する) */
-const RAW_TEXT_ELEMENTS = new Set(["script", "style", "textarea", "title", "noscript", "template"]);
+const RAW_TEXT_ELEMENTS = new Set(["script", "style", "textarea", "title", "noscript"]);
 
 const isWhitespace = (char: string | undefined): boolean =>
   char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f";
+
+/** タグ名の直後か (空白・/・> または入力の終わり。</titlecase> を </title> とみなさないため) */
+const isTagNameEnd = (char: string | undefined): boolean =>
+  char === undefined || isWhitespace(char) || char === "/" || char === ">";
+
+/** lowerHtml の from 以降で、name の終了タグ (</name) が始まる位置を返す (なければ -1) */
+const endTagIndexOf = (lowerHtml: string, name: string, from: number): number => {
+  const open = `</${name}`;
+  let index = from;
+  while (true) {
+    const found = lowerHtml.indexOf(open, index);
+    if (found === -1 || isTagNameEnd(lowerHtml[found + open.length])) return found;
+    index = found + open.length;
+  }
+};
 
 /** 開始タグ 1 つ (name は小文字。title などの中身があるものは text に入れる) */
 type StartTag = { name: string; tag: string; text?: string };
@@ -85,11 +100,13 @@ type StartTag = { name: string; tag: string; text?: string };
  *
  * - タグは引用符の中も含めて丸ごと読み飛ばす。属性値の中のタグのような文字列 (例: data-x='<meta ...>') は対象外
  * - コメント (<!-- -->) と、script / style などの中身にあるタグも対象外
+ * - <template> の中 (入れ子を含む) のタグも、ページには表示されないため対象外
  * - 入力を 1 回だけ前から読む (読み直さない)。閉じていないタグが大量にあるような HTML でも、処理時間は入力の長さに比例する
  */
 function* startTagsOf(html: string): Generator<StartTag> {
   // NOTE: ASCII だけを小文字にする (位置を元の HTML と揃えたまま、終了タグを大文字・小文字を区別せず探す)
   const lowerHtml = asciiLowerCase(html);
+  let templateDepth = 0;
   let index = 0;
   while (index < html.length) {
     const start = html.indexOf("<", index);
@@ -100,8 +117,15 @@ function* startTagsOf(html: string): Generator<StartTag> {
       index = close + 3;
       continue;
     }
-    // NOTE: 終了タグ (</...>) や <!DOCTYPE> などは読み飛ばす
+    // NOTE: 終了タグ (</...>) や <!DOCTYPE> などは読み飛ばす。</template> だけは入れ子の深さを数えるために見る
     if (!/[a-z]/i.test(html[start + 1] ?? "")) {
+      if (
+        templateDepth > 0 &&
+        lowerHtml.startsWith("</template", start) &&
+        isTagNameEnd(lowerHtml[start + "</template".length])
+      ) {
+        templateDepth--;
+      }
       index = start + 1;
       continue;
     }
@@ -126,17 +150,21 @@ function* startTagsOf(html: string): Generator<StartTag> {
     const name = asciiLowerCase(html.slice(start + 1, nameEnd));
     const tag = html.slice(start, end + 1);
     index = end + 1;
+    if (name === "template") {
+      templateDepth++;
+      continue;
+    }
     if (!RAW_TEXT_ELEMENTS.has(name)) {
-      yield { name, tag };
+      if (templateDepth === 0) yield { name, tag };
       continue;
     }
     // NOTE: HTML では <script /> のように書いても自己終了にならないため、終了タグまでを中身として扱う
-    const close = lowerHtml.indexOf(`</${name}`, index);
+    const close = endTagIndexOf(lowerHtml, name, index);
     if (close === -1) {
-      yield { name, tag };
+      if (templateDepth === 0) yield { name, tag };
       return;
     }
-    yield { name, tag, text: html.slice(index, close) };
+    if (templateDepth === 0) yield { name, tag, text: html.slice(index, close) };
     index = close;
   }
 }
