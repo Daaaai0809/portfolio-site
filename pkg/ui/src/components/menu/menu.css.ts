@@ -10,7 +10,7 @@ const fadeIn = keyframes({
 /**
  * メニューの一覧 (popover)
  *
- * anchor positioning でボタンの下に揃えて出す (下に入りきらないときは上に出す)。
+ * anchor positioning でボタンの下に揃えて出す (入りきらないときは上 / 反対側の端に揃えて出す)。
  * 対応していないブラウザでは menu.tsx で位置を計算して top / left を付ける
  */
 export const panel = recipe({
@@ -34,7 +34,8 @@ export const panel = recipe({
     },
     "@supports": {
       "(anchor-name: --a)": {
-        positionTryFallbacks: "flip-block",
+        // NOTE: 入りきらないときは上下 → 左右 → 上下左右の順に反転させ、画面の端・角でもはみ出さないようにする
+        positionTryFallbacks: "flip-block, flip-inline, flip-block flip-inline",
       },
     },
     "@media": {
