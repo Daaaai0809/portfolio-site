@@ -14,7 +14,7 @@ export default createRoute(async (c) => {
             {health.data.message} (D1: {health.data.db ? "OK" : "NG"}, {health.data.at})
           </p>
         ) : (
-          <p class="text-red-600">
+          <p class="text-danger-600">
             {health.error.code}: {health.error.message}
           </p>
         )}

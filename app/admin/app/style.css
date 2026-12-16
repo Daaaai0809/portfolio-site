@@ -1,1 +1,2 @@
-@import "tailwindcss" source('../app');
+@import "tailwindcss" source("../app");
+@import "@portfolio/ui/styles.css";

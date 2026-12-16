@@ -76,6 +76,7 @@
   "dependencies": {
     "@portfolio/markdown": "workspace:*",
     "@portfolio/schema": "workspace:*",
+    "@portfolio/ui": "workspace:*",
     "hono": "^5.0.2",
     "honox": "^0.1.63",
     "jose": "^6.3.1"

@@ -97,6 +97,7 @@
     "@portfolio/db": "workspace:*",
     "@portfolio/markdown": "workspace:*",
     "@portfolio/schema": "workspace:*",
+    "@portfolio/ui": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.2",
     "honox": "^0.1.63",

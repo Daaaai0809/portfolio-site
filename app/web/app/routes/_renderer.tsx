@@ -13,7 +13,7 @@ export default jsxRenderer(({ children }) => {
         <MarkdownStyles entry="/app/markdown.ts" />
         <Script src="/app/client.ts" async />
       </head>
-      <body>{children}</body>
+      <body class="bg-background text-foreground">{children}</body>
     </html>
   );
 });
