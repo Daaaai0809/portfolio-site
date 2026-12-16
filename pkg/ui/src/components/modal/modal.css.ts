@@ -21,6 +21,8 @@ export const dialog = recipe({
     backgroundColor: vars.color.background,
     color: vars.color.foreground,
     boxShadow: vars.shadow.lg,
+    // NOTE: 本文がスクロールしない (短い) ときも、モーダル上のスクロール操作が後ろのページに伝わらないようにする
+    overscrollBehavior: "contain",
     selectors: {
       "&[open]": { animation: `${popIn} 150ms ease-out` },
       "&::backdrop": {
@@ -82,6 +84,8 @@ export const description = style({
 // NOTE: 本文はスクロールする領域なので、上下にも余白を持たせて最後の要素やフォーカスリング (outline) が切れないようにする
 export const body = style({
   overflowY: "auto",
+  // NOTE: 本文の端までスクロールしたとき、スクロールが後ろのページに伝わらない (スマホで弾まない) ようにする
+  overscrollBehavior: "contain",
   paddingInline: space(6),
   paddingBlock: space(4),
   selectors: {
