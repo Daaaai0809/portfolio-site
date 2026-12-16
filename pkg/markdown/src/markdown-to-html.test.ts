@@ -130,6 +130,15 @@ describe("ページ内リンク", () => {
     expect(html).toContain('<h2 id="user-content-part">Part</h2>');
   });
 
+  test("接頭辞で始まる id を作者が付けた要素へのリンクも、二重の接頭辞付きの id に合わせる", () => {
+    const html = render(
+      ["[jump](#user-content-part)", "", '<h2 id="user-content-part">Part</h2>'].join("\n"),
+    );
+
+    expect(html).toContain('<a href="#user-content-user-content-part">jump</a>');
+    expect(html).toContain('<h2 id="user-content-user-content-part">Part</h2>');
+  });
+
   test("rehype-slug が付ける見出しの id へのリンクは書き換えない", () => {
     const html = render(["[見出しへ](#見出し)", "", "## 見出し"].join("\n"));
 

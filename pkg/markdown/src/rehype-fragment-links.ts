@@ -24,10 +24,12 @@ export const rehypeFragmentLinks = () => (tree: Root) => {
     const { href } = node.properties;
     if (typeof href !== "string" || !href.startsWith("#")) return;
 
-    if (href.startsWith(`#${prefix}`)) return;
+    // NOTE: 既に存在する id を指すリンクはそのままにする。
+    //       接頭辞で始まっていても、作者が書いた id には接頭辞が二重に付くため、存在しなければ下で照合する
+    const fragment = href.slice(1);
+    if (ids.has(fragment) || ids.has(decodeFragment(fragment))) return;
 
     // NOTE: 脚注の id は URI エンコードされたまま (例: fn-%E6%B3%A8) なので、エンコードされたままの形を先に照合する
-    const fragment = href.slice(1);
     const target = [fragment, decodeFragment(fragment)]
       .map((candidate) => `${prefix}${candidate}`)
       .find((candidate) => ids.has(candidate));
