@@ -32,18 +32,20 @@ const Content = ({ loading, children }: { loading?: boolean; children?: Child })
  * - size: sm / md (既定) / lg
  * - href を渡すと <a> として描画し、同じ見た目にする (ページ遷移はリンク、操作はボタンと使い分ける)
  * - loading: aria-busy を付け、スピナーを表示する。<button> では押せなくする
- * - disabled: <button> は disabled、<a> は href を外して aria-disabled を付け、フォーカスできなくする
+ * - disabled: <button> は disabled、<a> は href と onClick を外して aria-disabled を付け、フォーカスできなくする
  */
 export const Button = (props: ButtonProps) => {
   const { variant, size, loading, disabled, children, class: className, ...rest } = props;
   const classes = [button({ variant, size }), className].filter(Boolean).join(" ");
 
   if (rest.href !== undefined) {
-    const { href, ...anchorRest } = rest as Omit<AnchorElementProps, keyof CommonProps>;
+    const { href, onClick, ...anchorRest } = rest as Omit<AnchorElementProps, keyof CommonProps>;
     const inactive = disabled || loading;
     return (
       <a
         {...anchorRest}
+        // NOTE: href を外してもクリックは発生するため、無効・loading 中はクリックのハンドラーも外す
+        onClick={inactive ? undefined : onClick}
         class={classes}
         href={inactive ? undefined : href}
         role={inactive ? "link" : anchorRest.role}

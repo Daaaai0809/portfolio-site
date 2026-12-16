@@ -103,13 +103,16 @@ export const button = recipe({
 
 export type ButtonVariants = NonNullable<RecipeVariants<typeof button>>;
 
-/** loading 中は文字を隠して幅を保ち、スピナーを中央に重ねる */
+/**
+ * loading 中は文字を隠して幅を保ち、スピナーを中央に重ねる
+ * NOTE: visibility: hidden だとアクセシブルな名前も消えるため、opacity で見た目だけ隠す
+ */
 export const label = style({
   display: "inline-flex",
   alignItems: "center",
   gap: space(2),
   selectors: {
-    [`[aria-busy='true'] > &`]: { visibility: "hidden" },
+    [`[aria-busy='true'] > &`]: { opacity: 0 },
   },
 });
 
