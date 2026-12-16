@@ -65,40 +65,99 @@ const clean = (value: string | undefined, maxLength = MAX_TITLE_LENGTH): string 
 };
 
 /**
+ * HTML のタグ名などを比べるために、ASCII の大文字だけを小文字にする
+ * NOTE: toLowerCase() は İ (U+0130) などを 2 文字にするため、元の HTML と位置がずれる。ASCII だけを変換して位置を保つ
+ */
+const asciiLowerCase = (value: string): string =>
+  value.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
+
+/**
+ * from の位置の < から始まるタグの、終わりの > の位置を返す (閉じていなければ -1)
+ * NOTE: 属性値の中の > (例: content="A > B") でタグが終わったとみなさないよう、引用符の中は読み飛ばす
+ */
+const tagEndOf = (source: string, from: number): number => {
+  let quote: string | undefined;
+  for (let i = from + 1; i < source.length; i++) {
+    const char = source[i];
+    if (quote) {
+      if (char === quote) quote = undefined;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === ">") {
+      return i;
+    }
+  }
+  return -1;
+};
+
+/** 中身がタグとして解釈されない要素 (中にタグのような文字列があっても無視する) */
+const RAW_TEXT_ELEMENTS = ["script", "style", "textarea", "title", "noscript", "template"];
+
+/** < の直後が name で、その次が空白・/・> か (<metadata> を <meta> とみなさないため) */
+const isTagNamed = (source: string, at: number, name: string): boolean =>
+  source.startsWith(name, at + 1) && /^[\s/>]?$/.test(source[at + 1 + name.length] ?? "");
+
+/**
+ * 小文字にした HTML の、コメント (<!-- -->) と script / style などの中身を空白で塗りつぶす
+ *
+ * - 塗りつぶしても長さは変えない (元の HTML と位置を合わせたままにする)
+ * - 入力を 1 回だけ前から読む。処理時間は入力の長さに比例する
+ */
+const maskInactive = (lowerHtml: string): string => {
+  let masked = "";
+  let index = 0;
+  while (index < lowerHtml.length) {
+    const start = lowerHtml.indexOf("<", index);
+    if (start === -1) break;
+    if (lowerHtml.startsWith("<!--", start)) {
+      const close = lowerHtml.indexOf("-->", start + 4);
+      const end = close === -1 ? lowerHtml.length : close + 3;
+      masked += lowerHtml.slice(index, start) + " ".repeat(end - start);
+      index = end;
+      continue;
+    }
+    if (!/[a-z]/.test(lowerHtml[start + 1] ?? "")) {
+      masked += lowerHtml.slice(index, start + 1);
+      index = start + 1;
+      continue;
+    }
+    // NOTE: タグは引用符の中も含めて丸ごと読み飛ばす (属性値の中の <!-- をコメントとみなさない)
+    const end = tagEndOf(lowerHtml, start);
+    if (end === -1) break;
+    masked += lowerHtml.slice(index, end + 1);
+    index = end + 1;
+    const raw = RAW_TEXT_ELEMENTS.find((name) => isTagNamed(lowerHtml, start, name));
+    // NOTE: HTML では <script /> のように書いても自己終了にならないため、/> でも中身として扱う
+    if (raw) {
+      const close = lowerHtml.indexOf(`</${raw}`, index);
+      const contentEnd = close === -1 ? lowerHtml.length : close;
+      masked += " ".repeat(contentEnd - index);
+      index = contentEnd;
+    }
+  }
+  return masked + lowerHtml.slice(index);
+};
+
+/**
  * name のタグ (例: <meta ...>) を前から順に取り出す
  *
- * - 属性値の中の > (例: content="A > B") でタグが終わったとみなさないよう、引用符の中は読み飛ばす
+ * - source は maskInactive で塗りつぶした HTML。コメント・script などの中のタグは対象外になる
  * - 入力を 1 回だけ前から読む (読み直さない)。閉じていないタグが大量にあるような HTML でも、処理時間は入力の長さに比例する
  */
 function* scanTags(
   html: string,
-  lowerHtml: string,
+  source: string,
   name: string,
 ): Generator<{ tag: string; end: number }> {
-  const open = `<${name}`;
   let index = 0;
-  while (index < html.length) {
-    const start = lowerHtml.indexOf(open, index);
+  while (index < source.length) {
+    const start = source.indexOf(`<${name}`, index);
     if (start === -1) return;
-    const next = lowerHtml[start + open.length];
-    // NOTE: <metadata> 等の別のタグは対象外 (名前の直後が空白・/・> のときだけ)
-    if (next !== undefined && !/[\s/>]/.test(next)) {
-      index = start + open.length;
+    if (!isTagNamed(source, start, name)) {
+      index = start + name.length + 1;
       continue;
     }
-    let quote: string | undefined;
-    let end = -1;
-    for (let i = start + open.length; i < html.length; i++) {
-      const char = html[i];
-      if (quote) {
-        if (char === quote) quote = undefined;
-      } else if (char === '"' || char === "'") {
-        quote = char;
-      } else if (char === ">") {
-        end = i;
-        break;
-      }
-    }
+    const end = tagEndOf(source, start);
     // NOTE: 閉じていないタグがあれば、それ以降には完全なタグはないため終える
     if (end === -1) return;
     yield { tag: html.slice(start, end + 1), end: end + 1 };
@@ -107,9 +166,9 @@ function* scanTags(
 }
 
 /** <title> の中身を取り出す (正規表現を使わず、indexOf で前から 1 回だけ探す) */
-const titleOf = (html: string, lowerHtml: string): string | undefined => {
-  for (const { end } of scanTags(html, lowerHtml, "title")) {
-    const contentEnd = lowerHtml.indexOf("</title", end);
+const titleOf = (html: string, source: string): string | undefined => {
+  for (const { end } of scanTags(html, source, "title")) {
+    const contentEnd = source.indexOf("</title", end);
     return contentEnd === -1 ? undefined : html.slice(end, contentEnd);
   }
   return undefined;
@@ -146,9 +205,9 @@ const absoluteHttpUrl = (value: string | undefined, baseUrl: string): string | u
  * - 画像・favicon の相対 URL は baseUrl (リダイレクト後の URL) から絶対 URL にする
  */
 export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
-  const lowerHtml = html.toLowerCase();
+  const source = maskInactive(asciiLowerCase(html));
   const meta = new Map<string, string>();
-  for (const { tag } of scanTags(html, lowerHtml, "meta")) {
+  for (const { tag } of scanTags(html, source, "meta")) {
     const attributes = attributesOf(tag);
     const key = (attributes.property ?? attributes.name)?.toLowerCase();
     if (key && attributes.content !== undefined && !meta.has(key))
@@ -156,7 +215,7 @@ export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
   }
 
   let favicon: string | undefined;
-  for (const { tag } of scanTags(html, lowerHtml, "link")) {
+  for (const { tag } of scanTags(html, source, "link")) {
     const attributes = attributesOf(tag);
     const rel = attributes.rel?.toLowerCase().split(/\s+/) ?? [];
     // NOTE: rel="icon" / "shortcut icon" を優先し、なければ apple-touch-icon を使う
@@ -167,7 +226,7 @@ export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
     if (rel.includes("apple-touch-icon") && favicon === undefined) favicon = attributes.href;
   }
 
-  const title = titleOf(html, lowerHtml);
+  const title = titleOf(html, source);
 
   const data: LinkCardData = {
     url: baseUrl,

@@ -102,16 +102,27 @@ export const extractLinkCardUrls = (markdown: string): string[] => {
 
 export type HtmlSegment = { type: "html"; html: string } | { type: "linkCard"; url: string };
 
+const NAMED_REFERENCES: Record<string, string> = {
+  amp: "&",
+  quot: '"',
+  apos: "'",
+  lt: "<",
+  gt: ">",
+};
+
+/**
+ * 目印の属性値の文字参照を戻す
+ * NOTE: 1 回の置換でまとめて戻す。順に置換すると、&#x26;quot; (URL 中の &quot; という文字列) が " になるように二重に戻してしまう
+ */
 const decodeAttribute = (value: string): string =>
-  value
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-      String.fromCodePoint(Number.parseInt(hex, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number.parseInt(dec, 10)))
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
+  value.replace(
+    /&(?:#x([0-9a-f]+)|#(\d+)|(amp|quot|apos|lt|gt));/gi,
+    (reference, hex?: string, dec?: string, name?: string) => {
+      if (hex) return String.fromCodePoint(Number.parseInt(hex, 16));
+      if (dec) return String.fromCodePoint(Number.parseInt(dec, 10));
+      return (name && NAMED_REFERENCES[name.toLowerCase()]) ?? reference;
+    },
+  );
 
 // NOTE: rehypeLinkCard が出力する目印。中は通常のリンク 1 つだけで、div は入れ子にならない
 const LINK_CARD_PATTERN = new RegExp(`<div ${LINK_CARD_ATTRIBUTE}="([^"]*)">[\\s\\S]*?</div>`, "g");

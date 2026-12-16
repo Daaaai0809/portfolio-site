@@ -87,6 +87,13 @@ describe("splitLinkCards", () => {
     expect(segments[0]).toEqual({ type: "html", html: "<p>前文</p>\n" });
   });
 
+  test("URL の中の文字参照のような文字列を二重に戻さない", () => {
+    const url = "https://example.com/?q=&quot;&amp;r=&#x26;";
+    const segments = splitLinkCards(markdownToHtml(`<${url}>`));
+    expect(segments).toEqual([{ type: "linkCard", url }]);
+    expect(extractLinkCardUrls(`<${url}>`)).toEqual([url]);
+  });
+
   test("目印がなければ HTML 1 つだけを返す", () => {
     expect(splitLinkCards("<p>本文</p>")).toEqual([{ type: "html", html: "<p>本文</p>" }]);
   });

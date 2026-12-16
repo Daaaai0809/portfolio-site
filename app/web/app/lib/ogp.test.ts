@@ -126,3 +126,46 @@ describe("parseOgp の文字参照と処理時間", () => {
     expect(performance.now() - started).toBeLessThan(500);
   });
 });
+
+describe("parseOgp の HTML の解釈", () => {
+  test("İ など、小文字にすると長さが変わる文字があっても位置がずれない", () => {
+    const html =
+      '<head><title>İstanbul</title><meta property="og:site_name" content="İİ Site"></head>';
+    const data = parseOgp(html, "https://example.com");
+    expect(data.title).toBe("İstanbul");
+    expect(data.siteName).toBe("İİ Site");
+  });
+
+  test("コメントの中のタグは無視する", () => {
+    const html =
+      '<!-- <meta property="og:title" content="Old title"> --><meta property="og:title" content="Real title">';
+    expect(parseOgp(html, "https://example.com").title).toBe("Real title");
+  });
+
+  test("script / style の中のタグのような文字列は無視する", () => {
+    const html = [
+      '<script>const s = \'<meta property="og:title" content="In script">\';</script>',
+      '<style>/* <link rel="icon" href="/style.ico"> */</style>',
+      '<meta property="og:title" content="Real title">',
+      '<link rel="icon" href="/real.ico">',
+    ].join("");
+    const data = parseOgp(html, "https://example.com");
+    expect(data.title).toBe("Real title");
+    expect(data.favicon).toBe("https://example.com/real.ico");
+  });
+
+  test("属性値の中の <!-- をコメントの始まりとみなさない", () => {
+    const html =
+      '<meta property="og:description" content="a <!-- b"><meta property="og:title" content="Title">';
+    const data = parseOgp(html, "https://example.com");
+    expect(data.description).toBe("a <!-- b");
+    expect(data.title).toBe("Title");
+  });
+
+  test("閉じていないコメント・script が大量にあっても、時間をかけずに処理を終える", () => {
+    const html = "<!-- <script>".repeat(50_000) + "<script>".repeat(50_000);
+    const started = performance.now();
+    parseOgp(html, "https://example.com");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});
