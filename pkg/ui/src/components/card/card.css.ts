@@ -68,9 +68,29 @@ export const title = style({
   color: vars.color.foreground,
 });
 
-export const text = style({
-  fontSize: vars.fontSize.sm,
-  color: vars.color.muted,
+const clamp = (lines: number) =>
+  ({
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: lines,
+    overflow: "hidden",
+  }) as const;
+
+/** 説明文。lines で指定した行数を超える分は "..." で省略する (既定: 2 行) */
+export const text = recipe({
+  base: {
+    fontSize: vars.fontSize.sm,
+    color: vars.color.muted,
+  },
+  variants: {
+    lines: {
+      1: clamp(1),
+      2: clamp(2),
+      3: clamp(3),
+      none: {},
+    },
+  },
+  defaultVariants: { lines: 2 },
 });
 
 /**

@@ -6,7 +6,8 @@ import * as s from "./card.stories.css";
 /**
  * カード (@portfolio/ui/components の Card / CardBody / CardMedia / CardTitle / CardText / CardLink)
  *
- * タイトルを CardLink で囲むとカード全体がリンクになる。hover と Tab キーでのフォーカスを確認する
+ * タイトルを CardLink で囲むとカード全体がリンクになる。hover と Tab キーでのフォーカスを確認する。
+ * CardText は既定で 2 行を超える分を "..." で省略する (lines で 1 / 2 / 3 / "none" を指定できる)
  */
 const meta = {
   title: "Components/Card",
@@ -23,7 +24,8 @@ const image = (label: string, color: string) =>
 const posts = [
   {
     title: "HonoX と vanilla-extract でポートフォリオを作る",
-    summary: "Cloudflare Workers 上で動くポートフォリオサイトの構成と、スタイルの方針について。",
+    summary:
+      "Cloudflare Workers 上で動くポートフォリオサイトの構成と、スタイルの方針について。HonoX の island と vanilla-extract の組み合わせ方、Storybook での確認の流れもあわせて紹介する。",
     date: "2026-12-16",
     image: image("Blog", "#6f1e9b"),
   },
@@ -72,7 +74,10 @@ export const Static: Story = {
           <CardBody>
             <CardTitle>株式会社 Example</CardTitle>
             <CardText>2024-04 〜 現在 / ソフトウェアエンジニア</CardText>
-            <CardText>Web アプリケーションの設計・開発を担当。</CardText>
+            <CardText lines="none">
+              Web アプリケーションの設計・開発を担当。lines="none"
+              を指定すると説明文を省略せずに全文を表示する。経歴のように全文を見せたい場合に使う。
+            </CardText>
           </CardBody>
         </Card>
         <Card tone="surface">

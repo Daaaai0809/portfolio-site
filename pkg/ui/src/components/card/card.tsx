@@ -61,9 +61,16 @@ export const CardTitle = ({ level = 3, children, class: className }: CardTitlePr
   return <Tag class={join(styles.title, className)}>{children}</Tag>;
 };
 
-/** カードの説明文 */
-export const CardText = ({ children, class: className }: { children?: Child; class?: string }) => (
-  <p class={join(styles.text, className)}>{children}</p>
+export type CardTextProps = {
+  /** この行数を超える分は "..." で省略する。"none" で省略しない (既定: 2) */
+  lines?: 1 | 2 | 3 | "none";
+  children?: Child;
+  class?: string;
+};
+
+/** カードの説明文。既定で 2 行を超える分は "..." で省略する */
+export const CardText = ({ lines, children, class: className }: CardTextProps) => (
+  <p class={join(styles.text({ lines }), className)}>{children}</p>
 );
 
 export type CardLinkProps = Omit<JSX.IntrinsicElements["a"], "class"> & {

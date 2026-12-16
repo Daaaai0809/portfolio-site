@@ -8,6 +8,7 @@ export {
   type CardMediaProps,
   type CardProps,
   CardText,
+  type CardTextProps,
   CardTitle,
   type CardTitleProps,
 } from "./card";
