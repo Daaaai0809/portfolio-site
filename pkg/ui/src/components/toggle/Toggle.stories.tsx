@@ -97,6 +97,10 @@ export const WithStateLabel: Story = {
           onLabel="ON"
           offLabel="OFF"
         />
+        <Toggle
+          label="name / id なし (id を自動で付ける)"
+          description="補足テキストもスイッチに関連付けられる"
+        />
       </div>,
     ),
 };

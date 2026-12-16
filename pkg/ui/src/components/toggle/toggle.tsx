@@ -1,4 +1,5 @@
 import type { Child, JSX } from "hono/jsx";
+import { useId } from "hono/jsx";
 import * as styles from "./toggle.css";
 
 export type ToggleProps = Omit<
@@ -7,7 +8,7 @@ export type ToggleProps = Omit<
 > & {
   /** フォームの name。チェックしたときだけ value (既定: "on") が送信される */
   name?: string;
-  /** 省略時は name */
+  /** 省略時は name。どちらもないときは自動で付ける (補足テキストとの関連付けに使う) */
   id?: string;
   label: Child;
   /** ON のときに表示する状態の文字 (例: 公開) */
@@ -41,8 +42,11 @@ export const Toggle = ({
   class: className,
   ...rest
 }: ToggleProps) => {
-  const controlId = id ?? name;
-  const descriptionId = description && controlId ? `${controlId}-description` : undefined;
+  // NOTE: name も id もないとき (フォームで送信しないトグル) も補足テキストを関連付けられるよう、id を自動で付ける。
+  //       aria-describedby と補足テキストの id は同じ描画の同じ値から作るため、SSR とクライアントで値が違っても関連付けは崩れない
+  const fallbackId = useId();
+  const controlId = id ?? name ?? fallbackId;
+  const descriptionId = description ? `${controlId}-description` : undefined;
   const hasState = onLabel !== undefined || offLabel !== undefined;
 
   return (
