@@ -30,6 +30,16 @@ describe("extractLinkCardUrls", () => {
     ).toEqual(["https://example.com"]);
   });
 
+  test("日本語などを含む URL も対象にする (href は百分率エンコードされる)", () => {
+    expect(extractLinkCardUrls("https://example.com/日本語")).toEqual([
+      "https://example.com/%E6%97%A5%E6%9C%AC%E8%AA%9E",
+    ]);
+  });
+
+  test("文字が URL と違うリンクは、URL のように見えても対象にしない", () => {
+    expect(extractLinkCardUrls("[https://example.com/a](https://example.com/b)")).toEqual([]);
+  });
+
   test("http / https 以外は対象にしない", () => {
     expect(extractLinkCardUrls("<mailto:a@example.com>")).toEqual([]);
   });

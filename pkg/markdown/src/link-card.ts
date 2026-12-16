@@ -19,6 +19,15 @@ const isHttpUrl = (value: string): boolean => {
   }
 };
 
+/** URL を正規化する (日本語などは百分率エンコードされる)。URL でなければ undefined */
+const normalizeUrl = (value: string): string | undefined => {
+  try {
+    return new URL(value).href;
+  } catch {
+    return undefined;
+  }
+};
+
 const textOf = (node: ElementContent): string =>
   node.type === "text"
     ? node.value
@@ -39,8 +48,10 @@ const linkCardUrlOf = (node: ElementContent): string | undefined => {
   const [link] = children;
   if (children.length !== 1 || link?.type !== "element" || link.tagName !== "a") return undefined;
   const href = link.properties.href;
-  if (typeof href !== "string" || !isHttpUrl(href) || textOf(link).trim() !== href)
-    return undefined;
+  // NOTE: href は百分率エンコードされ (例: /日本語 → /%E6%97%A5...)、リンクの文字は元のままになるため、正規化して比べる
+  if (typeof href !== "string" || !isHttpUrl(href)) return undefined;
+  const text = textOf(link).trim();
+  if (text !== href && normalizeUrl(text) !== normalizeUrl(href)) return undefined;
   return href;
 };
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isFetchableUrl, parseOgp } from "./ogp";
+import { charsetOf, isFetchableUrl, parseOgp } from "./ogp";
 
 describe("isFetchableUrl", () => {
   test.each([
@@ -77,5 +77,29 @@ describe("parseOgp", () => {
   test("長すぎる説明は切る", () => {
     const html = `<meta property="og:description" content="${"あ".repeat(400)}">`;
     expect(parseOgp(html, "https://example.com").description?.length).toBe(300);
+  });
+});
+
+describe("parseOgp の属性値", () => {
+  test("属性値の中の > でタグが終わったとみなさない", () => {
+    const html = `<meta property="og:title" content="A > B"><meta name="description" content='x > 0 のとき'>`;
+    expect(parseOgp(html, "https://example.com")).toEqual({
+      url: "https://example.com",
+      title: "A > B",
+      description: "x > 0 のとき",
+    });
+  });
+});
+
+describe("charsetOf", () => {
+  test.each([
+    ["text/html; charset=shift_jis", "shift_jis"],
+    ['text/html; charset="shift_jis"', "shift_jis"],
+    ["text/html; charset='EUC-JP'", "EUC-JP"],
+    ["text/html;charset=UTF-8; foo=bar", "UTF-8"],
+    ["text/html", undefined],
+    [null, undefined],
+  ])("%p → %p", (contentType, expected) => {
+    expect(charsetOf(contentType)).toBe(expected);
   });
 });

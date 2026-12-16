@@ -44,6 +44,16 @@ export const isFetchableUrl = (value: string): boolean => {
   }
 };
 
+/**
+ * Content-Type の charset を取り出す (なければ undefined)
+ * NOTE: charset="shift_jis" のように引用符で囲まれていることがあるため、引用符を外す
+ */
+export const charsetOf = (contentType: string | null): string | undefined => {
+  const value = contentType?.match(/charset\s*=\s*("[^"]*"|'[^']*'|[^;\s]+)/i)?.[1];
+  const charset = value?.replace(/^["']|["']$/g, "").trim();
+  return charset ? charset : undefined;
+};
+
 const decodeEntities = (value: string): string =>
   value
     .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
@@ -64,6 +74,12 @@ const clean = (value: string | undefined, maxLength = MAX_TITLE_LENGTH): string 
   if (text === "") return undefined;
   return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
 };
+
+/**
+ * タグ全体に一致する正規表現。属性値の中の > (例: content="A > B") でタグが終わったとみなさないよう、引用符の中は読み飛ばす
+ */
+const tagPattern = (name: string) =>
+  new RegExp(String.raw`<${name}\b(?:[^>"']|"[^"]*"|'[^']*')*>`, "gi");
 
 /** タグの属性を取り出す (属性名は小文字にする) */
 const attributesOf = (tag: string): Record<string, string> => {
@@ -97,7 +113,7 @@ const absoluteHttpUrl = (value: string | undefined, baseUrl: string): string | u
  */
 export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
   const meta = new Map<string, string>();
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const [tag] of html.matchAll(tagPattern("meta"))) {
     const attributes = attributesOf(tag);
     const key = (attributes.property ?? attributes.name)?.toLowerCase();
     if (key && attributes.content !== undefined && !meta.has(key))
@@ -105,7 +121,7 @@ export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
   }
 
   let favicon: string | undefined;
-  for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
+  for (const [tag] of html.matchAll(tagPattern("link"))) {
     const attributes = attributesOf(tag);
     const rel = attributes.rel?.toLowerCase().split(/\s+/) ?? [];
     // NOTE: rel="icon" / "shortcut icon" を優先し、なければ apple-touch-icon を使う

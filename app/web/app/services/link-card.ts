@@ -5,7 +5,7 @@ import {
   ok,
   type Result,
 } from "@portfolio/schema";
-import { isFetchableUrl, parseOgp } from "../lib/ogp";
+import { charsetOf, isFetchableUrl, parseOgp } from "../lib/ogp";
 import type { ServiceContext } from "./context";
 import { withInput } from "./result";
 
@@ -72,10 +72,7 @@ const fetchHtml = async (url: string): Promise<{ response: Response; url: string
 
 /** HTML を上限まで読む。</head> が来たらそこで止める */
 const readHead = async (response: Response): Promise<string> => {
-  const charset = response.headers
-    .get("content-type")
-    ?.match(/charset=([^;]+)/i)?.[1]
-    ?.trim();
+  const charset = charsetOf(response.headers.get("content-type"));
   let decoder: TextDecoder;
   try {
     decoder = new TextDecoder(charset ?? "utf-8");
