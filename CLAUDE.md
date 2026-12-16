@@ -39,6 +39,9 @@ main
 
 ## PR
 
+- UI の実装 (デザイントークン・UI コンポーネント・画面など見た目に関わる変更) は、PR を作成する前に Storybook でユーザーに確認してもらう
+  - 実装したら Storybook (`bun run storybook`) で確認できる状態にし、確認する story をユーザーに伝える
+  - ユーザーの確認 (OK) が取れるまで PR を作成しない。修正の指摘があれば対応して再度確認してもらう
 - PR を作成したら、その PR に `@codex review` とコメントを送信する
   ```sh
   gh pr comment <PR番号> --body "@codex review"
