@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from "./button";
 export * from "./card";
 export * from "./form";
+export * from "./modal";
 export { Stylesheet } from "./stylesheet";
