@@ -53,6 +53,7 @@ export const vars = createGlobalThemeContract(
       ring: null,
       link: null,
       onPrimary: null,
+      dangerText: null,
     },
     font: {
       sans: null,

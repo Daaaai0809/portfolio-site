@@ -62,6 +62,7 @@ const roles = [
   ["ring", "focus ring"],
   ["link", "リンク"],
   ["onPrimary", "primary の塗りの上の文字"],
+  ["dangerText", "エラーの文字"],
 ] as const;
 
 export const Colors: Story = {
