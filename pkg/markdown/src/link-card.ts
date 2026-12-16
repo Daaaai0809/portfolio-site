@@ -49,6 +49,8 @@ const linkCardUrlOf = (node: ElementContent): string | undefined => {
   );
   const [link] = children;
   if (children.length !== 1 || link?.type !== "element" || link.tagName !== "a") return undefined;
+  // NOTE: href 以外の属性 (id / name 等) を持つリンクも、ページ内リンクの行き先が消えないようリンクカードにしない
+  if (Object.keys(link.properties).some((name) => name !== "href")) return undefined;
   const href = link.properties.href;
   // NOTE: href は百分率エンコードされ (例: /日本語 → /%E6%97%A5...)、リンクの文字は元のままになるため、正規化して比べる
   if (typeof href !== "string" || !isHttpUrl(href)) return undefined;
