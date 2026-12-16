@@ -54,6 +54,7 @@ bun install
 | `bun run start:admin`             | admin を起動する (web の wrangler dev も起動する)                                                                                                                      |
 | `bun run build`                   | web / admin をビルドする                                                                                                                                               |
 | `bun run typecheck`               | 全パッケージを型チェックする                                                                                                                                           |
+| `bun run test`                    | テストを実行する (bun test)                                                                                                                                            |
 | `bun run lint` / `lint:fix`       | oxlint                                                                                                                                                                 |
 | `bun run format` / `format:check` | oxfmt                                                                                                                                                                  |
 | `bun run db:generate`             | `pkg/db/src/schema` からマイグレーションを生成する                                                                                                                     |
