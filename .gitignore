@@ -26,3 +26,7 @@ dist/
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# storybook
+storybook-static/
+*storybook.log

@@ -12,6 +12,7 @@ pkg/
   db/       @portfolio/db        Drizzle のスキーマ定義・マイグレーション
   schema/   @portfolio/schema    web / admin で共有する入出力の型・バリデーション (zod)
   markdown/ @portfolio/markdown  Markdown (GFM + 拡張記法) の変換
+  ui/       @portfolio/ui        デザイントークン・リセット CSS (vanilla-extract)・UI コンポーネント・Storybook
 ```
 
 ```
@@ -31,11 +32,26 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 | 用途            | 技術                                            |
 | --------------- | ----------------------------------------------- |
 | Runtime / Infra | Cloudflare Workers, D1, R2, Zero Trust (Access) |
-| FE / BE         | HonoX (Hono, hono/jsx), Vite, Tailwind CSS      |
+| FE / BE         | HonoX (Hono, hono/jsx), Vite                    |
+| スタイル        | vanilla-extract                                 |
 | ORM             | Drizzle                                         |
 | Package manager | bun (workspaces)                                |
 | Task runner     | wireit                                          |
 | Lint / Format   | oxlint / oxfmt                                  |
+| UI カタログ     | Storybook (html-vite + hono/jsx/dom)            |
+
+## スタイル・デザイントークン・UI コンポーネント
+
+スタイルはすべて vanilla-extract (`*.css.ts`) で書く。Tailwind CSS は使わない。
+
+- トークンは `pkg/ui/src/styles/vars.css.ts` (契約) と `theme.css.ts` (値) に定義し、`:root` に CSS 変数として出力する
+  - ベースカラー `#210033` の明度スケール (`primary[50]`〜`primary[950]`)、セマンティックカラー (`success` / `info` / `caution` / `danger`)、用途ごとの色 (`background` / `foreground` / `border` / `ring` / `link` など)、フォント・文字サイズ・太さ・行の高さ・余白・角丸・影
+  - スタイルからは `import { space, vars } from "@portfolio/ui/vars"` で参照する (例: `vars.color.primary[500]` → `var(--color-primary-500)`、`space(4)` → `calc(var(--spacing) * 4)`)
+- ダークモード: 用途ごとの色だけがライト / ダークで切り替わる。既定は OS の設定に従い、`<html data-theme="light" | "dark">` で上書きできる。カラースケール・セマンティックカラーはテーマによらず固定
+- リセット CSS (`pkg/ui/src/styles/reset.css.ts`) は `@layer reset` に入れているため、レイヤー外のスタイルより常に優先度が低い
+- HonoX は Server Component が import した CSS を配信しないため、各アプリの `app/style.ts` (client の input) で `@portfolio/ui/styles`・`@portfolio/markdown/styles`・app 配下の `*.css.ts` をまとめて import し、`_renderer.tsx` の `<Stylesheet entry="/app/style.ts" />` (`@portfolio/ui/components`) で読み込む
+- アプリのスタイルは `app/styles/*.css.ts` に置く (`routes/` 配下の `.ts` はルート、`islands/` 配下はアイランドとして扱われるため)
+- コンポーネントは hono/jsx で書き、Storybook (`@storybook/html-vite`) では `renderJsx` (`pkg/ui/src/render.ts`) で hono/jsx/dom を使って描画する。トークンの一覧は Storybook の `Tokens` で確認する (ツールバーの Theme でライト / ダークを切り替えられる)
 
 ## セットアップ
 
@@ -52,6 +68,8 @@ bun install
 | `bun run start`                   | web (http://localhost:5173) / admin (http://localhost:5174) を Vite で起動する。admin の Service Binding 用に web を wrangler dev (http://localhost:8800) でも起動する |
 | `bun run start:web`               | web のみを Vite で起動する                                                                                                                                             |
 | `bun run start:admin`             | admin を起動する (Service Binding 用の web の wrangler dev と、画像配信用の web の Vite も起動する)                                                                    |
+| `bun run storybook`               | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                                 |
+| `bun run build:storybook`         | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                                       |
 | `bun run build`                   | web / admin をビルドする                                                                                                                                               |
 | `bun run typecheck`               | 全パッケージを型チェックする                                                                                                                                           |
 | `bun run test`                    | テストを実行する (bun test)                                                                                                                                            |
