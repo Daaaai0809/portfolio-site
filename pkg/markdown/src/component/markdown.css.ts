@@ -1,0 +1,228 @@
+import { createVar, globalStyle, style } from "@vanilla-extract/css";
+
+// NOTE: 配色はデザイントークン (#11) が決まったら差し替えられるよう CSS 変数にしておく
+export const markdownVars = {
+  text: createVar(),
+  muted: createVar(),
+  link: createVar(),
+  border: createVar(),
+  surface: createVar(),
+  inlineCode: createVar(),
+};
+
+// NOTE: コードハイライトの配色。highlight.js の GitHub Dark テーマ (styles/github-dark.css) と同じ値
+export const highlightVars = {
+  foreground: createVar(),
+  background: createVar(),
+  keyword: createVar(),
+  entity: createVar(),
+  constant: createVar(),
+  string: createVar(),
+  variable: createVar(),
+  comment: createVar(),
+  tag: createVar(),
+  heading: createVar(),
+  bullet: createVar(),
+  additionForeground: createVar(),
+  additionBackground: createVar(),
+  deletionForeground: createVar(),
+  deletionBackground: createVar(),
+};
+
+const content = style({
+  vars: {
+    [markdownVars.text]: "#1f2328",
+    [markdownVars.muted]: "#59636e",
+    [markdownVars.link]: "#0969da",
+    [markdownVars.border]: "#d1d9e0",
+    [markdownVars.surface]: "#f6f8fa",
+    [markdownVars.inlineCode]: "rgba(129, 139, 152, 0.12)",
+    [highlightVars.foreground]: "#c9d1d9",
+    [highlightVars.background]: "#0d1117",
+    [highlightVars.keyword]: "#ff7b72",
+    [highlightVars.entity]: "#d2a8ff",
+    [highlightVars.constant]: "#79c0ff",
+    [highlightVars.string]: "#a5d6ff",
+    [highlightVars.variable]: "#ffa657",
+    [highlightVars.comment]: "#8b949e",
+    [highlightVars.tag]: "#7ee787",
+    [highlightVars.heading]: "#1f6feb",
+    [highlightVars.bullet]: "#f2cc60",
+    [highlightVars.additionForeground]: "#aff5b4",
+    [highlightVars.additionBackground]: "#033a16",
+    [highlightVars.deletionForeground]: "#ffdcd7",
+    [highlightVars.deletionBackground]: "#67060c",
+  },
+  fontSize: "16px",
+  lineHeight: 1.8,
+  color: markdownVars.text,
+  wordBreak: "break-word",
+});
+
+const scoped = (selectors: string) =>
+  selectors
+    .split(",")
+    .map((selector) => `${content} ${selector.trim()}`)
+    .join(", ");
+
+// --- ブロック要素 ---
+// NOTE: Tailwind の preflight で見出し・リスト等の既定スタイルが消えるため、本文用に付け直す
+
+globalStyle(`${content} > :first-child`, { marginTop: 0 });
+globalStyle(`${content} > :last-child`, { marginBottom: 0 });
+
+globalStyle(scoped("p, ul, ol, blockquote, pre, table, details, hr, .katex-display"), {
+  margin: "16px 0",
+});
+
+globalStyle(scoped("h1, h2, h3, h4, h5, h6"), {
+  fontWeight: 700,
+  lineHeight: 1.4,
+  scrollMarginTop: "16px",
+});
+globalStyle(scoped("h1"), { fontSize: "2em", margin: "40px 0 16px" });
+globalStyle(scoped("h2"), {
+  fontSize: "1.5em",
+  margin: "40px 0 16px",
+  paddingBottom: "0.3em",
+  borderBottom: `1px solid ${markdownVars.border}`,
+});
+globalStyle(scoped("h3"), { fontSize: "1.25em", margin: "32px 0 12px" });
+globalStyle(scoped("h4, h5, h6"), { fontSize: "1em", margin: "24px 0 8px" });
+
+globalStyle(scoped("a"), { color: markdownVars.link, textDecoration: "underline" });
+
+globalStyle(scoped("ul"), { listStyle: "disc", paddingLeft: "2em" });
+globalStyle(scoped("ol"), { listStyle: "decimal", paddingLeft: "2em" });
+globalStyle(scoped("li + li"), { marginTop: "4px" });
+globalStyle(scoped("li > ul, li > ol"), { margin: "4px 0" });
+globalStyle(scoped(".contains-task-list"), { listStyle: "none", paddingLeft: "1em" });
+globalStyle(scoped(".task-list-item > input"), { marginRight: "0.5em", verticalAlign: "middle" });
+
+globalStyle(scoped("blockquote"), {
+  padding: "0 1em",
+  color: markdownVars.muted,
+  borderLeft: `4px solid ${markdownVars.border}`,
+});
+
+globalStyle(scoped("hr"), { border: 0, borderTop: `1px solid ${markdownVars.border}` });
+
+globalStyle(scoped("img"), { maxWidth: "100%", height: "auto" });
+
+globalStyle(scoped("details > summary"), { cursor: "pointer" });
+
+// NOTE: テーブル自体をブロックにして横スクロールさせ、列数の多いテーブルでも本文の幅をはみ出さないようにする
+globalStyle(scoped("table"), {
+  display: "block",
+  width: "fit-content",
+  maxWidth: "100%",
+  overflowX: "auto",
+  borderCollapse: "collapse",
+  fontSize: "14px",
+  lineHeight: 1.6,
+});
+globalStyle(scoped("th, td"), {
+  padding: "8px 12px",
+  border: `1px solid ${markdownVars.border}`,
+  textAlign: "left",
+  verticalAlign: "top",
+  // NOTE: 本文の break-word のままだと狭い幅で単語が 1 文字ずつ折り返されるため、セル内は通常の折り返しにして横スクロールに任せる
+  wordBreak: "normal",
+});
+globalStyle(scoped("th"), {
+  fontWeight: 700,
+  backgroundColor: markdownVars.surface,
+  whiteSpace: "nowrap",
+});
+globalStyle(scoped('th[align="center"], td[align="center"]'), { textAlign: "center" });
+globalStyle(scoped('th[align="right"], td[align="right"]'), { textAlign: "right" });
+
+// --- 脚注 ---
+
+globalStyle(scoped(".footnotes"), {
+  marginTop: "40px",
+  paddingTop: "16px",
+  fontSize: "14px",
+  color: markdownVars.muted,
+  borderTop: `1px solid ${markdownVars.border}`,
+});
+
+// NOTE: 脚注の見出し (remark-rehype が sr-only を付ける) を視覚的に隠す。
+//       本文は実行時に生成される HTML のため Tailwind のクラスは生成されず、ここで定義する
+globalStyle(scoped(".sr-only"), {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  padding: 0,
+  margin: "-1px",
+  overflow: "hidden",
+  clip: "rect(0, 0, 0, 0)",
+  whiteSpace: "nowrap",
+  borderWidth: 0,
+});
+
+// --- 数式 ---
+
+// NOTE: ブロックの数式は幅が足りないときに横スクロールさせる
+globalStyle(scoped(".katex-display"), { overflowX: "auto", overflowY: "hidden" });
+
+// --- コード ---
+
+globalStyle(scoped("code"), {
+  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  fontSize: "0.875em",
+});
+globalStyle(scoped(":not(pre) > code"), {
+  padding: "0.2em 0.4em",
+  borderRadius: "6px",
+  backgroundColor: markdownVars.inlineCode,
+});
+globalStyle(scoped("pre"), {
+  overflowX: "auto",
+  padding: "16px",
+  borderRadius: "6px",
+  lineHeight: 1.6,
+  color: highlightVars.foreground,
+  backgroundColor: highlightVars.background,
+});
+
+// --- コードハイライト (highlight.js の GitHub Dark テーマ相当) ---
+
+const highlightColors: [selectors: string, color: string][] = [
+  [
+    ".hljs-doctag, .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-variable.language_",
+    highlightVars.keyword,
+  ],
+  [
+    ".hljs-title, .hljs-title.class_, .hljs-title.class_.inherited__, .hljs-title.function_",
+    highlightVars.entity,
+  ],
+  [
+    ".hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-variable, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id",
+    highlightVars.constant,
+  ],
+  [".hljs-regexp, .hljs-string, .hljs-meta .hljs-string", highlightVars.string],
+  [".hljs-built_in, .hljs-symbol", highlightVars.variable],
+  [".hljs-comment, .hljs-code, .hljs-formula", highlightVars.comment],
+  [".hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo", highlightVars.tag],
+  [".hljs-subst, .hljs-emphasis, .hljs-strong", highlightVars.foreground],
+  [".hljs-section", highlightVars.heading],
+  [".hljs-bullet", highlightVars.bullet],
+];
+
+for (const [selectors, color] of highlightColors) {
+  globalStyle(scoped(selectors), { color });
+}
+
+globalStyle(scoped(".hljs-section, .hljs-strong"), { fontWeight: 700 });
+globalStyle(scoped(".hljs-emphasis"), { fontStyle: "italic" });
+globalStyle(scoped(".hljs-addition"), {
+  color: highlightVars.additionForeground,
+  backgroundColor: highlightVars.additionBackground,
+});
+globalStyle(scoped(".hljs-deletion"), {
+  color: highlightVars.deletionForeground,
+  backgroundColor: highlightVars.deletionBackground,
+});
+
+export const markdownStyles = { content };

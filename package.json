@@ -12,6 +12,7 @@
     "format": "wireit",
     "format:check": "wireit",
     "typecheck": "wireit",
+    "test": "wireit",
     "build": "wireit",
     "build:web": "wireit",
     "build:admin": "wireit",
@@ -41,6 +42,11 @@
         "./pkg/markdown:typecheck",
         "./app/web:typecheck",
         "./app/admin:typecheck"
+      ]
+    },
+    "test": {
+      "dependencies": [
+        "./pkg/markdown:test"
       ]
     },
     "build": {

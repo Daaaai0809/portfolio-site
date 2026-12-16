@@ -51,15 +51,16 @@ bun install
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bun run start`                   | web (http://localhost:5173) / admin (http://localhost:5174) を Vite で起動する。admin の Service Binding 用に web を wrangler dev (http://localhost:8800) でも起動する |
 | `bun run start:web`               | web のみを Vite で起動する                                                                                                                                             |
-| `bun run start:admin`             | admin を起動する (web の wrangler dev も起動する)                                                                                                                      |
+| `bun run start:admin`             | admin を起動する (Service Binding 用の web の wrangler dev と、画像配信用の web の Vite も起動する)                                                                    |
 | `bun run build`                   | web / admin をビルドする                                                                                                                                               |
 | `bun run typecheck`               | 全パッケージを型チェックする                                                                                                                                           |
+| `bun run test`                    | テストを実行する (bun test)                                                                                                                                            |
 | `bun run lint` / `lint:fix`       | oxlint                                                                                                                                                                 |
 | `bun run format` / `format:check` | oxfmt                                                                                                                                                                  |
 | `bun run db:generate`             | `pkg/db/src/schema` からマイグレーションを生成する                                                                                                                     |
 | `bun run db:migrate:local`        | ローカルの D1 にマイグレーションを適用する                                                                                                                             |
 
-ビルド済みの Worker を wrangler dev で動かす場合は `bun run --cwd app/admin preview` (web: 8800 / admin: 8801)。
+ビルド済みの Worker を wrangler dev で動かす場合は `bun run --cwd app/admin preview` (web: 8800 / admin: 8801)。ローカルでアップロードした画像は web の Vite の dev サーバー (`http://localhost:5173/assets`) から配信するため、preview では表示されない。
 
 > bun は wireit が公式に対応するパッケージマネージャーではないため、実行時に `Wireit could not identify the npm user agent` という警告が出るが、動作に問題はない。
 
@@ -75,5 +76,6 @@ bun install
 
 - `wrangler d1 create portfolio-dev` / `wrangler d1 create portfolio` を実行し、`app/web/wrangler.jsonc` の `database_id` を置き換える
 - `wrangler r2 bucket create portfolio-assets-dev` / `wrangler r2 bucket create portfolio-assets` を実行する
+- R2 バケットにカスタムドメインを設定し、そのベース URL を `app/web/wrangler.jsonc` の `ASSETS_BASE_URL` (env.dev / env.production) に設定する (画像は CDN から配信する。ローカルは web の Vite の dev サーバーの `/assets` から配信する)
 - Zero Trust で GitHub を IdP に登録し、admin のドメインに Access Application を作成したうえで、`app/admin/wrangler.jsonc` の `CF_ACCESS_TEAM_DOMAIN` / `CF_ACCESS_AUD` を設定する
 - 秘密情報は `wrangler secret put` で登録し、リポジトリには含めない (ローカルでは `.dev.vars` を使う。`.dev.vars` は git 管理外)

@@ -12,6 +12,10 @@
   "observability": {
     "enabled": true,
   },
+  "vars": {
+    // NOTE: 画像 (R2) の配信 URL のベース。ローカルは Vite の dev サーバーの /assets (ローカルの R2 から配信) を使う
+    "ASSETS_BASE_URL": "http://localhost:5173/assets",
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -30,6 +34,10 @@
   "env": {
     "dev": {
       "name": "portfolio-web-dev",
+      "vars": {
+        // TODO: R2 (portfolio-assets-dev) にカスタムドメインを設定後、そのベース URL を設定する
+        "ASSETS_BASE_URL": "",
+      },
       "d1_databases": [
         {
           "binding": "DB",
@@ -48,6 +56,10 @@
     },
     "production": {
       "name": "portfolio-web",
+      "vars": {
+        // TODO: R2 (portfolio-assets) にカスタムドメインを設定後、そのベース URL を設定する
+        "ASSETS_BASE_URL": "",
+      },
       "d1_databases": [
         {
           "binding": "DB",
