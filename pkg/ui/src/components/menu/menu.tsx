@@ -1,5 +1,5 @@
 import type { Child, JSX } from "hono/jsx";
-import { useRef } from "hono/jsx";
+import { useEffect, useRef } from "hono/jsx";
 import { Button, type ButtonProps } from "../button";
 import * as styles from "./menu.css";
 
@@ -46,6 +46,9 @@ export const Menu = ({
   const focusLast = useRef(false);
   // NOTE: anchor positioning に対応していないブラウザで、開いている間の位置の追従を止める関数
   const stopFollowing = useRef<(() => void) | undefined>(undefined);
+
+  // NOTE: 開いたまま外された (アンマウント) ときは toggle が発火しないため、ここでも追従を止める
+  useEffect(() => () => stopFollowing.current?.(), []);
 
   const triggerId = `${id}-trigger`;
   const anchorName = `--${id.replace(/[^a-zA-Z0-9_-]/g, "-")}-anchor`;
