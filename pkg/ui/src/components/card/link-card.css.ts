@@ -54,8 +54,11 @@ export const title = style({
   overflowWrap: "anywhere",
 });
 
+// NOTE: 説明は 1 行に収め、はみ出す分は "..." で省略する
 export const description = style({
-  ...clamp(2),
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  textOverflow: "ellipsis",
   fontSize: vars.fontSize.sm,
   color: vars.color.muted,
 });
@@ -69,8 +72,6 @@ export const site = style({
   fontSize: vars.fontSize.xs,
   color: vars.color.muted,
   whiteSpace: "nowrap",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
 });
 
 export const favicon = style({
@@ -78,6 +79,27 @@ export const favicon = style({
   width: 16,
   height: 16,
   borderRadius: vars.radius.sm,
+  selectors: {
+    // NOTE: 読み込めなかったとき (onerror で data-failed を付ける) は隠し、代わりに地球儀のアイコンを出す
+    "&[data-failed]": { display: "none" },
+  },
+});
+
+export const fallbackIcon = style({
+  flexShrink: 0,
+  display: "none",
+  width: 16,
+  height: 16,
+  color: vars.color.subtle,
+  selectors: {
+    [`${favicon}[data-failed] + &, &:first-child`]: { display: "block" },
+  },
+});
+
+export const siteName = style({
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
 });
 
 // NOTE: OGP 画像は 1.91:1 が一般的。カードの幅が狭いとき (スマホ等) は画像を出さない
