@@ -1,0 +1,73 @@
+import type { Meta, StoryObj } from "@storybook/html-vite";
+import { renderJsx } from "../../render";
+import { LinkCard } from "./link-card";
+import * as s from "./card.stories.css";
+
+type Args = {
+  url: string;
+  title: string;
+  description: string;
+  image: string;
+  siteName: string;
+  newTab: boolean;
+};
+
+const ogImage = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#210033"/><text x="600" y="340" fill="#fff" font-family="sans-serif" font-size="64" text-anchor="middle">OGP Image</text></svg>',
+)}`;
+
+/**
+ * リンクカード (@portfolio/ui/components の LinkCard)
+ *
+ * OGP は表示時に取得してキャッシュする方針で、取得処理と Markdown の「URL だけの行」からの変換は別 Issue で実装する。
+ * ここでは取得済みの値を props で渡している。カードの幅が狭いとき (30rem 以下) は画像を出さない
+ */
+const meta = {
+  title: "Components/LinkCard",
+  args: {
+    url: "https://example.com/articles/honox-vanilla-extract",
+    title: "HonoX と vanilla-extract でポートフォリオを作る",
+    description:
+      "Cloudflare Workers 上で動くポートフォリオサイトの構成と、vanilla-extract によるスタイルの方針について解説します。",
+    image: ogImage,
+    siteName: "Example Blog",
+    newTab: true,
+  },
+  render: (args) =>
+    renderJsx(
+      <div class={s.stack}>
+        <LinkCard
+          {...args}
+          title={args.title || undefined}
+          description={args.description || undefined}
+          image={args.image || undefined}
+          siteName={args.siteName || undefined}
+        />
+      </div>,
+    ),
+} satisfies Meta<Args>;
+
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+
+export const Variations: Story = {
+  render: (args) =>
+    renderJsx(
+      <div class={s.stack}>
+        <p class={s.caption}>すべての OGP あり</p>
+        <LinkCard {...args} />
+        <p class={s.caption}>画像なし</p>
+        <LinkCard {...args} image={undefined} />
+        <p class={s.caption}>説明なし・サイト名なし (ホスト名を表示)</p>
+        <LinkCard url={args.url} title={args.title} image={args.image} />
+        <p class={s.caption}>OGP を取得できなかった (URL だけ)</p>
+        <LinkCard url="https://example.com/very/long/path/that/has/no/ogp/information/at/all?query=string" />
+        <p class={s.caption}>幅が狭い (画像を出さない)</p>
+        <div class={s.narrow}>
+          <LinkCard {...args} />
+        </div>
+      </div>,
+    ),
+};
