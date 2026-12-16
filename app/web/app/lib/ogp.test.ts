@@ -309,3 +309,27 @@ describe("parseOgp の title / script / template の終わり", () => {
     expect(performance.now() - started).toBeLessThan(500);
   });
 });
+
+describe("isFetchableUrl の末尾の .", () => {
+  test.each([
+    "http://localhost./",
+    "http://app.internal./",
+    "http://printer.local../",
+    "http://127.0.0.1./",
+  ])("%s を拒否する", (url) => {
+    expect(isFetchableUrl(url)).toBe(false);
+  });
+});
+
+describe("parseOgp の空の値", () => {
+  test("空・空白だけの og:* は捨てて、次の候補で代替する", () => {
+    const html =
+      '<title>Real title</title><meta property="og:title" content="">' +
+      '<meta property="og:description" content="  "><meta name="description" content="Desc">' +
+      '<meta property="og:image" content=""><meta name="twitter:image" content="/i.png">';
+    const data = parseOgp(html, "https://example.com");
+    expect(data.title).toBe("Real title");
+    expect(data.description).toBe("Desc");
+    expect(data.image).toBe("https://example.com/i.png");
+  });
+});

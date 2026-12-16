@@ -8,7 +8,8 @@ const MAX_DESCRIPTION_LENGTH = 300;
 
 /** ホスト名がプライベートなアドレス・ローカルのホストか */
 const isPrivateHost = (hostname: string): boolean => {
-  const host = hostname.toLowerCase();
+  // NOTE: 末尾の . (localhost. のような DNS の絶対名) を除いてから判定する
+  const host = hostname.toLowerCase().replace(/\.+$/, "");
   if (
     host === "localhost" ||
     host.endsWith(".localhost") ||
@@ -280,6 +281,18 @@ const absoluteHttpUrl = (value: string | undefined, baseUrl: string): string | u
   }
 };
 
+/** 候補を順に変換し、最初に undefined でなかった結果を返す */
+const firstOf = (
+  candidates: (string | undefined)[],
+  convert: (value: string | undefined) => string | undefined,
+): string | undefined => {
+  for (const candidate of candidates) {
+    const value = convert(candidate);
+    if (value !== undefined) return value;
+  }
+  return undefined;
+};
+
 /**
  * HTML から OGP を取り出す
  *
@@ -318,14 +331,17 @@ export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
 
   const data: LinkCardData = {
     url: baseUrl,
-    title: clean(meta.get("og:title") ?? meta.get("twitter:title") ?? title),
-    description: clean(
-      meta.get("og:description") ?? meta.get("twitter:description") ?? meta.get("description"),
-      MAX_DESCRIPTION_LENGTH,
+    // NOTE: 空・空白だけの値 (例: og:title="") は捨ててから、次の候補で代替する
+    title: firstOf([meta.get("og:title"), meta.get("twitter:title"), title], (value) =>
+      clean(value),
     ),
-    image: absoluteHttpUrl(
-      meta.get("og:image") ?? meta.get("og:image:url") ?? meta.get("twitter:image"),
-      assetBase,
+    description: firstOf(
+      [meta.get("og:description"), meta.get("twitter:description"), meta.get("description")],
+      (value) => clean(value, MAX_DESCRIPTION_LENGTH),
+    ),
+    image: firstOf(
+      [meta.get("og:image"), meta.get("og:image:url"), meta.get("twitter:image")],
+      (value) => absoluteHttpUrl(value, assetBase),
     ),
     siteName: clean(meta.get("og:site_name")),
     favicon: absoluteHttpUrl(favicon, assetBase),

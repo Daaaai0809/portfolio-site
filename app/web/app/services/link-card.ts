@@ -82,8 +82,10 @@ const readHtml = async (response: Response): Promise<string> => {
   while (bytes < MAX_HTML_BYTES) {
     const { done, value } = await reader.read();
     if (done) break;
-    chunks.push(value);
-    bytes += value.byteLength;
+    // NOTE: 最後のチャンクは上限までの分だけを残す (大きなチャンクで上限を超えて読まない)
+    const chunk = value.subarray(0, MAX_HTML_BYTES - bytes);
+    chunks.push(chunk);
+    bytes += chunk.byteLength;
   }
   await reader.cancel().catch(() => {});
   // NOTE: 文字コードを HTML の中の宣言からも決めるため、バイト列を集めてからまとめて文字列にする
