@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { cloneElement, isValidElement, useId, useRef } from "hono/jsx";
+import { cloneElement, isValidElement, useEffect, useId, useRef } from "hono/jsx";
 import * as styles from "./tooltip.css";
 
 export type TooltipProps = {
@@ -25,30 +25,52 @@ export const Tooltip = ({ content, placement, children }: TooltipProps) => {
   const tipId = `${id}-tooltip`;
   const rootRef = useRef<HTMLSpanElement>(null);
   const removeKeyListener = useRef<(() => void) | undefined>(undefined);
+  // NOTE: マウスが乗っているか・フォーカスが中にあるかを別々に持ち、両方が終わったときだけ Esc で消した状態を解除する
+  const hovered = useRef(false);
+  const focused = useRef(false);
 
-  const dismiss = () => rootRef.current?.setAttribute("data-dismissed", "");
-  const reset = () => {
-    rootRef.current?.removeAttribute("data-dismissed");
+  const stopKeyListener = () => {
     removeKeyListener.current?.();
     removeKeyListener.current = undefined;
   };
 
+  // NOTE: マウスを乗せたまま外された (アンマウント) ときは mouseleave が発火しないため、ここでも document のリスナーを外す
+  useEffect(() => stopKeyListener, []);
+
+  const dismiss = () => rootRef.current?.setAttribute("data-dismissed", "");
+  const resetIfInactive = () => {
+    if (!hovered.current && !focused.current) rootRef.current?.removeAttribute("data-dismissed");
+  };
+
   // NOTE: マウスを乗せているだけ (フォーカスは別の場所) でも Esc で消せるよう、乗せている間だけ document で受ける
   const onMouseEnter = () => {
+    hovered.current = true;
     if (removeKeyListener.current) return;
-    const onKeyDown = (event: KeyboardEvent) => {
+    const onDocumentKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") dismiss();
     };
-    document.addEventListener("keydown", onKeyDown);
-    removeKeyListener.current = () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onDocumentKeyDown);
+    removeKeyListener.current = () => document.removeEventListener("keydown", onDocumentKeyDown);
+  };
+
+  const onMouseLeave = () => {
+    hovered.current = false;
+    stopKeyListener();
+    resetIfInactive();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") dismiss();
   };
 
+  const onFocusIn = () => {
+    focused.current = true;
+  };
+
   const onFocusOut = (event: FocusEvent) => {
-    if (!rootRef.current?.contains(event.relatedTarget as Node | null)) reset();
+    if (rootRef.current?.contains(event.relatedTarget as Node | null)) return;
+    focused.current = false;
+    resetIfInactive();
   };
 
   const describedBy = isValidElement(children)
@@ -60,8 +82,9 @@ export const Tooltip = ({ content, placement, children }: TooltipProps) => {
       ref={rootRef}
       class={styles.root}
       onMouseEnter={onMouseEnter}
-      onMouseLeave={reset}
+      onMouseLeave={onMouseLeave}
       onKeyDown={onKeyDown}
+      onFocusIn={onFocusIn}
       onFocusOut={onFocusOut}
     >
       {isValidElement(children)
