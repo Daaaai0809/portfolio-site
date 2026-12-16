@@ -1,12 +1,10 @@
 import type { Child, JSX } from "hono/jsx";
 import { useEffect, useRef } from "hono/jsx";
+import { followAnchor } from "../../lib/anchor-fallback";
 import { Button, type ButtonProps } from "../button";
 import * as styles from "./menu.css";
 
 const ITEM_SELECTOR = "[role='menuitem']:not([aria-disabled='true'])";
-
-const supportsAnchor = () =>
-  typeof CSS !== "undefined" && CSS.supports("anchor-name", "--menu-anchor");
 
 export type MenuProps = {
   /** メニュー (popover) の id。ボタンの id・anchor の名前はこれを元に決める */
@@ -63,23 +61,6 @@ export const Menu = ({
     list[(index + list.length) % list.length]?.focus();
   };
 
-  // NOTE: anchor positioning に対応していないブラウザでは、ボタンの位置から top / left を計算する
-  const placeFallback = (panel: HTMLElement) => {
-    if (supportsAnchor()) return;
-    const rect = trigger()?.getBoundingClientRect();
-    if (!rect) return;
-    const top =
-      rect.bottom + panel.offsetHeight + 8 > window.innerHeight
-        ? rect.top - panel.offsetHeight - 4
-        : rect.bottom + 4;
-    const left = align === "end" ? rect.right - panel.offsetWidth : rect.left;
-    panel.style.top = `${Math.max(4, top)}px`;
-    // NOTE: 画面の左右の端からはみ出さないよう、4px の余白を残して収める
-    const maxLeft = window.innerWidth - panel.offsetWidth - 4;
-    panel.style.left = `${Math.max(4, Math.min(left, maxLeft))}px`;
-    panel.style.marginBlock = "0";
-  };
-
   const onToggle = (event: Event) => {
     const panel = panelRef.current;
     if (!panel) return;
@@ -88,16 +69,14 @@ export const Menu = ({
     //       aria-expanded は状態 (useState) で持たずに直接書き換える
     trigger()?.setAttribute("aria-expanded", isOpen ? "true" : "false");
     if (isOpen) {
-      placeFallback(panel);
-      // NOTE: anchor positioning がないときは、開いている間のスクロール・リサイズでボタンに追従させる
-      if (!supportsAnchor()) {
-        const follow = () => placeFallback(panel);
-        window.addEventListener("scroll", follow, { capture: true, passive: true });
-        window.addEventListener("resize", follow, { passive: true });
-        stopFollowing.current = () => {
-          window.removeEventListener("scroll", follow, { capture: true });
-          window.removeEventListener("resize", follow);
-        };
+      // NOTE: anchor positioning がないときは位置を計算し、開いている間のスクロール・リサイズでボタンに追従させる
+      const anchor = trigger();
+      if (anchor) {
+        stopFollowing.current = followAnchor(
+          anchor,
+          panel,
+          align === "end" ? "bottom-end" : "bottom-start",
+        );
       }
       const last = focusLast.current;
       focusLast.current = false;
