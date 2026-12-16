@@ -24,8 +24,14 @@ export const rehypeFragmentLinks = () => (tree: Root) => {
     const { href } = node.properties;
     if (typeof href !== "string" || !href.startsWith("#")) return;
 
-    const target = `${prefix}${decodeFragment(href.slice(1))}`;
-    if (href.startsWith(`#${prefix}`) || !ids.has(target)) return;
+    if (href.startsWith(`#${prefix}`)) return;
+
+    // NOTE: 脚注の id は URI エンコードされたまま (例: fn-%E6%B3%A8) なので、エンコードされたままの形を先に照合する
+    const fragment = href.slice(1);
+    const target = [fragment, decodeFragment(fragment)]
+      .map((candidate) => `${prefix}${candidate}`)
+      .find((candidate) => ids.has(candidate));
+    if (target === undefined) return;
 
     node.properties.href = `#${target}`;
   });

@@ -44,6 +44,16 @@ describe("GFM", () => {
     expect(html).not.toContain("user-content-user-content-");
   });
 
+  test("非 ASCII のラベルの脚注でも参照と本文の id / href が一致する", () => {
+    const html = render(["本文[^注]", "", "[^注]: 説明"].join("\n"));
+
+    expect(html).toContain(
+      '<a href="#user-content-fn-%E6%B3%A8" id="user-content-fnref-%E6%B3%A8" data-footnote-ref',
+    );
+    expect(html).toContain('<li id="user-content-fn-%E6%B3%A8">');
+    expect(html).toContain('<a href="#user-content-fnref-%E6%B3%A8" data-footnote-backref');
+  });
+
   test("脚注の参照の aria-describedby が脚注の見出しの id と一致する", () => {
     const html = render(["本文[^1]", "", "[^1]: 注釈"].join("\n"));
 
