@@ -1,0 +1,81 @@
+import { describe, expect, test } from "bun:test";
+import { isFetchableUrl, parseOgp } from "./ogp";
+
+describe("isFetchableUrl", () => {
+  test.each([
+    ["https://example.com/a", true],
+    ["http://example.com", true],
+    ["ftp://example.com", false],
+    ["javascript:alert(1)", false],
+    ["http://localhost:8787", false],
+    ["http://app.localhost", false],
+    ["http://printer.local", false],
+    ["http://127.0.0.1", false],
+    ["http://10.0.0.1", false],
+    ["http://172.16.0.1", false],
+    ["http://172.32.0.1", true],
+    ["http://192.168.1.1", false],
+    ["http://169.254.169.254", false],
+    ["http://100.64.0.1", false],
+    ["http://[::1]", false],
+    ["not a url", false],
+  ])("%s → %p", (url, expected) => {
+    expect(isFetchableUrl(url)).toBe(expected);
+  });
+});
+
+describe("parseOgp", () => {
+  test("og:* を取り出し、画像・favicon の相対 URL を絶対 URL にする", () => {
+    const html = `
+      <html><head>
+        <title>タイトル (title)</title>
+        <meta property="og:title" content="OGP のタイトル &amp; 記号">
+        <meta property="og:description" content="説明文">
+        <meta property="og:image" content="/images/ogp.png">
+        <meta property="og:site_name" content="Example">
+        <link rel="icon" href="/favicon.svg">
+      </head><body></body></html>`;
+
+    expect(parseOgp(html, "https://example.com/blog/post")).toEqual({
+      url: "https://example.com/blog/post",
+      title: "OGP のタイトル & 記号",
+      description: "説明文",
+      image: "https://example.com/images/ogp.png",
+      siteName: "Example",
+      favicon: "https://example.com/favicon.svg",
+    });
+  });
+
+  test("og:* がないときは <title> / meta description / twitter:* で代替する", () => {
+    const html = `
+      <head>
+        <title>
+          ページの   タイトル
+        </title>
+        <meta name="description" content='meta の説明'>
+        <meta name="twitter:image" content="https://cdn.example.com/a.jpg">
+      </head>`;
+
+    expect(parseOgp(html, "https://example.com")).toEqual({
+      url: "https://example.com",
+      title: "ページの タイトル",
+      description: "meta の説明",
+      image: "https://cdn.example.com/a.jpg",
+    });
+  });
+
+  test("http / https 以外の画像 (data: 等) は捨て、何もなければ URL だけを返す", () => {
+    const html = '<meta property="og:image" content="data:image/png;base64,AAAA">';
+    expect(parseOgp(html, "https://example.com")).toEqual({ url: "https://example.com" });
+  });
+
+  test("rel=icon がなければ apple-touch-icon を favicon にする", () => {
+    const html = '<link rel="apple-touch-icon" href="/apple.png">';
+    expect(parseOgp(html, "https://example.com/x").favicon).toBe("https://example.com/apple.png");
+  });
+
+  test("長すぎる説明は切る", () => {
+    const html = `<meta property="og:description" content="${"あ".repeat(400)}">`;
+    expect(parseOgp(html, "https://example.com").description?.length).toBe(300);
+  });
+});

@@ -1,0 +1,123 @@
+import type { Element, ElementContent, Root } from "hast";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+import { sanitizeSchema } from "./sanitize-schema";
+
+/** リンクカードの目印の属性。Markdown コンポーネントがこの要素を LinkCard に置き換える */
+export const LINK_CARD_ATTRIBUTE = "data-link-card";
+
+const isHttpUrl = (value: string): boolean => {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+const textOf = (node: ElementContent): string =>
+  node.type === "text"
+    ? node.value
+    : node.type === "element"
+      ? node.children.map(textOf).join("")
+      : "";
+
+/**
+ * 「URL だけの行」(最上位の段落で、中身が URL と同じ文字のリンク 1 つだけ) なら、その URL を返す
+ *
+ * 例: 段落に `https://example.com` / `<https://example.com>` だけを書いた行。文中のリンクや [文字](URL) は対象外
+ */
+const linkCardUrlOf = (node: ElementContent): string | undefined => {
+  if (node.type !== "element" || node.tagName !== "p") return undefined;
+  const children = node.children.filter(
+    (child) => !(child.type === "text" && child.value.trim() === ""),
+  );
+  const [link] = children;
+  if (children.length !== 1 || link?.type !== "element" || link.tagName !== "a") return undefined;
+  const href = link.properties.href;
+  if (typeof href !== "string" || !isHttpUrl(href) || textOf(link).trim() !== href)
+    return undefined;
+  return href;
+};
+
+/**
+ * 「URL だけの行」をリンクカードの目印 (<div data-link-card="URL">) に置き換える rehype プラグイン
+ *
+ * NOTE: rehype-sanitize の後に置く。sanitize で本文の HTML に書かれた data-link-card は落とされるため、目印はこのプラグインが付けたものだけになる。
+ *       中のリンクは残すため、Markdown コンポーネントを使わずに HTML を表示しても通常のリンクになる
+ */
+export const rehypeLinkCard = () => (tree: Root) => {
+  tree.children = tree.children.map((node) => {
+    if (node.type !== "element") return node;
+    const url = linkCardUrlOf(node);
+    if (!url) return node;
+    const card: Element = {
+      type: "element",
+      tagName: "div",
+      properties: { dataLinkCard: url },
+      children: node.children,
+    };
+    return card;
+  });
+};
+
+// NOTE: 抽出は HTML の生成と同じ判定を使うため、sanitize までの同じ流れで hast を作る (KaTeX・ハイライト等は不要なので省く)
+const extractor = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: "" })
+  .use(rehypeRaw)
+  .use(rehypeSanitize, sanitizeSchema)
+  .freeze();
+
+/**
+ * Markdown から「URL だけの行」の URL を取り出す (重複は除く)
+ *
+ * 表示する前にこの URL の OGP を取得し、Markdown コンポーネントの linkCards に渡す
+ */
+export const extractLinkCardUrls = (markdown: string): string[] => {
+  const tree = extractor.runSync(extractor.parse(markdown)) as Root;
+  const urls = tree.children
+    .map((node) => (node.type === "element" ? linkCardUrlOf(node) : undefined))
+    .filter((url): url is string => url !== undefined);
+  return [...new Set(urls)];
+};
+
+export type HtmlSegment = { type: "html"; html: string } | { type: "linkCard"; url: string };
+
+const decodeAttribute = (value: string): string =>
+  value
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
+      String.fromCodePoint(Number.parseInt(hex, 16)),
+    )
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number.parseInt(dec, 10)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
+// NOTE: rehypeLinkCard が出力する目印。中は通常のリンク 1 つだけで、div は入れ子にならない
+const LINK_CARD_PATTERN = new RegExp(`<div ${LINK_CARD_ATTRIBUTE}="([^"]*)">[\\s\\S]*?</div>`, "g");
+
+/**
+ * markdownToHtml の HTML を、通常の HTML とリンクカードの目印に分ける
+ *
+ * Markdown コンポーネントが目印の位置に LinkCard を描画するために使う。http / https 以外の URL の目印は HTML のまま残す
+ */
+export const splitLinkCards = (html: string): HtmlSegment[] => {
+  const segments: HtmlSegment[] = [];
+  let last = 0;
+  for (const match of html.matchAll(LINK_CARD_PATTERN)) {
+    const url = decodeAttribute(match[1] ?? "");
+    if (!isHttpUrl(url)) continue;
+    if (match.index > last) segments.push({ type: "html", html: html.slice(last, match.index) });
+    segments.push({ type: "linkCard", url });
+    last = match.index + match[0].length;
+  }
+  if (last < html.length) segments.push({ type: "html", html: html.slice(last) });
+  return segments;
+};

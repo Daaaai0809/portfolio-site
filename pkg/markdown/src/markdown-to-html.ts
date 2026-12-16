@@ -9,6 +9,7 @@ import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
+import { rehypeLinkCard } from "./link-card";
 import { rehypeFragmentLinks } from "./rehype-fragment-links";
 import { sanitizeSchema } from "./sanitize-schema";
 
@@ -22,6 +23,8 @@ const processor = unified()
   .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: "" })
   .use(rehypeRaw)
   .use(rehypeSanitize, sanitizeSchema)
+  // NOTE: 「URL だけの行」をリンクカードの目印にする。sanitize の後に置き、本文の HTML で目印を偽造できないようにする
+  .use(rehypeLinkCard)
   .use(rehypeFragmentLinks)
   .use(rehypeKatex)
   .use(rehypeHighlight)
@@ -29,5 +32,9 @@ const processor = unified()
   .use(rehypeStringify)
   .freeze();
 
-/** Markdown (GFM + 数式) を sanitize 済みの HTML に変換する */
+/**
+ * Markdown (GFM + 数式) を sanitize 済みの HTML に変換する
+ *
+ * 「URL だけの行」は <div data-link-card="URL"> (中は通常のリンク) になる。Markdown コンポーネントが LinkCard に置き換える
+ */
 export const markdownToHtml = (markdown: string): string => String(processor.processSync(markdown));

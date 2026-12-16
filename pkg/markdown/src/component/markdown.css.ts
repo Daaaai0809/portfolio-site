@@ -60,6 +60,9 @@ const content = style({
   wordBreak: "break-word",
 });
 
+// NOTE: 「URL だけの行」から作るリンクカード (@portfolio/ui の LinkCard)。段落と同じ間隔を空ける
+const linkCard = style({ marginBlock: "16px" });
+
 const scoped = (selectors: string) =>
   selectors
     .split(",")
@@ -91,7 +94,11 @@ globalStyle(scoped("h2"), {
 globalStyle(scoped("h3"), { fontSize: "1.25em", margin: "32px 0 12px" });
 globalStyle(scoped("h4, h5, h6"), { fontSize: "1em", margin: "24px 0 8px" });
 
-globalStyle(scoped("a"), { color: markdownVars.link, textDecoration: "underline" });
+// NOTE: リンクカードの中のリンク・画像には本文のスタイルを当てない (LinkCard の見た目のままにする)
+globalStyle(`${content} a:not(${linkCard} a)`, {
+  color: markdownVars.link,
+  textDecoration: "underline",
+});
 
 globalStyle(scoped("ul"), { listStyle: "disc", paddingLeft: "2em" });
 globalStyle(scoped("ol"), { listStyle: "decimal", paddingLeft: "2em" });
@@ -108,7 +115,7 @@ globalStyle(scoped("blockquote"), {
 
 globalStyle(scoped("hr"), { border: 0, borderTop: `1px solid ${markdownVars.border}` });
 
-globalStyle(scoped("img"), { maxWidth: "100%", height: "auto" });
+globalStyle(`${content} img:not(${linkCard} img)`, { maxWidth: "100%", height: "auto" });
 
 globalStyle(scoped("details > summary"), { cursor: "pointer" });
 
@@ -226,4 +233,4 @@ globalStyle(scoped(".hljs-deletion"), {
   backgroundColor: highlightVars.deletionBackground,
 });
 
-export const markdownStyles = { content };
+export const markdownStyles = { content, linkCard };

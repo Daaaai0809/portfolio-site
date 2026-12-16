@@ -4,6 +4,7 @@ import {
   checkHealth,
   createServiceContext,
   deleteImage,
+  getLinkCards,
   uploadImage,
   type ServiceContext,
 } from "../services";
@@ -31,6 +32,11 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   /** R2 から画像を削除する (差し替え・削除時に古い画像を消す) */
   async deleteImage(key: string | null) {
     return deleteImage(this.#service(), key);
+  }
+
+  /** Markdown のリンクカード (URL だけの行) の OGP を取得する (エディタのプレビュー用) */
+  async getLinkCards(urls: string[]) {
+    return getLinkCards(this.#service(), urls);
   }
 }
 
