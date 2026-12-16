@@ -22,6 +22,15 @@ main
 - 依存する Issue (例: #7 は #6 に依存) は、依存先の作業ブランチが Epic 用ブランチにマージされた後に、最新の Epic 用ブランチから切って着手する
 - PR のマージは人が行う。エージェントはマージしない
 
+## Issue のクローズ
+
+- 作業ブランチの PR は Epic 用ブランチ向けのため、`Closes #<番号>` では Issue が自動で close されない
+- サブ Issue: 作業ブランチの PR が Epic 用ブランチにマージされたら、その都度 close する
+  ```sh
+  gh issue close <issue番号> --reason completed --comment "feature/#<epic番号>-... へのマージ (PR #<PR番号>) に伴い close します。"
+  ```
+- Epic Issue: Epic 用ブランチが `develop` にマージされたときに close する
+
 ## 並列作業
 
 - 依存関係のない Issue は、Issue ごとに別のセッション (worktree) を作成して並列に作業する
