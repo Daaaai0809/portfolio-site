@@ -168,4 +168,38 @@ describe("parseOgp の HTML の解釈", () => {
     parseOgp(html, "https://example.com");
     expect(performance.now() - started).toBeLessThan(500);
   });
+
+  test("ほかの要素の属性値の中にあるタグのような文字列は無視する", () => {
+    const html =
+      '<head data-template=\'<meta property="og:title" content="Fake"><title>Fake</title>\'>' +
+      '<meta property="og:title" content="Real"><title>Real title</title></head>';
+    const data = parseOgp(html, "https://example.com");
+    expect(data.title).toBe("Real");
+  });
+
+  test("大文字のタグ・終了タグも扱う", () => {
+    const html = '<HEAD><TITLE>Upper</TITLE><META NAME="description" CONTENT="desc"></HEAD>';
+    const data = parseOgp(html, "https://example.com");
+    expect(data.title).toBe("Upper");
+    expect(data.description).toBe("desc");
+  });
+
+  test("値のない属性・引用符のない値・= の前後の空白も読む", () => {
+    const html =
+      '<meta itemprop property = og:title content= "Spaced" ><link rel=icon href=/a.ico>';
+    const data = parseOgp(html, "https://example.com");
+    expect(data.title).toBe("Spaced");
+    expect(data.favicon).toBe("https://example.com/a.ico");
+  });
+
+  test("長い属性名や、値のない属性が大量にあっても、時間をかけずに処理を終える", () => {
+    const html =
+      `<meta ${"a".repeat(200_000)}>` +
+      `<meta ${"b ".repeat(100_000)}>` +
+      `<meta ${"=".repeat(100_000)}>` +
+      "<script></script>".repeat(10_000);
+    const started = performance.now();
+    parseOgp(html, "https://example.com");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });

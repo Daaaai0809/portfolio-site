@@ -71,117 +71,114 @@ const clean = (value: string | undefined, maxLength = MAX_TITLE_LENGTH): string 
 const asciiLowerCase = (value: string): string =>
   value.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
 
-/**
- * from の位置の < から始まるタグの、終わりの > の位置を返す (閉じていなければ -1)
- * NOTE: 属性値の中の > (例: content="A > B") でタグが終わったとみなさないよう、引用符の中は読み飛ばす
- */
-const tagEndOf = (source: string, from: number): number => {
-  let quote: string | undefined;
-  for (let i = from + 1; i < source.length; i++) {
-    const char = source[i];
-    if (quote) {
-      if (char === quote) quote = undefined;
-    } else if (char === '"' || char === "'") {
-      quote = char;
-    } else if (char === ">") {
-      return i;
-    }
-  }
-  return -1;
-};
-
 /** 中身がタグとして解釈されない要素 (中にタグのような文字列があっても無視する) */
-const RAW_TEXT_ELEMENTS = ["script", "style", "textarea", "title", "noscript", "template"];
+const RAW_TEXT_ELEMENTS = new Set(["script", "style", "textarea", "title", "noscript", "template"]);
 
-/** < の直後が name で、その次が空白・/・> か (<metadata> を <meta> とみなさないため) */
-const isTagNamed = (source: string, at: number, name: string): boolean =>
-  source.startsWith(name, at + 1) && /^[\s/>]?$/.test(source[at + 1 + name.length] ?? "");
+const isWhitespace = (char: string | undefined): boolean =>
+  char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f";
+
+/** 開始タグ 1 つ (name は小文字。title などの中身があるものは text に入れる) */
+type StartTag = { name: string; tag: string; text?: string };
 
 /**
- * 小文字にした HTML の、コメント (<!-- -->) と script / style などの中身を空白で塗りつぶす
+ * HTML の開始タグを前から順に取り出す
  *
- * - 塗りつぶしても長さは変えない (元の HTML と位置を合わせたままにする)
- * - 入力を 1 回だけ前から読む。処理時間は入力の長さに比例する
+ * - タグは引用符の中も含めて丸ごと読み飛ばす。属性値の中のタグのような文字列 (例: data-x='<meta ...>') は対象外
+ * - コメント (<!-- -->) と、script / style などの中身にあるタグも対象外
+ * - 入力を 1 回だけ前から読む (読み直さない)。閉じていないタグが大量にあるような HTML でも、処理時間は入力の長さに比例する
  */
-const maskInactive = (lowerHtml: string): string => {
-  let masked = "";
+function* startTagsOf(html: string): Generator<StartTag> {
+  // NOTE: ASCII だけを小文字にする (位置を元の HTML と揃えたまま、終了タグを大文字・小文字を区別せず探す)
+  const lowerHtml = asciiLowerCase(html);
   let index = 0;
-  while (index < lowerHtml.length) {
-    const start = lowerHtml.indexOf("<", index);
-    if (start === -1) break;
-    if (lowerHtml.startsWith("<!--", start)) {
-      const close = lowerHtml.indexOf("-->", start + 4);
-      const end = close === -1 ? lowerHtml.length : close + 3;
-      masked += lowerHtml.slice(index, start) + " ".repeat(end - start);
-      index = end;
+  while (index < html.length) {
+    const start = html.indexOf("<", index);
+    if (start === -1) return;
+    if (html.startsWith("<!--", start)) {
+      const close = html.indexOf("-->", start + 4);
+      if (close === -1) return;
+      index = close + 3;
       continue;
     }
-    if (!/[a-z]/.test(lowerHtml[start + 1] ?? "")) {
-      masked += lowerHtml.slice(index, start + 1);
+    // NOTE: 終了タグ (</...>) や <!DOCTYPE> などは読み飛ばす
+    if (!/[a-z]/i.test(html[start + 1] ?? "")) {
       index = start + 1;
       continue;
     }
-    // NOTE: タグは引用符の中も含めて丸ごと読み飛ばす (属性値の中の <!-- をコメントとみなさない)
-    const end = tagEndOf(lowerHtml, start);
-    if (end === -1) break;
-    masked += lowerHtml.slice(index, end + 1);
-    index = end + 1;
-    const raw = RAW_TEXT_ELEMENTS.find((name) => isTagNamed(lowerHtml, start, name));
-    // NOTE: HTML では <script /> のように書いても自己終了にならないため、/> でも中身として扱う
-    if (raw) {
-      const close = lowerHtml.indexOf(`</${raw}`, index);
-      const contentEnd = close === -1 ? lowerHtml.length : close;
-      masked += " ".repeat(contentEnd - index);
-      index = contentEnd;
+    // NOTE: 属性値の中の > (例: content="A > B") でタグが終わったとみなさないよう、引用符の中は読み飛ばす
+    let quote: string | undefined;
+    let end = -1;
+    for (let i = start + 1; i < html.length; i++) {
+      const char = html[i];
+      if (quote) {
+        if (char === quote) quote = undefined;
+      } else if (char === '"' || char === "'") {
+        quote = char;
+      } else if (char === ">") {
+        end = i;
+        break;
+      }
     }
-  }
-  return masked + lowerHtml.slice(index);
-};
-
-/**
- * name のタグ (例: <meta ...>) を前から順に取り出す
- *
- * - source は maskInactive で塗りつぶした HTML。コメント・script などの中のタグは対象外になる
- * - 入力を 1 回だけ前から読む (読み直さない)。閉じていないタグが大量にあるような HTML でも、処理時間は入力の長さに比例する
- */
-function* scanTags(
-  html: string,
-  source: string,
-  name: string,
-): Generator<{ tag: string; end: number }> {
-  let index = 0;
-  while (index < source.length) {
-    const start = source.indexOf(`<${name}`, index);
-    if (start === -1) return;
-    if (!isTagNamed(source, start, name)) {
-      index = start + name.length + 1;
-      continue;
-    }
-    const end = tagEndOf(source, start);
     // NOTE: 閉じていないタグがあれば、それ以降には完全なタグはないため終える
     if (end === -1) return;
-    yield { tag: html.slice(start, end + 1), end: end + 1 };
+    let nameEnd = start + 1;
+    while (nameEnd < end && !isWhitespace(html[nameEnd]) && html[nameEnd] !== "/") nameEnd++;
+    const name = asciiLowerCase(html.slice(start + 1, nameEnd));
+    const tag = html.slice(start, end + 1);
     index = end + 1;
+    if (!RAW_TEXT_ELEMENTS.has(name)) {
+      yield { name, tag };
+      continue;
+    }
+    // NOTE: HTML では <script /> のように書いても自己終了にならないため、終了タグまでを中身として扱う
+    const close = lowerHtml.indexOf(`</${name}`, index);
+    if (close === -1) {
+      yield { name, tag };
+      return;
+    }
+    yield { name, tag, text: html.slice(index, close) };
+    index = close;
   }
 }
 
-/** <title> の中身を取り出す (正規表現を使わず、indexOf で前から 1 回だけ探す) */
-const titleOf = (html: string, source: string): string | undefined => {
-  for (const { end } of scanTags(html, source, "title")) {
-    const contentEnd = source.indexOf("</title", end);
-    return contentEnd === -1 ? undefined : html.slice(end, contentEnd);
-  }
-  return undefined;
-};
-
-/** タグの属性を取り出す (属性名は小文字にする) */
+/**
+ * タグの属性を取り出す (属性名は小文字にする)
+ * NOTE: 正規表現を使わず前から 1 回だけ読む。長い属性名などで読み直しが起きないようにする
+ */
 const attributesOf = (tag: string): Record<string, string> => {
   const attributes: Record<string, string> = {};
-  for (const match of tag.matchAll(
-    /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g,
-  )) {
-    const name = match[1]?.toLowerCase();
-    if (name && !(name in attributes)) attributes[name] = match[2] ?? match[3] ?? match[4] ?? "";
+  const end = tag.endsWith(">") ? tag.length - 1 : tag.length;
+  let i = 1;
+  // NOTE: タグ名を読み飛ばす
+  while (i < end && !isWhitespace(tag[i]) && tag[i] !== "/") i++;
+  while (i < end) {
+    if (isWhitespace(tag[i]) || tag[i] === "/") {
+      i++;
+      continue;
+    }
+    const nameStart = i;
+    // NOTE: 名前の先頭の = も名前の一部として扱う (必ず 1 文字以上進め、同じ位置に留まらない)
+    i++;
+    while (i < end && !isWhitespace(tag[i]) && tag[i] !== "/" && tag[i] !== "=") i++;
+    const name = asciiLowerCase(tag.slice(nameStart, i));
+    while (i < end && isWhitespace(tag[i])) i++;
+    let value = "";
+    if (tag[i] === "=") {
+      i++;
+      while (i < end && isWhitespace(tag[i])) i++;
+      const quote = tag[i];
+      if (quote === '"' || quote === "'") {
+        const close = tag.indexOf(quote, i + 1);
+        const valueEnd = close === -1 || close > end ? end : close;
+        value = tag.slice(i + 1, valueEnd);
+        i = valueEnd + 1;
+      } else {
+        const valueStart = i;
+        while (i < end && !isWhitespace(tag[i])) i++;
+        value = tag.slice(valueStart, i);
+      }
+    }
+    if (!Object.hasOwn(attributes, name)) attributes[name] = value;
   }
   return attributes;
 };
@@ -205,28 +202,27 @@ const absoluteHttpUrl = (value: string | undefined, baseUrl: string): string | u
  * - 画像・favicon の相対 URL は baseUrl (リダイレクト後の URL) から絶対 URL にする
  */
 export const parseOgp = (html: string, baseUrl: string): LinkCardData => {
-  const source = maskInactive(asciiLowerCase(html));
   const meta = new Map<string, string>();
-  for (const { tag } of scanTags(html, source, "meta")) {
-    const attributes = attributesOf(tag);
-    const key = (attributes.property ?? attributes.name)?.toLowerCase();
-    if (key && attributes.content !== undefined && !meta.has(key))
-      meta.set(key, attributes.content);
-  }
-
-  let favicon: string | undefined;
-  for (const { tag } of scanTags(html, source, "link")) {
-    const attributes = attributesOf(tag);
-    const rel = attributes.rel?.toLowerCase().split(/\s+/) ?? [];
-    // NOTE: rel="icon" / "shortcut icon" を優先し、なければ apple-touch-icon を使う
-    if (rel.includes("icon")) {
-      favicon = attributes.href;
-      break;
+  let icon: string | undefined;
+  let appleTouchIcon: string | undefined;
+  let title: string | undefined;
+  for (const { name, tag, text } of startTagsOf(html)) {
+    if (name === "meta") {
+      const attributes = attributesOf(tag);
+      const key = (attributes.property ?? attributes.name)?.toLowerCase();
+      if (key && attributes.content !== undefined && !meta.has(key))
+        meta.set(key, attributes.content);
+    } else if (name === "link") {
+      const attributes = attributesOf(tag);
+      const rel = attributes.rel?.toLowerCase().split(/\s+/) ?? [];
+      if (rel.includes("icon")) icon ??= attributes.href;
+      else if (rel.includes("apple-touch-icon")) appleTouchIcon ??= attributes.href;
+    } else if (name === "title") {
+      title ??= text;
     }
-    if (rel.includes("apple-touch-icon") && favicon === undefined) favicon = attributes.href;
   }
-
-  const title = titleOf(html, source);
+  // NOTE: rel="icon" / "shortcut icon" を優先し、なければ apple-touch-icon を使う
+  const favicon = icon ?? appleTouchIcon;
 
   const data: LinkCardData = {
     url: baseUrl,
