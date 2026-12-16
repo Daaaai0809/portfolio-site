@@ -46,14 +46,23 @@ export const Modal = ({
   locked = false,
 }: ModalProps) => {
   const ref = useRef<HTMLDialogElement>(null);
+  // NOTE: 背景を押したかどうか。モーダル内で押して背景の上で離した (文字の選択をはみ出させた等) ときは閉じない
+  const pressedOnBackdrop = useRef(false);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
       // NOTE: 描画直後でまだ document に追加されていないと showModal() が失敗するため、追加を待つ
-      if (dialog.isConnected) dialog.showModal();
-      else requestAnimationFrame(() => dialog.isConnected && !dialog.open && dialog.showModal());
+      //       待っている間に open が変わったら、予約した showModal() は取り消す (cleanup)
+      if (dialog.isConnected) {
+        dialog.showModal();
+      } else {
+        const frame = requestAnimationFrame(() => {
+          if (dialog.isConnected && !dialog.open) dialog.showModal();
+        });
+        return () => cancelAnimationFrame(frame);
+      }
     } else if (!open && dialog.open) {
       dialog.close();
     }
@@ -74,8 +83,15 @@ export const Modal = ({
     if (open) onClose();
   };
 
+  const onPointerDown = (event: PointerEvent) => {
+    pressedOnBackdrop.current = event.target === ref.current;
+  };
+
+  // NOTE: 押した位置と離した位置がどちらも背景 (= panel の外の dialog 自身) のときだけ閉じる
   const onClick = (event: MouseEvent) => {
-    if (closeOnBackdrop && event.target === ref.current) requestClose();
+    const pressed = pressedOnBackdrop.current;
+    pressedOnBackdrop.current = false;
+    if (closeOnBackdrop && pressed && event.target === ref.current) requestClose();
   };
 
   const titleId = `${id}-title`;
@@ -91,6 +107,7 @@ export const Modal = ({
       aria-describedby={descriptionId}
       onCancel={onCancel}
       onClose={onNativeClose}
+      onPointerDown={onPointerDown}
       onClick={onClick}
     >
       {open ? (
