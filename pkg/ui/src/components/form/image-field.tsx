@@ -1,5 +1,5 @@
 import { IMAGE_CONTENT_TYPES } from "@portfolio/schema";
-import { useEffect, useState } from "hono/jsx";
+import { useCallback, useEffect, useState } from "hono/jsx";
 import { type FieldOwnProps, splitFieldProps } from "./text-field";
 import { Field } from "./field";
 import { Input } from "./input";
@@ -30,6 +30,19 @@ export const ImageField = (props: ImageFieldProps) => {
     return () => URL.revokeObjectURL(selected.url);
   }, [selected]);
 
+  // NOTE: フォームのリセット (reset ボタン・form.reset()) ではファイル入力が空になるが change は発火しないため、
+  //       reset イベントでプレビューも戻す (登録済みの画像 defaultSrc の表示に戻る)
+  //       (ref の時点では入力欄がまだフォームに追加されていないことがあるため、document で受けてイベントの時点で判定する)
+  const listenFormReset = useCallback((input: HTMLInputElement | null) => {
+    if (!input) return;
+    const doc = input.ownerDocument;
+    const onReset = (event: Event) => {
+      if (input.form && event.target === input.form) setSelected(undefined);
+    };
+    doc.addEventListener("reset", onReset);
+    return () => doc.removeEventListener("reset", onReset);
+  }, []);
+
   const onChange = (event: Event) => {
     const file = (event.target as HTMLInputElement).files?.[0];
     setSelected(
@@ -45,6 +58,7 @@ export const ImageField = (props: ImageFieldProps) => {
     <Field {...field}>
       <Input
         {...control}
+        ref={listenFormReset}
         type="file"
         accept={accept ?? IMAGE_CONTENT_TYPES.join(",")}
         disabled={disabled}
