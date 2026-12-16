@@ -14,7 +14,7 @@ const SUCCESS_TTL_SECONDS = 7 * 24 * 60 * 60;
 const FAILURE_TTL_SECONDS = 60 * 60;
 const TIMEOUT_MS = 5000;
 const MAX_REDIRECTS = 3;
-/** 読み込む HTML の上限。OGP は <head> にあるため、それ以降は読まない */
+/** 読み込む HTML の上限。OGP は <head> にあるため、先頭から上限までだけを読む */
 const MAX_HTML_BYTES = 512 * 1024;
 // NOTE: 個人を特定できる情報は入れない
 const USER_AGENT = "Mozilla/5.0 (compatible; PortfolioLinkCard/1.0)";
@@ -70,8 +70,11 @@ const fetchHtml = async (url: string): Promise<{ response: Response; url: string
   return undefined;
 };
 
-/** HTML を上限まで読む。</head> が来たらそこで止める */
-const readHead = async (response: Response): Promise<string> => {
+/**
+ * HTML を先頭から上限まで読む
+ * NOTE: </head> で止めない。コメントや script の中の </head> で止めると、その後ろの meta を読めないまま結果をキャッシュしてしまうため
+ */
+const readHtml = async (response: Response): Promise<string> => {
   const charset = charsetOf(response.headers.get("content-type"));
   let decoder: TextDecoder;
   try {
@@ -88,7 +91,6 @@ const readHead = async (response: Response): Promise<string> => {
     if (done) break;
     bytes += value.byteLength;
     html += decoder.decode(value, { stream: true });
-    if (/<\/head>/i.test(html)) break;
   }
   await reader.cancel().catch(() => {});
   return html;
@@ -102,7 +104,7 @@ const fetchOgp = async (url: string): Promise<CachedOgp> => {
       await fetched.response.body?.cancel();
       return { ok: false };
     }
-    const html = await readHead(fetched.response);
+    const html = await readHtml(fetched.response);
     // NOTE: カードのリンク先は、リダイレクト後ではなく本文に書かれた URL にする
     return { ok: true, data: { ...parseOgp(html, fetched.url), url } };
   } catch (e) {
