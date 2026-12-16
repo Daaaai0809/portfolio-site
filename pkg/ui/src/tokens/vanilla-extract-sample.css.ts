@@ -16,7 +16,7 @@ export const card = style({
 export const title = style({
   marginBottom: `calc(${vars.spacing} * 2)`,
   fontWeight: 700,
-  color: vars.color.primary[700],
+  color: vars.color.link,
 });
 
 export const code = style({

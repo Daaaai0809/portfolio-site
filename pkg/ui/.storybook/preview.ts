@@ -13,6 +13,36 @@ const preview: Preview = {
       test: "error",
     },
   },
+  globalTypes: {
+    theme: {
+      description: "テーマ (ライト / ダーク)",
+      toolbar: {
+        title: "Theme",
+        icon: "mirror",
+        items: [
+          { value: "system", title: "OS の設定に従う" },
+          { value: "light", title: "ライト", icon: "sun" },
+          { value: "dark", title: "ダーク", icon: "moon" },
+        ],
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: {
+    theme: "system",
+  },
+  decorators: [
+    // NOTE: アプリと同じく <html> の data-theme でテーマを切り替える (system のときは付けず、OS の設定に従う)
+    (story, context) => {
+      const theme = context.globals.theme;
+      if (theme === "light" || theme === "dark") {
+        document.documentElement.dataset.theme = theme;
+      } else {
+        delete document.documentElement.dataset.theme;
+      }
+      return story();
+    },
+  ],
 };
 
 export default preview;

@@ -34,7 +34,7 @@ const content = style({
   vars: {
     [markdownVars.text]: vars.color.foreground,
     [markdownVars.muted]: vars.color.muted,
-    [markdownVars.link]: vars.color.primary[700],
+    [markdownVars.link]: vars.color.link,
     [markdownVars.border]: vars.color.border,
     [markdownVars.surface]: vars.color.surface,
     [markdownVars.inlineCode]: vars.color["surface-hover"],

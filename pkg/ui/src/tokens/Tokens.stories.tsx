@@ -63,7 +63,7 @@ export const Colors: Story = {
             <Scale name={name} steps={semanticSteps} />
           ))}
         </Section>
-        <Section title="用途ごとの色">
+        <Section title="用途ごとの色 (ツールバーの Theme でライト / ダークを切り替え)">
           <div class="flex flex-wrap gap-3">
             <Swatch name="background" note="ページの背景" />
             <Swatch name="surface" note="カード等の背景" />
@@ -74,6 +74,7 @@ export const Colors: Story = {
             <Swatch name="border" note="区切り線・枠" />
             <Swatch name="border-strong" note="入力欄の枠" />
             <Swatch name="ring" note="focus ring" />
+            <Swatch name="link" note="リンク" />
           </div>
         </Section>
       </div>,
@@ -168,7 +169,7 @@ export const VanillaExtract: Story = {
     renderJsx(
       <Section title="vanilla-extract から参照する (@portfolio/ui/vars)">
         <div class={sample.card}>
-          <p class={sample.title}>vars.color.primary[700]</p>
+          <p class={sample.title}>vars.color.link</p>
           <p class={sample.code}>
             import {"{ vars }"} from "@portfolio/ui/vars";
             <br />

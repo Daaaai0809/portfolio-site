@@ -82,16 +82,52 @@
 }
 
 /*
- * 用途ごとの色 (背景・テキスト・border・focus ring)。コンポーネントは原則こちらを使う
+ * 用途ごとの色 (背景・テキスト・border・focus ring・リンク)。コンポーネントは原則こちらを使う
+ *
+ * light-dark(ライト, ダーク) で両方の値を持ち、color-scheme (下記) に応じて切り替わる。
+ * カラースケール (primary-*) とセマンティックカラー (success-* など) はテーマによらず固定
  */
 @theme static {
-  --color-background: #fff;
-  --color-surface: var(--color-primary-50);
-  --color-surface-hover: var(--color-primary-100);
-  --color-foreground: var(--color-primary-950);
-  --color-muted: var(--color-primary-800);
-  --color-subtle: var(--color-primary-600);
-  --color-border: var(--color-primary-200);
-  --color-border-strong: var(--color-primary-300);
-  --color-ring: var(--color-primary-500);
+  --color-background: light-dark(#fff, var(--color-primary-950));
+  --color-surface: light-dark(var(--color-primary-50), oklch(24% 0.1 310.05));
+  --color-surface-hover: light-dark(var(--color-primary-100), oklch(29% 0.11 310.05));
+  --color-foreground: light-dark(var(--color-primary-950), var(--color-primary-50));
+  --color-muted: light-dark(var(--color-primary-800), var(--color-primary-200));
+  --color-subtle: light-dark(var(--color-primary-600), var(--color-primary-300));
+  --color-border: light-dark(var(--color-primary-200), oklch(34% 0.1 310.05));
+  --color-border-strong: light-dark(var(--color-primary-300), oklch(42% 0.12 310.05));
+  --color-ring: light-dark(var(--color-primary-500), var(--color-primary-400));
+  --color-link: light-dark(var(--color-primary-700), var(--color-primary-300));
+}
+
+/*
+ * テーマの切り替え
+ * - 既定は OS の設定 (prefers-color-scheme) に従う
+ * - <html> に data-theme="light" | "dark" を付けると、その値で上書きする
+ *
+ * NOTE: ビルド時に Lightning CSS が light-dark() を --lightningcss-light / --lightningcss-dark の変数に変換する。
+ *       用途ごとの色は :root で解決されるため、data-theme は <html> に付ける (途中の要素に付けても色は切り替わらない)
+ */
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  [data-theme="light"] {
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+  }
+}
+
+/* dark: バリアントも上記の切り替えに合わせる (用途ごとの色で表せない調整にだけ使う) */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(:where([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
 }
