@@ -1,10 +1,8 @@
 import type {} from "hono";
+import type { WebBindings } from "./bindings";
 
 declare global {
-  interface Env {
-    DB: D1Database;
-    BUCKET: R2Bucket;
-  }
+  interface Env extends WebBindings {}
 }
 
 declare module "hono" {
