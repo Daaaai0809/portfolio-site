@@ -1,4 +1,5 @@
 import { style } from "@vanilla-extract/css";
+import { recipe } from "@vanilla-extract/recipes";
 import { springEasing } from "../../styles/easing";
 import { space, vars } from "../../styles/tokens";
 
@@ -11,10 +12,22 @@ const slideWidth = "80%";
 const sideScale = 0.92;
 const slideGap = space(3);
 
-export const root = style({
-  display: "grid",
-  gap: space(3),
-  minWidth: 0,
+/** 全体の最大幅 (size)。親の幅がそれより狭いときは親の幅に合わせて縮む */
+export const root = recipe({
+  base: {
+    display: "grid",
+    gap: space(3),
+    width: "100%",
+    minWidth: 0,
+  },
+  variants: {
+    size: {
+      sm: { maxWidth: "32rem" },
+      md: { maxWidth: "40rem" },
+      lg: { maxWidth: "48rem" },
+    },
+  },
+  defaultVariants: { size: "md" },
 });
 
 export const viewport = style({

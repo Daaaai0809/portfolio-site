@@ -7,6 +7,7 @@ import * as s from "./carousel.stories.css";
 type Args = {
   count: number;
   interval: number;
+  size: "sm" | "md" | "lg";
 };
 
 const image = (label: string, color: string) =>
@@ -35,20 +36,20 @@ const items = (count: number) =>
  * - 中央に 1 件を表示し、左右に前後の要素の端を見せる。矢印・下部のドットで移り、最後の次は最初へ戻る
  * - 5 秒ごとに自動で次へ移る。マウスを乗せている間・Tab キーでフォーカスしている間・画面外にある間は止まり、操作するとそこから数え直す
  * - OS の「視差効果を減らす」(prefers-reduced-motion) が有効なときは自動で送らず、アニメーションもしない
+ * - size で全体の最大幅を指定する (sm 32rem / md 40rem (既定) / lg 48rem)。親の幅が狭いときは親に合わせて縮む
  * - 1 件のときは矢印・ドットを出さない。ここでは並べる要素に ImageCard を使っている
  */
 const meta = {
   title: "Components/Carousel",
-  args: { count: 5, interval: 5000 },
+  args: { count: 5, interval: 5000, size: "md" },
   argTypes: {
+    size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     count: { control: { type: "range", min: 0, max: 5, step: 1 } },
     interval: { control: { type: "number", min: 0, step: 1000 } },
   },
-  render: ({ count, interval }) =>
+  render: ({ count, interval, size }) =>
     renderJsx(
-      <div class={s.frame}>
-        <Carousel label="最新のブログ" items={items(count)} interval={interval} />
-      </div>,
+      <Carousel label="最新のブログ" items={items(count)} interval={interval} size={size} />,
     ),
 } satisfies Meta<Args>;
 
@@ -78,6 +79,26 @@ export const SingleDark: Story = {
   name: "1 件 (ダーク)",
   args: { count: 1 },
   globals: { theme: "dark" },
+};
+
+export const Sizes: Story = {
+  name: "サイズ (sm / md / lg)",
+  render: () =>
+    renderJsx(
+      <div class={s.stack}>
+        {(["sm", "md", "lg"] as const).map((size) => (
+          <div>
+            <p class={s.caption}>size="{size}"</p>
+            <Carousel
+              label={`size ${size} のカルーセル`}
+              items={items(5)}
+              interval={0}
+              size={size}
+            />
+          </div>
+        ))}
+      </div>,
+    ),
 };
 
 export const Counts: Story = {

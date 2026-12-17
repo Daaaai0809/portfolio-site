@@ -10,6 +10,8 @@ export type CarouselProps = {
   items: readonly Child[];
   /** 自動で次の要素へ移る間隔 (ミリ秒、既定: 5000)。0 で自動で送らない */
   interval?: number;
+  /** 全体の最大幅: sm (32rem) / md (40rem、既定) / lg (48rem)。親の幅がそれより狭いときは親に合わせて縮む */
+  size?: "sm" | "md" | "lg";
   class?: string;
 };
 
@@ -53,7 +55,13 @@ const ChevronIcon = ({ direction }: { direction: "left" | "right" }) => (
  * - 状態を持つため、アプリでは island から使う。island の props には関数・JSX を渡せないため、
  *   表示するデータを受け取って items を組み立てる island を作り、その中で使う
  */
-export const Carousel = ({ label, items, interval = 5000, class: className }: CarouselProps) => {
+export const Carousel = ({
+  label,
+  items,
+  interval = 5000,
+  size,
+  class: className,
+}: CarouselProps) => {
   const count = items.length;
   const [state, setState] = useState(() => initialState(count));
   const rootRef = useRef<HTMLElement>(null);
@@ -157,7 +165,7 @@ export const Carousel = ({ label, items, interval = 5000, class: className }: Ca
   return (
     <section
       ref={rootRef}
-      class={[styles.root, className].filter(Boolean).join(" ")}
+      class={[styles.root({ size }), className].filter(Boolean).join(" ")}
       aria-roledescription="carousel"
       aria-label={label}
       // NOTE: タッチ操作ではタップ後も「乗せている」扱いが続くため、マウスのときだけ止める
