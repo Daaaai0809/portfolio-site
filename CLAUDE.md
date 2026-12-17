@@ -60,7 +60,7 @@ app/<web|admin>/app/
   - サービスドメインの定義と、Infra の repository の抽象化を置く
   - エンティティは class で定義し、フィールドを private にして get / set アクセサでカプセル化する (変更させないフィールドは get のみ)
     - Workers RPC などで外へ返すときは、Usecase の Output (プレーンなオブジェクト) に変換する (class のインスタンスはアクセサが失われるため)
-  - repository の抽象化は、特定の外部サービスに特化させず一般化した形で行う。GitHub・Discord・D1・R2 など特定の外部サービス名を命名に含めない (例: `ICareerRepository` / `IImageStorage`)
+  - repository の抽象化は、特定の外部サービスに特化させず一般化した形で行う。GitHub・Discord・D1・R2 など特定の外部サービス名を命名に含めない (例: `ICareerRepository` / `IStorage`)。ファイルの種類 (画像・動画など) にも特化させない
 - Infra
   - 外部サービスとの通信の実体。連携するサービスごとにディレクトリを分ける (例: `infra/d1/` / `infra/r2/` / `infra/github/`)
   - 同一サービスのディレクトリ内では、ドメインに応じてディレクトリを分ける (例: `infra/d1/career/`)
