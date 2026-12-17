@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { space, vars } from "../../styles/tokens";
+import { space, vars } from "@portfolio/ui/vars";
 
 // NOTE: CareerTimeline の story 用のレイアウト
 

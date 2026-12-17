@@ -1,5 +1,5 @@
 import { useCallback, useState } from "hono/jsx";
-import { Card, CardBody, CardText, CardTitle } from "../card";
+import { Card, CardBody, CardText, CardTitle } from "@portfolio/ui/components";
 import * as styles from "./career-timeline.css";
 
 /**

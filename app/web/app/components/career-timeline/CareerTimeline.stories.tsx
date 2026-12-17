@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
-import { renderJsx } from "../../render";
+import { renderJsx } from "../../../.storybook/render";
 import { CareerTimeline, type CareerTimelineItem } from "./career-timeline";
 import * as s from "./career-timeline.stories.css";
 

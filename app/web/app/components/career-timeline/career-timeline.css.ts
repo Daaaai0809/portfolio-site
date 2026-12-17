@@ -1,5 +1,5 @@
 import { keyframes, style } from "@vanilla-extract/css";
-import { space, vars } from "../../styles/tokens";
+import { space, vars } from "@portfolio/ui/vars";
 
 /**
  * 表示する順番 (0 始まり)。アニメーションの開始を順番に遅らせる
