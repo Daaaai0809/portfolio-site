@@ -7,8 +7,8 @@ export interface ICareerRepository {
   findById(id: string): Promise<Career | undefined>;
   /** 経歴を表示順の末尾に追加する */
   append(id: string, content: CareerContent): Promise<Career>;
-  /** 経歴の内容を置き換える。存在しなければ undefined */
-  update(id: string, content: CareerContent): Promise<Career | undefined>;
+  /** 経歴 (の内容) を保存する。存在しなければ undefined */
+  update(career: Career): Promise<Career | undefined>;
   /** 経歴を削除し、削除した経歴を返す。存在しなければ undefined */
   delete(id: string): Promise<Career | undefined>;
   /** 指定したアイコンを参照している経歴があるか */

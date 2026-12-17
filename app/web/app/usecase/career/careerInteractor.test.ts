@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { beforeEach, describe, expect, test } from "bun:test";
-import type { Career, CareerContent } from "../../domain/career/career";
+import { Career, type CareerContent, type CareerProps } from "../../domain/career/career";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
 import type { IImageStorage } from "../../domain/image/imageStorage";
 import { CareerInteractor } from "./careerInteractor";
@@ -8,55 +8,57 @@ import { CareerInteractor } from "./careerInteractor";
 // NOTE: Infra (repository / 画像の保存先) はメモリ上のモックに置き換え、ビジネスロジックだけを確かめる
 
 class InMemoryCareerRepository implements ICareerRepository {
-  careers: Career[] = [];
+  /** 保存している値。実際の repository と同じく、呼び出し側には毎回新しいエンティティを返す */
+  records: CareerProps[] = [];
   /** reorder の確認と更新の間に、ほかのリクエストが経歴を増減させた状況を再現する */
   reorderConflicts = false;
 
   async findAll() {
-    return [...this.careers].sort((a, b) => a.sortOrder - b.sortOrder);
+    return [...this.records].sort((a, b) => a.sortOrder - b.sortOrder).map(toEntity);
   }
   async findById(id: string) {
-    const career = this.careers.find((c) => c.id === id);
-    // NOTE: 実際の repository と同じく、保存しているものとは別のオブジェクトを返す
-    return career && { ...career };
+    const record = this.records.find((r) => r.id === id);
+    return record && toEntity(record);
   }
   async append(id: string, content: CareerContent) {
     const now = new Date();
-    const career: Career = {
+    const record: CareerProps = {
       ...content,
       id,
-      sortOrder: Math.max(-1, ...this.careers.map((c) => c.sortOrder)) + 1,
+      sortOrder: Math.max(-1, ...this.records.map((r) => r.sortOrder)) + 1,
       createdAt: now,
       updatedAt: now,
     };
-    this.careers.push(career);
-    return { ...career };
+    this.records.push(record);
+    return toEntity(record);
   }
-  async update(id: string, content: CareerContent) {
-    const career = this.careers.find((c) => c.id === id);
-    if (!career) return undefined;
-    Object.assign(career, content, { updatedAt: new Date() });
-    return { ...career };
+  async update(career: Career) {
+    const record = this.records.find((r) => r.id === career.id);
+    if (!record) return undefined;
+    Object.assign(record, career.content, { updatedAt: new Date() });
+    return toEntity(record);
   }
   async delete(id: string) {
     const career = await this.findById(id);
-    this.careers = this.careers.filter((c) => c.id !== id);
+    this.records = this.records.filter((r) => r.id !== id);
     return career;
   }
   async existsByIconKey(iconKey: string) {
-    return this.careers.some((career) => career.iconKey === iconKey);
+    return this.records.some((record) => record.iconKey === iconKey);
   }
   async reorder(ids: string[]) {
     if (this.reorderConflicts) return false;
-    const existing = new Set(this.careers.map((career) => career.id));
+    const existing = new Set(this.records.map((record) => record.id));
     if (ids.length !== existing.size || !ids.every((id) => existing.has(id))) return false;
     ids.forEach((id, index) => {
-      const career = this.careers.find((c) => c.id === id);
-      if (career) career.sortOrder = index;
+      const record = this.records.find((r) => r.id === id);
+      if (record) record.sortOrder = index;
     });
     return true;
   }
 }
+
+const toEntity = (record: CareerProps) => new Career({ ...record });
 
 class InMemoryImageStorage implements IImageStorage {
   keys = new Set<string>();
@@ -132,7 +134,7 @@ describe("create", () => {
       ok: false,
       error: { fieldErrors: { startDate: [expect.any(String)] } },
     });
-    expect(repository.careers).toHaveLength(0);
+    expect(repository.records).toHaveLength(0);
   });
 
   test("開始日と同じ終了日は受け付ける", async () => {
@@ -229,7 +231,7 @@ describe("delete", () => {
     storage.keys.add(iconKey(1));
     const career = await created({ iconKey: iconKey(1) });
     expect(await interactor.delete(career.id)).toEqual({ ok: true, data: null });
-    expect(repository.careers).toHaveLength(0);
+    expect(repository.records).toHaveLength(0);
     expect(storage.keys.size).toBe(0);
     expect(await interactor.delete(career.id)).toMatchObject({
       ok: false,

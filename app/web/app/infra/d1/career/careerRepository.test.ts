@@ -7,7 +7,7 @@ import type { WebBindings } from "../../../bindings";
 import type { CareerController } from "../../../controller/career/careerController";
 import { createContainer } from "../../../di/container";
 import { TOKENS } from "../../../di/tokens";
-import type { CareerContent } from "../../../domain/career/career";
+import { Career, type CareerContent } from "../../../domain/career/career";
 import { createDb } from "../../../lib/db";
 import { CareerRepository } from "./careerRepository";
 
@@ -66,12 +66,22 @@ describe("CareerRepository", () => {
 
   test("update は内容を置き換え、delete は削除した経歴を返す", async () => {
     const career = await repository.append(newId(), content({ summary: "概要" }));
-    expect(await repository.update(career.id, content({ organization: "X" }))).toMatchObject({
-      organization: "X",
-      summary: null,
-      sortOrder: 0,
-    });
-    expect(await repository.update(newId(), content())).toBeUndefined();
+    career.content = content({ organization: "X" });
+    const updated = await repository.update(career);
+    expect(updated).toBeInstanceOf(Career);
+    expect(updated?.content).toEqual(content({ organization: "X" }));
+    expect(updated?.sortOrder).toBe(0);
+    expect(
+      await repository.update(
+        new Career({
+          ...content(),
+          id: newId(),
+          sortOrder: 0,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }),
+      ),
+    ).toBeUndefined();
     expect((await repository.delete(career.id))?.id).toBe(career.id);
     expect(await repository.findById(career.id)).toBeUndefined();
     expect(await repository.delete(career.id)).toBeUndefined();

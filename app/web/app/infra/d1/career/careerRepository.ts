@@ -2,7 +2,7 @@ import { careers } from "@portfolio/db";
 import { asc, eq, sql } from "drizzle-orm";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
-import type { Career, CareerContent } from "../../../domain/career/career";
+import { Career, type CareerContent } from "../../../domain/career/career";
 import type { ICareerRepository } from "../../../domain/career/careerRepository";
 import type { Database } from "../../../lib/db";
 
@@ -10,18 +10,19 @@ import type { Database } from "../../../lib/db";
 type CareerRecord = typeof careers.$inferSelect;
 type CareerRecordInput = typeof careers.$inferInsert;
 
-const toCareer = (record: CareerRecord): Career => ({
-  id: record.id,
-  iconKey: record.iconKey,
-  organization: record.organization,
-  department: record.department,
-  summary: record.summary,
-  startDate: record.startDate,
-  endDate: record.endDate,
-  sortOrder: record.sortOrder,
-  createdAt: record.createdAt,
-  updatedAt: record.updatedAt,
-});
+const toCareer = (record: CareerRecord): Career =>
+  new Career({
+    id: record.id,
+    iconKey: record.iconKey,
+    organization: record.organization,
+    department: record.department,
+    summary: record.summary,
+    startDate: record.startDate,
+    endDate: record.endDate,
+    sortOrder: record.sortOrder,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  });
 
 const toRecordInput = (content: CareerContent): Omit<CareerRecordInput, "id" | "sortOrder"> => ({
   iconKey: content.iconKey,
@@ -65,11 +66,11 @@ export class CareerRepository implements ICareerRepository {
     return toCareer(record);
   }
 
-  async update(id: string, content: CareerContent): Promise<Career | undefined> {
+  async update(career: Career): Promise<Career | undefined> {
     const record = await this.db
       .update(careers)
-      .set(toRecordInput(content))
-      .where(eq(careers.id, id))
+      .set(toRecordInput(career.content))
+      .where(eq(careers.id, career.id))
       .returning()
       .get();
     return record && toCareer(record);

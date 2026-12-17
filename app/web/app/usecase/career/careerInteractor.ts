@@ -24,10 +24,23 @@ export type CareerContentInput = CareerInput;
 /** 並べ替えの入力。表示順に並べたすべての経歴の ID */
 export type CareerReorderIdsInput = CareerReorderInput;
 
-/** 経歴の出力 */
-export type CareerOutput = CareerEntity & {
+/** 経歴の出力 (RPC で返せるプレーンなオブジェクト) */
+export type CareerOutput = {
+  id: string;
+  /** アイコンの画像のキー。未設定は null */
+  iconKey: string | null;
   /** アイコンの配信 URL (未設定ならデフォルトアイコン) */
   iconUrl: string;
+  organization: string;
+  department: string | null;
+  summary: string | null;
+  /** YYYY-MM-DD */
+  startDate: string;
+  /** YYYY-MM-DD。null = 現在所属中 */
+  endDate: string | null;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 export interface ICareerInteractor {
@@ -102,7 +115,8 @@ export class CareerInteractor implements ICareerInteractor {
       return iconNotFound();
     }
 
-    const career = await this.careers.update(id, content);
+    current.content = content;
+    const career = await this.careers.update(current);
     if (!career) return notFound();
     if (iconChanged) await this.deleteUnusedIcon(previousIconKey);
     return ok(this.toOutput(career));
@@ -123,7 +137,19 @@ export class CareerInteractor implements ICareerInteractor {
   }
 
   private toOutput(career: CareerEntity): CareerOutput {
-    return { ...career, iconUrl: this.images.getUrl(career.iconKey) };
+    return {
+      id: career.id,
+      iconKey: career.iconKey,
+      iconUrl: this.images.getUrl(career.iconKey),
+      organization: career.organization,
+      department: career.department,
+      summary: career.summary,
+      startDate: career.startDate,
+      endDate: career.endDate,
+      sortOrder: career.sortOrder,
+      createdAt: career.createdAt,
+      updatedAt: career.updatedAt,
+    };
   }
 
   /**
