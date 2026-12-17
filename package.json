@@ -52,6 +52,7 @@
     "test": {
       "dependencies": [
         "./pkg/markdown:test",
+        "./pkg/ui:test",
         "./app/web:test"
       ]
     },
