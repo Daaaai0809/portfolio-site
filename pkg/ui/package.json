@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "wireit",
     "storybook": "wireit",
-    "build:storybook": "wireit"
+    "build:storybook": "wireit",
+    "test": "wireit"
   },
   "wireit": {
     "typecheck": {
@@ -42,6 +43,14 @@
       "output": [
         "storybook-static/**"
       ]
+    },
+    "test": {
+      "command": "bun test",
+      "files": [
+        "src/**",
+        "tsconfig.json"
+      ],
+      "output": []
     }
   },
   "dependencies": {
@@ -53,6 +62,7 @@
     "@storybook/addon-a11y": "^11.0.6",
     "@storybook/addon-docs": "^11.0.6",
     "@storybook/html-vite": "^11.0.6",
+    "@types/bun": "^1.4.5",
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "storybook": "^11.0.6",
     "typescript": "^7.0.2",
