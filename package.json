@@ -20,7 +20,9 @@
     "start:web": "wireit",
     "start:admin": "wireit",
     "storybook": "wireit",
+    "storybook:web": "wireit",
     "build:storybook": "wireit",
+    "build:storybook:web": "wireit",
     "db:generate": "wireit",
     "db:migrate:local": "wireit"
   },
@@ -91,9 +93,19 @@
         "./pkg/ui:storybook"
       ]
     },
+    "storybook:web": {
+      "dependencies": [
+        "./app/web:storybook"
+      ]
+    },
     "build:storybook": {
       "dependencies": [
         "./pkg/ui:build:storybook"
+      ]
+    },
+    "build:storybook:web": {
+      "dependencies": [
+        "./app/web:build:storybook"
       ]
     },
     "db:generate": {
