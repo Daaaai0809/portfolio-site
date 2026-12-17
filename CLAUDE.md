@@ -58,6 +58,8 @@ app/<web|admin>/app/
 - 各レイヤーは HonoX の規約 (`routes/` はルート、`islands/` はアイランド) と衝突しないよう `app/` 直下に置く。HonoX の `routes/` や AdminService (RPC) は、Controller の処理を呼び出す薄い入り口にする
 - Domain
   - サービスドメインの定義と、Infra の repository の抽象化を置く
+  - エンティティは class で定義し、フィールドを private にして get / set アクセサでカプセル化する (変更させないフィールドは get のみ)
+    - Workers RPC などで外へ返すときは、Usecase の Output (プレーンなオブジェクト) に変換する (class のインスタンスはアクセサが失われるため)
   - repository の抽象化は、特定の外部サービスに特化させず一般化した形で行う。GitHub・Discord・D1・R2 など特定の外部サービス名を命名に含めない (例: `ICareerRepository` / `IImageStorage`)
 - Infra
   - 外部サービスとの通信の実体。連携するサービスごとにディレクトリを分ける (例: `infra/d1/` / `infra/r2/` / `infra/github/`)
