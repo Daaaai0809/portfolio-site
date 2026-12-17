@@ -73,6 +73,10 @@ app/<web|admin>/app/
   - テストは Infra (repository の抽象) をモックして行う
 - Controller
   - Handler 等の入り口を実装する。入力を Usecase の Input にして Usecase を呼び出す
+  - Controller は `BaseController` を継承する。DI コンテナの作成時に呼び出し元 (`public`: 公開サイトのルート / `admin`: AdminService (RPC)) を渡し、Controller に注入する
+  - メソッドごとに呼び出せる呼び出し元の対応表を、継承した Controller の constructor で `BaseController` に渡す
+  - 各メソッドの処理は `BaseController` の `protected valid(<メソッド名>, コールバック)` で包む。`valid` は権限の確認 (足りなければ `FORBIDDEN`) と想定外の例外の変換 (`INTERNAL_ERROR`) を共通で行う
+  - admin でのみ提供する機能は、対応表で `admin` だけに許可する
 - DI コンテナには inversify を使う
   - トークン名は全大文字の snake case (例: `PRODUCT_REPOSITORY`)
 - 抽象化の interface の名前は、1 文字目に大文字の `I` を付ける (例: `IProductInteractor`)
