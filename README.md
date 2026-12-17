@@ -52,6 +52,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 - HonoX は Server Component が import した CSS を配信しないため、各アプリの `app/style.ts` (client の input) で `@portfolio/ui/styles`・`@portfolio/markdown/styles`・app 配下の `*.css.ts` をまとめて import し、`_renderer.tsx` の `<Stylesheet entry="/app/style.ts" />` (`@portfolio/ui/components`) で読み込む
 - アプリのスタイルは `app/styles/*.css.ts` に置く (`routes/` 配下の `.ts` はルート、`islands/` 配下はアイランドとして扱われるため)
 - UI コンポーネントは `pkg/ui/src/components/<名前>/` に置き、`@portfolio/ui/components` から export する (例: `Button`)。バリエーションは vanilla-extract の recipe (`@vanilla-extract/recipes`) で定義する。コンポーネントのスタイル (`*.css.ts`、story 用の `*.stories.css.ts` を除く) は `@portfolio/ui/styles` に含まれるため、アプリ側で追加の設定は不要
+- Markdown の「URL だけの行」はリンクカード (`LinkCard`) になる。表示する前に `extractLinkCardUrls` (`@portfolio/markdown`) で URL を取り出し、web のサービス層 `getLinkCards` (admin は `AdminService.getLinkCards`) で OGP を取得して `<Markdown linkCards>` に渡す。OGP は Cache API に保存する (成功: 7 日 / 失敗: 1 時間)
 - ブラウザ上の状態を持つコンポーネント (例: `ImageField` のプレビュー) は、アプリでは island (`app/islands/`) から使う。Server Component から直接使うと、初期表示のまま動かない
 - コンポーネントは hono/jsx で書き、Storybook (`@storybook/html-vite`) では `renderJsx` (`pkg/ui/src/render.ts`) で hono/jsx/dom を使って描画する。トークンの一覧は Storybook の `Tokens` で確認する (ツールバーの Theme でライト / ダークを切り替えられる)
 
