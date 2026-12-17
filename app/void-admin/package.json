@@ -1,0 +1,18 @@
+{
+  "name": "@portfolio/void-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5274",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "jose": "^6.3.1",
+    "void": "1.17.1"
+  },
+  "devDependencies": {
+    "@portfolio/void-web": "workspace:*",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

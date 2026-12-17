@@ -30,3 +30,8 @@ dist/
 # storybook
 storybook-static/
 *storybook.log
+
+# void (PoC #72)
+.void/
+.cloudflare/
+.void-wrangler.jsonc

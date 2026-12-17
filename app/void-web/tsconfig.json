@@ -1,0 +1,15 @@
+{
+  "extends": "./.void/tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "lib": ["ESNext", "DOM"],
+    "types": ["void/env", "vite/client"]
+  },
+  "include": ["src", "routes", "pages", "db", "middleware", ".void/*.d.ts"]
+}
