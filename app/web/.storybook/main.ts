@@ -10,6 +10,8 @@ import { mergeConfig } from "vite";
 const config: StorybookConfig = {
   stories: ["../app/**/*.mdx", "../app/**/*.stories.@(ts|tsx)"],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
+  // NOTE: アプリと同じパス (例: /images/profile.jpg) で静的なファイルを読めるようにする
+  staticDirs: ["../public"],
   framework: {
     name: "@storybook/html-vite",
     options: {
