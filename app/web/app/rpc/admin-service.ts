@@ -1,16 +1,13 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { WebBindings } from "../bindings";
+import type { CareerController } from "../controller/career/careerController";
+import { createContainer } from "../di/container";
+import { TOKENS } from "../di/tokens";
 import {
   checkHealth,
-  createCareer,
   createServiceContext,
-  deleteCareer,
   deleteImage,
-  getCareer,
   getLinkCards,
-  listCareers,
-  reorderCareers,
-  updateCareer,
   uploadImage,
   type ServiceContext,
 } from "../services";
@@ -23,6 +20,10 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   // NOTE: # の private メソッドは RPC として公開されない。WorkerEntrypoint の ctx (ExecutionContext) と名前が衝突しないようにする
   #service(): ServiceContext {
     return createServiceContext(this.env, "admin");
+  }
+
+  #careers(): CareerController {
+    return createContainer(this.env).get<CareerController>(TOKENS.CAREER_CONTROLLER);
   }
 
   /** 疎通確認 (D1 への接続も確認する) */
@@ -47,35 +48,35 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 
   /** 経歴の一覧 (表示順) */
   async listCareers() {
-    return listCareers(this.#service());
+    return this.#careers().list();
   }
 
   /** 経歴の詳細 */
   async getCareer(id: string) {
-    return getCareer(this.#service(), id);
+    return this.#careers().get(id);
   }
 
   /** 経歴を作成する (表示順は末尾)。アイコンは先に uploadImage (種別 careers) で保存し、そのキーを渡す */
   async createCareer(input: CareerInput) {
-    return createCareer(this.#service(), input);
+    return this.#careers().create(input);
   }
 
   /** 経歴を編集する (すべての項目を置き換える)。アイコンを差し替え・削除したら古い画像も R2 から削除する */
   async updateCareer(id: string, input: CareerInput) {
-    return updateCareer(this.#service(), id, input);
+    return this.#careers().update(id, input);
   }
 
   /** 経歴を物理削除する (アイコンも R2 から削除する) */
   async deleteCareer(id: string) {
-    return deleteCareer(this.#service(), id);
+    return this.#careers().delete(id);
   }
 
   /** 経歴を並べ替える。表示順に並べたすべての経歴の ID を渡す */
   async reorderCareers(ids: CareerReorderInput) {
-    return reorderCareers(this.#service(), ids);
+    return this.#careers().reorder(ids);
   }
 }
 
-export type { Career } from "../services/career";
+export type { CareerOutput as Career } from "../usecase/career/careerInteractor";
 export type { HealthStatus } from "../services/health";
 export type { UploadedImage } from "../services/image";
