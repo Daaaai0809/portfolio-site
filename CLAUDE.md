@@ -41,6 +41,40 @@ main
 - 片方のアプリに特有のコンポーネント (例: web の Home の経歴タイムラインやプロフィール) は、そのアプリの workspace (`app/web` / `app/admin`) の中に実装する
 - 特有のコンポーネントの story は、そのアプリの Storybook に置く
 
+## API のアーキテクチャ (web / admin 共通)
+
+一般的な Clean Architecture に従って実装する。
+
+```
+app/<web|admin>/app/
+  domain/      … サービスドメインの定義 (エンティティ等) と、Infra の repository の抽象化 (interface)
+  usecase/     … サービスロジック (<domain>Interactor.ts)
+  infra/       … 外部サービスとの通信の実体 (d1/ r2/ github/ など連携するサービスごと)
+  controller/  … Handler 等の入り口
+```
+
+- 依存の向きは Infra → Controller → Usecase → Domain の順
+  - ただし Infra の抽象化 (repository の interface) は Domain で行い、Usecase はその抽象を参照する (依存性逆転の原則 / DIP)。Usecase は Infra の実体に依存しない
+- 各レイヤーは HonoX の規約 (`routes/` はルート、`islands/` はアイランド) と衝突しないよう `app/` 直下に置く。HonoX の `routes/` や AdminService (RPC) は、Controller の処理を呼び出す薄い入り口にする
+- Domain
+  - サービスドメインの定義と、Infra の repository の抽象化を置く
+  - repository の抽象化は、特定の外部サービスに特化させず一般化した形で行う。GitHub・Discord・D1・R2 など特定の外部サービス名を命名に含めない (例: `ICareerRepository` / `IImageStorage`)
+- Infra
+  - 外部サービスとの通信の実体。連携するサービスごとにディレクトリを分ける (例: `infra/d1/` / `infra/r2/` / `infra/github/`)
+  - 同一サービスのディレクトリ内では、ドメインに応じてディレクトリを分ける (例: `infra/d1/career/`)
+  - Infra の Input / Output を定義する。これらは Infra の外へ出さない (Domain の型に変換して返す)
+- Usecase
+  - サービスロジック (ビジネスロジック) のみを実装する。Infra 相当のロジック (SQL・外部 API の呼び出しなど) を Usecase に書かない
+  - ファイル名は `<domain>Interactor.ts` の camelCase (例: `careerInteractor.ts`)
+  - Usecase の抽象化 (`I<Domain>Interactor`) と Input / Output は Usecase で定義する。Controller はこれらを参照する
+  - Domain のエンティティ・repository の抽象を参照して実装する
+  - テストは Infra (repository の抽象) をモックして行う
+- Controller
+  - Handler 等の入り口を実装する。入力を Usecase の Input にして Usecase を呼び出す
+- DI コンテナには inversify を使う
+  - トークン名は全大文字の snake case (例: `PRODUCT_REPOSITORY`)
+- 抽象化の interface の名前は、1 文字目に大文字の `I` を付ける (例: `IProductInteractor`)
+
 ## 並列作業
 
 - 依存関係のない Issue は、Issue ごとに別のセッション (worktree) を作成して並列に作業する
