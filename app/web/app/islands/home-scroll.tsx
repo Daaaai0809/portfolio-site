@@ -39,6 +39,8 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
     /** この時刻までは自動スクロール中 (またはその直後) として、入力を止める */
     let lockedUntil = 0;
     let touchStartY: number | undefined;
+    /** 今のスワイプで自動スクロールした (指を離すまで、残りの移動を止める) */
+    let swipeHandled = false;
 
     const careerTop = () => career.getBoundingClientRect().top + window.scrollY;
     const profileTop = () => profile.getBoundingClientRect().top + window.scrollY;
@@ -78,18 +80,31 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
 
     const onTouchStart = (event: TouchEvent) => {
       touchStartY = event.touches.length === 1 ? event.touches[0]?.clientY : undefined;
+      swipeHandled = false;
     };
 
     const onTouchMove = (event: TouchEvent) => {
+      if (touchStartY === undefined) return;
+      // NOTE: 自動スクロールを始めたスワイプは、指を離すまで残りの移動でスクロールさせない
+      //       (アニメーション中・直後に既定のスクロールが混ざり、経歴の最上部からずれるのを防ぐ)
+      if (swipeHandled) {
+        event.preventDefault();
+        return;
+      }
       const current = event.touches[0]?.clientY;
-      if (touchStartY === undefined || current === undefined) return;
+      if (current === undefined) return;
       const delta = touchStartY - current;
       if (Math.abs(delta) < SWIPE_THRESHOLD) return;
       // NOTE: 指を上に動かす (delta > 0) と下方向のスクロール
       if (handle(delta > 0 ? "down" : "up")) {
         event.preventDefault();
-        touchStartY = undefined;
+        swipeHandled = true;
       }
+    };
+
+    const onTouchEnd = () => {
+      touchStartY = undefined;
+      swipeHandled = false;
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -102,11 +117,15 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("touchcancel", onTouchEnd);
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("scrollend", onScrollEnd);
     };
