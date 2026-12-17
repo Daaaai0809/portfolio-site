@@ -130,6 +130,23 @@ describe("CareerRepository", () => {
       ]);
     });
 
+    test("確認の後にすべての経歴が削除されたら false を返す", async () => {
+      const a = await repository.append(newId(), content());
+      const b = await repository.append(newId(), content());
+      const db = createDb(proxy.env.DB);
+      const racing = new CareerRepository(
+        Object.assign(Object.create(db), {
+          batch: async (queries: Parameters<typeof db.batch>[0]) => {
+            await repository.delete(a.id);
+            await repository.delete(b.id);
+            return db.batch(queries);
+          },
+        }),
+      );
+      expect(await racing.reorder([b.id, a.id])).toBe(false);
+      expect(await repository.findAll()).toEqual([]);
+    });
+
     test("経歴が無ければ空の配列で成功する", async () => {
       expect(await repository.reorder([])).toBe(true);
     });

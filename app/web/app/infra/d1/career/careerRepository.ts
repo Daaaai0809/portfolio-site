@@ -91,7 +91,11 @@ export class CareerRepository implements ICareerRepository {
 
   async reorder(ids: string[]): Promise<boolean> {
     const [first, ...rest] = ids.map((id, index) =>
-      this.db.update(careers).set({ sortOrder: index }).where(eq(careers.id, id)),
+      this.db
+        .update(careers)
+        .set({ sortOrder: index })
+        .where(eq(careers.id, id))
+        .returning({ id: careers.id }),
     );
     if (!first) return (await this.findAll()).length === 0;
 
@@ -107,8 +111,10 @@ export class CareerRepository implements ICareerRepository {
           or (select count(*) from ${careers} where ${careers.id} in (select value from json_each(${idsJson}))) <> ${ids.length}`,
       );
     try {
-      await this.db.batch([guard, first, ...rest]);
-      return true;
+      const [, ...updated] = await this.db.batch([guard, first, ...rest]);
+      // NOTE: 経歴が 1 件も無いと先頭の文は 0 行の更新になり失敗しない。そのときは並べ替えの更新も 0 行になるため、
+      // 更新できなかった ID があれば (何も変わっていないので) 食い違いとして扱う
+      return updated.every((rows) => rows.length === 1);
     } catch (e) {
       if (!(await this.hasSameIds(ids))) return false;
       throw e;
