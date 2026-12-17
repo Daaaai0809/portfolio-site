@@ -9,9 +9,9 @@ export const section = style({
   placeItems: "center",
   minHeight: "100svh",
   padding: space(6),
-  // NOTE: 左上の明るい紫 (600) から右下のベースカラー (950) へ。明るい側を広めにとる
-  backgroundColor: vars.color.primary[700],
-  backgroundImage: `linear-gradient(135deg, ${vars.color.primary[600]} 0%, ${vars.color.primary[700]} 45%, ${vars.color.primary[800]} 75%, ${vars.color.primary[950]} 100%)`,
+  // NOTE: 両端をベースカラー (950) にし、中央に少し明るい紫 (800) の斜めの帯を入れる
+  backgroundColor: vars.color.primary[950],
+  backgroundImage: `linear-gradient(135deg, ${vars.color.primary[950]} 0%, ${vars.color.primary[800]} 50%, ${vars.color.primary[950]} 100%)`,
   containerType: "inline-size",
 });
 
