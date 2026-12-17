@@ -11,6 +11,8 @@
     "preview": "wireit",
     "typecheck": "wireit",
     "test": "wireit",
+    "storybook": "wireit",
+    "build:storybook": "wireit",
     "migrate:local": "wireit",
     "migrate:dev": "wireit",
     "migrate:prod": "wireit",
@@ -59,6 +61,7 @@
       "command": "tsc -p tsconfig.json",
       "files": [
         "app/**",
+        ".storybook/**",
         "vite.config.ts",
         "tsconfig.json",
         "../../tsconfig.base.json",
@@ -73,6 +76,26 @@
         "tsconfig.json"
       ],
       "output": []
+    },
+    "storybook": {
+      "command": "storybook dev --port 6007 --no-open",
+      "service": {
+        "readyWhen": {
+          "lineMatches": "Local:"
+        }
+      }
+    },
+    "build:storybook": {
+      "command": "storybook build --output-dir storybook-static",
+      "files": [
+        "app/**",
+        ".storybook/**",
+        "tsconfig.json",
+        "../../pkg/ui/src/**"
+      ],
+      "output": [
+        "storybook-static/**"
+      ]
     },
     "migrate:local": {
       "command": "wrangler d1 migrations apply DB --local",
@@ -118,8 +141,12 @@
     "@cloudflare/workers-types": "^5.20261210.1",
     "@hono/vite-build": "^1.13.0",
     "@hono/vite-dev-server": "^0.26.1",
+    "@storybook/addon-a11y": "^11.0.6",
+    "@storybook/addon-docs": "^11.0.6",
+    "@storybook/html-vite": "^11.0.6",
     "@types/bun": "^1.4.5",
     "@vanilla-extract/vite-plugin": "^5.2.6",
+    "storybook": "^11.0.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "wrangler": "^4.173.1"

@@ -4,5 +4,6 @@
 import "@portfolio/ui/styles";
 import "@portfolio/markdown/styles";
 
-// NOTE: app 配下の vanilla-extract のスタイル (routes / islands / middleware が import する *.css.ts) をすべて含める
-import.meta.glob("./**/*.css.ts", { eager: true });
+// NOTE: app 配下の vanilla-extract のスタイル (routes / islands / components が import する *.css.ts) をすべて含める
+//       (Storybook の story 用のスタイル *.stories.css.ts は除く)
+import.meta.glob(["./**/*.css.ts", "!./**/*.stories.css.ts"], { eager: true });

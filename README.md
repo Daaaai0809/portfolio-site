@@ -6,7 +6,7 @@ Daaaai0809 のポートフォリオサイト (Blog / Product)。Cloudflare Worke
 
 ```
 app/
-  web/     @portfolio/web    公開サイト (HonoX) + Admin 向け RPC (AdminService)。D1 / R2 を持つ唯一の Worker
+  web/     @portfolio/web    公開サイト (HonoX) + Admin 向け RPC (AdminService)。D1 / R2 を持つ唯一の Worker。web 固有のコンポーネントの Storybook
   admin/   @portfolio/admin  管理画面 (HonoX)。Cloudflare Zero Trust (Access + GitHub) で保護する
 pkg/
   db/       @portfolio/db        Drizzle のスキーマ定義・マイグレーション
@@ -53,6 +53,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 - アプリのスタイルは `app/styles/*.css.ts` に置く (`routes/` 配下の `.ts` はルート、`islands/` 配下はアイランドとして扱われるため)
 - UI コンポーネントは `pkg/ui/src/components/<名前>/` に置き、`@portfolio/ui/components` から export する (例: `Button`)。バリエーションは vanilla-extract の recipe (`@vanilla-extract/recipes`) で定義する。コンポーネントのスタイル (`*.css.ts`、story 用の `*.stories.css.ts` を除く) は `@portfolio/ui/styles` に含まれるため、アプリ側で追加の設定は不要
 - Markdown の「URL だけの行」はリンクカード (`LinkCard`) になる。表示する前に `extractLinkCardUrls` (`@portfolio/markdown`) で URL を取り出し、web のサービス層 `getLinkCards` (admin は `AdminService.getLinkCards`) で OGP を取得して `<Markdown linkCards>` に渡す。OGP は Cache API に保存する (成功: 7 日 / 失敗: 1 時間)
+- web / admin の片方だけで使うコンポーネント (例: web の Home の `CareerTimeline`) は、そのアプリの `app/components/<名前>/` に置く (HonoX が特別に扱う `routes/`・`islands/` は避ける)。スタイル (`*.css.ts`) は `app/style.ts` の glob で読み込まれる (story 用の `*.stories.css.ts` は除く)。トークンは `@portfolio/ui/vars`、共通のコンポーネントは `@portfolio/ui/components` から使う。story はそのアプリの Storybook (`app/web/.storybook`、`bun run storybook:web`) で確認する。Storybook はアプリの `vite.config.ts` (HonoX・Workers のビルド) を読み込まず、`.storybook/vite.config.ts` を使う
 - ブラウザ上の状態を持つコンポーネント (例: `ImageField` のプレビュー) は、アプリでは island (`app/islands/`) から使う。Server Component から直接使うと、初期表示のまま動かない
 - コンポーネントは hono/jsx で書き、Storybook (`@storybook/html-vite`) では `renderJsx` (`pkg/ui/src/render.ts`) で hono/jsx/dom を使って描画する。トークンの一覧は Storybook の `Tokens` で確認する (ツールバーの Theme でライト / ダークを切り替えられる)
 
@@ -73,6 +74,8 @@ bun install
 | `bun run start:admin`             | admin を起動する (Service Binding 用の web の wrangler dev と、画像配信用の web の Vite も起動する)                                                                    |
 | `bun run storybook`               | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                                 |
 | `bun run build:storybook`         | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                                       |
+| `bun run storybook:web`           | app/web の Storybook (http://localhost:6007) を起動する                                                                                                                |
+| `bun run build:storybook:web`     | app/web の Storybook を静的ビルドする (`app/web/storybook-static`)                                                                                                     |
 | `bun run build`                   | web / admin をビルドする                                                                                                                                               |
 | `bun run typecheck`               | 全パッケージを型チェックする                                                                                                                                           |
 | `bun run test`                    | テストを実行する (bun test)                                                                                                                                            |
