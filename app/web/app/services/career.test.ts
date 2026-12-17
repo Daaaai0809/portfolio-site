@@ -204,6 +204,20 @@ describe("deleteCareer", () => {
   });
 });
 
+describe("アイコンの共有", () => {
+  test("ほかの経歴がまだ参照しているアイコンは削除しない", async () => {
+    await putIcon(iconKey(1));
+    const a = await created({ iconKey: iconKey(1) });
+    const b = await created({ iconKey: iconKey(1) });
+
+    expect((await updateCareer(ctx, a.id, input({ iconKey: null }))).ok).toBe(true);
+    expect(await hasIcon(iconKey(1))).toBe(true);
+
+    expect((await deleteCareer(ctx, b.id)).ok).toBe(true);
+    expect(await hasIcon(iconKey(1))).toBe(false);
+  });
+});
+
 describe("reorderCareers", () => {
   test("渡した順に sort_order を振り直す", async () => {
     const [a, b, c] = [await created(), await created(), await created()];
@@ -231,6 +245,33 @@ describe("reorderCareers", () => {
     // NOTE: 失敗したときは表示順を変えない
     const list = await listCareers(ctx);
     expect(list.ok && list.data.map((career) => career.id)).toEqual([a.id, b.id]);
+  });
+
+  test("確認のあとに経歴が追加・削除されたら CONFLICT を返し、表示順を変えない", async () => {
+    const [a, b, c] = [await created(), await created(), await created()];
+    // NOTE: ID の確認と batch の間に、別のリクエストが C を削除して D を作成した状況を再現する
+    let d: Awaited<ReturnType<typeof created>> | undefined;
+    const racing: ServiceContext = {
+      ...ctx,
+      db: Object.assign(Object.create(ctx.db), {
+        batch: async (queries: Parameters<ServiceContext["db"]["batch"]>[0]) => {
+          await deleteCareer(ctx, c.id);
+          d = await created();
+          return ctx.db.batch(queries);
+        },
+      }),
+    };
+
+    expect(await reorderCareers(racing, [c.id, b.id, a.id])).toMatchObject({
+      ok: false,
+      error: { code: "CONFLICT" },
+    });
+    const list = await listCareers(ctx);
+    expect(list.ok && list.data.map((career) => [career.id, career.sortOrder])).toEqual([
+      [a.id, 0],
+      [b.id, 1],
+      [d?.id, 2],
+    ]);
   });
 
   test("経歴が無ければ空の配列で成功する", async () => {
