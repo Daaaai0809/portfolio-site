@@ -165,10 +165,10 @@ describe("CareerRepository", () => {
 
 describe("DI コンテナ", () => {
   test("Controller から D1 / R2 まで組み立てて呼び出せる", async () => {
-    const controller = createContainer({
-      ...proxy.env,
-      ASSETS_BASE_URL: "https://cdn.example.com",
-    }).get<CareerController>(TOKENS.CAREER_CONTROLLER);
+    const controller = createContainer(
+      { ...proxy.env, ASSETS_BASE_URL: "https://cdn.example.com" },
+      "admin",
+    ).get<CareerController>(TOKENS.CAREER_CONTROLLER);
 
     const key = "careers/0193b2c4-0000-7000-8000-000000000001.png";
     await proxy.env.BUCKET.put(key, new Uint8Array([0x89, 0x50, 0x4e, 0x47]));

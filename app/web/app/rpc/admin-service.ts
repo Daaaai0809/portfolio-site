@@ -23,7 +23,7 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   }
 
   #careers(): CareerController {
-    return createContainer(this.env).get<CareerController>(TOKENS.CAREER_CONTROLLER);
+    return createContainer(this.env, "admin").get<CareerController>(TOKENS.CAREER_CONTROLLER);
   }
 
   /** 疎通確認 (D1 への接続も確認する) */

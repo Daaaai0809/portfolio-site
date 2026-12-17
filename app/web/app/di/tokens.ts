@@ -1,5 +1,7 @@
 // NOTE: inversify のトークン (サービス識別子)。名前は全大文字の snake case にする
 export const TOKENS = {
+  /** Controller の呼び出し元 (public / admin) */
+  AUDIENCE: Symbol.for("AUDIENCE"),
   /** Drizzle のクライアント (D1) */
   DATABASE: Symbol.for("DATABASE"),
   /** ファイル (画像・動画などのメディア) を保存する R2 のバケット */

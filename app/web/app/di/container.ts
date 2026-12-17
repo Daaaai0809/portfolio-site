@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { Container } from "inversify";
 import type { WebBindings } from "../bindings";
+import type { Audience } from "../controller/baseController";
 import { CareerController } from "../controller/career/careerController";
 import type { ICareerRepository } from "../domain/career/careerRepository";
 import type { IStorage } from "../domain/storage/storage";
@@ -13,9 +14,12 @@ import { TOKENS } from "./tokens";
 /**
  * リクエストごとの DI コンテナを作る
  * NOTE: Workers の binding (env) はリクエストの処理中にしか受け取れないため、コンテナもリクエストごとに作る
+ * @param audience Controller の呼び出し元。公開サイトのルートは "public"、AdminService (RPC) は "admin"
  */
-export const createContainer = (env: WebBindings): Container => {
+export const createContainer = (env: WebBindings, audience: Audience): Container => {
   const container = new Container({ defaultScope: "Singleton" });
+
+  container.bind<Audience>(TOKENS.AUDIENCE).toConstantValue(audience);
 
   // Infra が使う外部サービスの binding
   container.bind<Database>(TOKENS.DATABASE).toConstantValue(createDb(env.DB));
