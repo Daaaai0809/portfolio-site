@@ -60,9 +60,9 @@ export const role = style({
 });
 
 export const name = style({
-  fontFamily: vars.font.serif,
-  fontSize: "clamp(2.5rem, 8cqi, 4.5rem)",
-  fontWeight: vars.fontWeight.normal,
+  fontSize: "clamp(2.25rem, 7cqi, 4rem)",
+  fontWeight: vars.fontWeight.bold,
+  letterSpacing: "-0.01em",
   lineHeight: vars.lineHeight.tight,
   color: vars.color.foreground,
   overflowWrap: "anywhere",

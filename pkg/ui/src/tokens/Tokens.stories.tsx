@@ -97,9 +97,6 @@ export const Typography: Story = {
           <p style={{ fontFamily: vars.font.sans, fontSize: vars.fontSize.lg }}>
             font.sans: ポートフォリオ Portfolio 0123456789
           </p>
-          <p style={{ fontFamily: vars.font.serif, fontSize: vars.fontSize.lg }}>
-            font.serif: ポートフォリオ Portfolio 0123456789
-          </p>
           <p style={{ fontFamily: vars.font.mono, fontSize: vars.fontSize.lg }}>
             font.mono: const portfolio = "Daaaai0809";
           </p>

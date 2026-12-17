@@ -1,6 +1,7 @@
 export { Button, type ButtonProps } from "./button";
 export * from "./card";
 export * from "./carousel";
+export { FONT_STYLESHEET_URL, FontLinks } from "./font-links";
 export * from "./form";
 export * from "./menu";
 export * from "./modal";
