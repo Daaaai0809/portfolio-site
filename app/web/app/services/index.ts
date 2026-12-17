@@ -3,4 +3,5 @@
 export * from "./context";
 export * from "./health";
 export * from "./image";
+export * from "./link-card";
 export * from "./result";

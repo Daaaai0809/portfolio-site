@@ -1,0 +1,83 @@
+import type { Child } from "hono/jsx";
+import { useState } from "hono/jsx";
+import { Button } from "../button";
+import { Modal } from "./modal";
+
+export type ConfirmDialogProps = {
+  id: string;
+  open: boolean;
+  /** キャンセル・Esc・背景のクリック、または onConfirm の成功で呼ばれる。open を false にする */
+  onClose: () => void;
+  /**
+   * OK で呼ばれる。Promise を返すと完了まで OK を loading にし、ほかの操作で閉じなくする。
+   * 成功したら閉じ、失敗 (reject) したら開いたままにする (エラーの表示は呼び出し側で行う)
+   */
+  onConfirm: () => unknown;
+  title: Child;
+  description?: Child;
+  children?: Child;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  /** danger: 削除など取り消せない操作。OK を danger にし、最初のフォーカスをキャンセルにする */
+  tone?: "primary" | "danger";
+};
+
+/** 確認用のモーダル (OK / キャンセル) */
+export const ConfirmDialog = ({
+  id,
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  children,
+  confirmLabel = "OK",
+  cancelLabel = "キャンセル",
+  tone = "primary",
+}: ConfirmDialogProps) => {
+  const [pending, setPending] = useState(false);
+
+  const confirm = async () => {
+    setPending(true);
+    try {
+      await onConfirm();
+      onClose();
+    } catch {
+      // NOTE: 失敗したときは開いたままにし、もう一度 OK を押せるようにする
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const danger = tone === "danger";
+
+  return (
+    <Modal
+      id={id}
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={description}
+      size="sm"
+      closeButton={false}
+      locked={pending}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={pending} autofocus={danger}>
+            {cancelLabel}
+          </Button>
+          <Button
+            variant={danger ? "danger" : "primary"}
+            onClick={confirm}
+            loading={pending}
+            autofocus={!danger}
+          >
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      {children}
+    </Modal>
+  );
+};

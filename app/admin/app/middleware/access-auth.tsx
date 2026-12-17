@@ -7,6 +7,7 @@ import {
   readAccessConfig,
   type AccessUser,
 } from "../lib/access";
+import * as styles from "../styles/auth-error.css";
 
 declare module "hono" {
   interface ContextVariableMap {
@@ -61,12 +62,12 @@ export const accessAuth = createMiddleware(async (c, next) => {
 });
 
 const AuthErrorPage = ({ title, message }: { title: string; message: string }) => (
-  <main class="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
+  <main class={styles.main}>
     <title>{title}</title>
-    <h1 class="text-3xl font-bold">{title}</h1>
+    <h1 class={styles.title}>{title}</h1>
     <p>{message}</p>
     {/* NOTE: Access のセッションを破棄して別のアカウントでログインし直せるようにする */}
-    <a class="underline" href="/cdn-cgi/access/logout">
+    <a class={styles.link} href="/cdn-cgi/access/logout">
       ログアウト
     </a>
   </main>

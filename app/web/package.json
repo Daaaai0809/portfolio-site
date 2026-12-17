@@ -10,6 +10,7 @@
     "build": "wireit",
     "preview": "wireit",
     "typecheck": "wireit",
+    "test": "wireit",
     "migrate:local": "wireit",
     "migrate:dev": "wireit",
     "migrate:prod": "wireit",
@@ -65,6 +66,14 @@
       ],
       "output": []
     },
+    "test": {
+      "command": "bun test",
+      "files": [
+        "app/**",
+        "tsconfig.json"
+      ],
+      "output": []
+    },
     "migrate:local": {
       "command": "wrangler d1 migrations apply DB --local",
       "files": [
@@ -97,7 +106,10 @@
     "@portfolio/db": "workspace:*",
     "@portfolio/markdown": "workspace:*",
     "@portfolio/schema": "workspace:*",
+    "@portfolio/ui": "workspace:*",
+    "@vanilla-extract/css": "^1.21.3",
     "drizzle-orm": "^0.45.4",
+    "entities": "^9.0.0",
     "hono": "^5.0.2",
     "honox": "^0.1.63",
     "zod": "^4.6.7"
@@ -106,9 +118,8 @@
     "@cloudflare/workers-types": "^5.20261210.1",
     "@hono/vite-build": "^1.13.0",
     "@hono/vite-dev-server": "^0.26.1",
-    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "^1.4.5",
     "@vanilla-extract/vite-plugin": "^5.2.6",
-    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "wrangler": "^4.173.1"
