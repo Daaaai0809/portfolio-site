@@ -1,7 +1,7 @@
 import { space, vars } from "@portfolio/ui/vars";
 import { style } from "@vanilla-extract/css";
 
-/** 1 画面分の高さのセクション。背景はベースカラーの紫 (テーマによらず固定) */
+/** 1 画面分の高さのセクション。背景はベースカラーの紫のグラデーション (テーマによらず固定) */
 export const section = style({
   display: "grid",
   // NOTE: カードの幅 (min(100%, 60rem)) を画面の幅で決めるため、列の幅を固定する (auto だと中身の幅に引っ張られてはみ出す)
@@ -9,7 +9,9 @@ export const section = style({
   placeItems: "center",
   minHeight: "100svh",
   padding: space(6),
+  // NOTE: 左上の明るい紫 (700) から右下のベースカラー (950) へ
   backgroundColor: vars.color.primary[800],
+  backgroundImage: `linear-gradient(135deg, ${vars.color.primary[700]} 0%, ${vars.color.primary[800]} 45%, ${vars.color.primary[950]} 100%)`,
   containerType: "inline-size",
 });
 
@@ -22,6 +24,8 @@ export const card = style({
   gap: space(10),
   width: "min(100%, 60rem)",
   padding: space(10),
+  // NOTE: ダークモードでもグラデーションの濃い部分 (950) とカードの境目がわかるよう、枠線を付ける
+  border: `1px solid ${vars.color.border}`,
   borderRadius: vars.radius.xl,
   backgroundColor: vars.color.surface,
   boxShadow: vars.shadow.lg,
