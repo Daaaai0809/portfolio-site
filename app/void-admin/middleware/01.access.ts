@@ -14,7 +14,10 @@ export default defineMiddleware(async (c, next) => {
     return next();
   }
   try {
-    c.set("accessUser", await authenticate(c.req.header(ACCESS_JWT_HEADER), readAccessConfig(c.env)));
+    c.set(
+      "accessUser",
+      await authenticate(c.req.header(ACCESS_JWT_HEADER), readAccessConfig(c.env)),
+    );
   } catch (e) {
     if (e instanceof AccessUnauthorizedError) return c.text("401 Unauthorized", 401);
     if (e instanceof AccessForbiddenError) return c.text("403 Forbidden", 403);

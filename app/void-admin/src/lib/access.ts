@@ -36,7 +36,11 @@ const MAX_CACHE_ENTRIES = 100;
 const jwksByTeamDomain = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 const userByToken = new Map<string, CacheEntry>();
 
-export const readAccessConfig = (env: { CF_ACCESS_TEAM_DOMAIN: string; CF_ACCESS_AUD: string; ALLOWED_GITHUB_LOGIN: string }): AccessConfig => {
+export const readAccessConfig = (env: {
+  CF_ACCESS_TEAM_DOMAIN: string;
+  CF_ACCESS_AUD: string;
+  ALLOWED_GITHUB_LOGIN: string;
+}): AccessConfig => {
   // NOTE: "<team>.cloudflareaccess.com" / "https://<team>.cloudflareaccess.com/" のどちらでも受け付ける
   const teamDomain = env.CF_ACCESS_TEAM_DOMAIN.trim()
     .replace(/^https?:\/\//, "")

@@ -4,7 +4,12 @@ import { defineConfig } from "void/config";
 // Void は wrangler の名前付き環境 (env.dev / env.production) に非対応のため、PORTFOLIO_ENV で値を切り替える
 const target = (process.env.PORTFOLIO_ENV ?? "local") as "local" | "dev" | "production";
 const resources = {
-  local: { name: "portfolio-void-web", db: "portfolio", dbId: "portfolio-local", bucket: "portfolio-assets" },
+  local: {
+    name: "portfolio-void-web",
+    db: "portfolio",
+    dbId: "portfolio-local",
+    bucket: "portfolio-assets",
+  },
   dev: {
     name: "portfolio-void-web-dev",
     db: "portfolio-dev",

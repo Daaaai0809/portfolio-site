@@ -22,5 +22,10 @@ export default defineConfig({
       optimizeDeps: { include: ["react", "react/jsx-runtime", "react/jsx-dev-runtime"] },
     },
   },
-  plugins: [exportAdminService(), voidPlugin(), voidReact(), vanillaExtractPlugin({ identifiers: "short" })],
+  plugins: [
+    exportAdminService(),
+    voidPlugin(),
+    voidReact(),
+    vanillaExtractPlugin({ identifiers: "short" }),
+  ],
 });

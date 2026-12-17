@@ -12,15 +12,15 @@
 
 ## 検証結果
 
-| # | 項目 | 判定 | 要点 |
-| - | ---- | ---- | ---- |
-| 1 | React の SSR と island | そのまま使える | `pages/index.island.tsx` で SSR し、`with { island: "load" }` の island がブラウザで動く。bun の依存の配置のため React の重複を避ける Vite の設定が必要 (下記) |
-| 2 | vanilla-extract と `@portfolio/ui` のトークン | そのまま使える | `@vanilla-extract/vite-plugin` を足すだけで動く。ページから `@portfolio/ui/styles` を import すれば CSS が配信される (HonoX の `app/style.ts` と `<Stylesheet>` の回避策は不要) |
-| 3 | D1 (`pkg/db`) と R2 | 回避策が必要 | スキーマは `db/schema.ts` から `@portfolio/db` を re-export すれば使える。マイグレーションは下記の回避策が必要。R2 は `inference.bindings.storage` で binding 名を `BUCKET` にでき、`c.env.BUCKET` に型が付く |
-| 4 | `AdminService` (WorkerEntrypoint) を Service Binding で呼ぶ | 回避策が必要 | 呼ぶ側 (`cloudflare.services`) はそのまま使える。export する側に公式の方法がない (下記) |
-| 5 | admin の Cloudflare Access 保護 | 回避策が必要 | `cloudflareAccess()` は使わず、既存の JWT 検証を Void の middleware に移す (下記) |
-| 6 | bun workspaces の中での `void dev` / build | 回避策が必要 | ランタイムのバージョンと React の重複への対応が必要 (下記) |
-| 7 | dev / production の環境分け | 回避策が必要 | wrangler の名前付き環境 (`env.dev` など) に非対応。`void.config.ts` の中で環境変数を見て切り替える (下記)。`workers_dev` / `preview_urls` の無効化は設定どおりに出力される |
+| #   | 項目                                                        | 判定           | 要点                                                                                                                                                                                                          |
+| --- | ----------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | React の SSR と island                                      | そのまま使える | `pages/index.island.tsx` で SSR し、`with { island: "load" }` の island がブラウザで動く。bun の依存の配置のため React の重複を避ける Vite の設定が必要 (下記)                                                |
+| 2   | vanilla-extract と `@portfolio/ui` のトークン               | そのまま使える | `@vanilla-extract/vite-plugin` を足すだけで動く。ページから `@portfolio/ui/styles` を import すれば CSS が配信される (HonoX の `app/style.ts` と `<Stylesheet>` の回避策は不要)                               |
+| 3   | D1 (`pkg/db`) と R2                                         | 回避策が必要   | スキーマは `db/schema.ts` から `@portfolio/db` を re-export すれば使える。マイグレーションは下記の回避策が必要。R2 は `inference.bindings.storage` で binding 名を `BUCKET` にでき、`c.env.BUCKET` に型が付く |
+| 4   | `AdminService` (WorkerEntrypoint) を Service Binding で呼ぶ | 回避策が必要   | 呼ぶ側 (`cloudflare.services`) はそのまま使える。export する側に公式の方法がない (下記)                                                                                                                       |
+| 5   | admin の Cloudflare Access 保護                             | 回避策が必要   | `cloudflareAccess()` は使わず、既存の JWT 検証を Void の middleware に移す (下記)                                                                                                                             |
+| 6   | bun workspaces の中での `void dev` / build                  | 回避策が必要   | ランタイムのバージョンと React の重複への対応が必要 (下記)                                                                                                                                                    |
+| 7   | dev / production の環境分け                                 | 回避策が必要   | wrangler の名前付き環境 (`env.dev` など) に非対応。`void.config.ts` の中で環境変数を見て切り替える (下記)。`workers_dev` / `preview_urls` の無効化は設定どおりに出力される                                    |
 
 ### 3. D1 のマイグレーション
 
