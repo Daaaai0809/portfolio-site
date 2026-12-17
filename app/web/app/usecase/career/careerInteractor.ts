@@ -15,7 +15,8 @@ import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
 import type { Career as CareerEntity } from "../../domain/career/career";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
-import type { IImageStorage } from "../../domain/image/imageStorage";
+import type { IStorage } from "../../domain/storage/storage";
+import { DEFAULT_IMAGE_PATH } from "../../lib/image-url";
 
 // ---- Input / Output (Controller から参照する) ----
 
@@ -77,7 +78,7 @@ const iconNotFound = () =>
 export class CareerInteractor implements ICareerInteractor {
   constructor(
     @inject(TOKENS.CAREER_REPOSITORY) private readonly careers: ICareerRepository,
-    @inject(TOKENS.IMAGE_STORAGE) private readonly images: IImageStorage,
+    @inject(TOKENS.STORAGE) private readonly storage: IStorage,
   ) {}
 
   async list(): Promise<Result<CareerOutput[]>> {
@@ -94,7 +95,7 @@ export class CareerInteractor implements ICareerInteractor {
     const parsed = parseInput(careerInputSchema, input);
     if (!parsed.ok) return parsed;
     const content = parsed.data;
-    if (content.iconKey !== null && !(await this.images.exists(content.iconKey))) {
+    if (content.iconKey !== null && !(await this.storage.exists(content.iconKey))) {
       return iconNotFound();
     }
 
@@ -111,7 +112,7 @@ export class CareerInteractor implements ICareerInteractor {
     if (!current) return notFound();
     const previousIconKey = current.iconKey;
     const iconChanged = content.iconKey !== previousIconKey;
-    if (iconChanged && content.iconKey !== null && !(await this.images.exists(content.iconKey))) {
+    if (iconChanged && content.iconKey !== null && !(await this.storage.exists(content.iconKey))) {
       return iconNotFound();
     }
 
@@ -140,7 +141,7 @@ export class CareerInteractor implements ICareerInteractor {
     return {
       id: career.id,
       iconKey: career.iconKey,
-      iconUrl: this.images.getUrl(career.iconKey),
+      iconUrl: this.iconUrl(career.iconKey),
       organization: career.organization,
       department: career.department,
       summary: career.summary,
@@ -152,6 +153,11 @@ export class CareerInteractor implements ICareerInteractor {
     };
   }
 
+  /** アイコンの配信 URL。未設定ならデフォルトアイコン */
+  private iconUrl(iconKey: string | null): string {
+    return iconKey === null ? DEFAULT_IMAGE_PATH : this.storage.getUrl(iconKey);
+  }
+
   /**
    * どの経歴からも参照されなくなったアイコンを削除する
    * NOTE: 経歴の更新・削除はすでに済んでいるため、削除に失敗しても操作自体は成功として扱う (画像が残るだけ)
@@ -160,7 +166,7 @@ export class CareerInteractor implements ICareerInteractor {
     if (iconKey === null) return;
     try {
       if (await this.careers.existsByIconKey(iconKey)) return;
-      await this.images.delete(iconKey);
+      await this.storage.delete(iconKey);
     } catch (e) {
       console.warn("経歴のアイコンの削除に失敗しました", iconKey, e);
     }

@@ -2,7 +2,8 @@ import "reflect-metadata";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { Career, type CareerContent, type CareerProps } from "../../domain/career/career";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
-import type { IImageStorage } from "../../domain/image/imageStorage";
+import type { IStorage } from "../../domain/storage/storage";
+import { DEFAULT_IMAGE_PATH } from "../../lib/image-url";
 import { CareerInteractor } from "./careerInteractor";
 
 // NOTE: Infra (repository / 画像の保存先) はメモリ上のモックに置き換え、ビジネスロジックだけを確かめる
@@ -60,7 +61,7 @@ class InMemoryCareerRepository implements ICareerRepository {
 
 const toEntity = (record: CareerProps) => new Career({ ...record });
 
-class InMemoryImageStorage implements IImageStorage {
+class InMemoryStorage implements IStorage {
   keys = new Set<string>();
   failDelete = false;
 
@@ -71,8 +72,8 @@ class InMemoryImageStorage implements IImageStorage {
     if (this.failDelete) throw new Error("delete failed");
     this.keys.delete(key);
   }
-  getUrl(key: string | null) {
-    return key ? `https://cdn.example.com/${key}` : "/images/default-icon.svg";
+  getUrl(key: string) {
+    return `https://cdn.example.com/${key}`;
   }
 }
 
@@ -86,7 +87,7 @@ const input = (overrides: Record<string, unknown> = {}) => ({
 });
 
 let repository: InMemoryCareerRepository;
-let storage: InMemoryImageStorage;
+let storage: InMemoryStorage;
 let interactor: CareerInteractor;
 
 const created = async (overrides: Record<string, unknown> = {}) => {
@@ -97,7 +98,7 @@ const created = async (overrides: Record<string, unknown> = {}) => {
 
 beforeEach(() => {
   repository = new InMemoryCareerRepository();
-  storage = new InMemoryImageStorage();
+  storage = new InMemoryStorage();
   interactor = new CareerInteractor(repository, storage);
 });
 
@@ -113,7 +114,8 @@ describe("create", () => {
       summary: null,
       endDate: null,
       iconKey: null,
-      iconUrl: "/images/default-icon.svg",
+      // NOTE: アイコンが未設定ならストレージを使わずデフォルトアイコンにする
+      iconUrl: DEFAULT_IMAGE_PATH,
     });
     expect(second).toMatchObject({ sortOrder: 1, organization: "次の組織" });
   });

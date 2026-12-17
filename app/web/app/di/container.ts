@@ -3,9 +3,9 @@ import { Container } from "inversify";
 import type { WebBindings } from "../bindings";
 import { CareerController } from "../controller/career/careerController";
 import type { ICareerRepository } from "../domain/career/careerRepository";
-import type { IImageStorage } from "../domain/image/imageStorage";
+import type { IStorage } from "../domain/storage/storage";
 import { CareerRepository } from "../infra/d1/career/careerRepository";
-import { ImageStorage } from "../infra/r2/image/imageStorage";
+import { ObjectStorage } from "../infra/r2/storage/objectStorage";
 import { createDb, type Database } from "../lib/db";
 import { CareerInteractor, type ICareerInteractor } from "../usecase/career/careerInteractor";
 import { TOKENS } from "./tokens";
@@ -19,12 +19,12 @@ export const createContainer = (env: WebBindings): Container => {
 
   // Infra が使う外部サービスの binding
   container.bind<Database>(TOKENS.DATABASE).toConstantValue(createDb(env.DB));
-  container.bind<R2Bucket>(TOKENS.IMAGE_BUCKET).toConstantValue(env.BUCKET);
+  container.bind<R2Bucket>(TOKENS.STORAGE_BUCKET).toConstantValue(env.BUCKET);
   container.bind<string>(TOKENS.ASSETS_BASE_URL).toConstantValue(env.ASSETS_BASE_URL);
 
   // Infra
   container.bind<ICareerRepository>(TOKENS.CAREER_REPOSITORY).to(CareerRepository);
-  container.bind<IImageStorage>(TOKENS.IMAGE_STORAGE).to(ImageStorage);
+  container.bind<IStorage>(TOKENS.STORAGE).to(ObjectStorage);
 
   // Usecase
   container.bind<ICareerInteractor>(TOKENS.CAREER_INTERACTOR).to(CareerInteractor);

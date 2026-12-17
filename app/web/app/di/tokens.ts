@@ -2,12 +2,12 @@
 export const TOKENS = {
   /** Drizzle のクライアント (D1) */
   DATABASE: Symbol.for("DATABASE"),
-  /** 画像を保存する R2 のバケット */
-  IMAGE_BUCKET: Symbol.for("IMAGE_BUCKET"),
-  /** 画像の配信 URL のベース (R2 のカスタムドメイン) */
+  /** ファイル (画像・動画などのメディア) を保存する R2 のバケット */
+  STORAGE_BUCKET: Symbol.for("STORAGE_BUCKET"),
+  /** ファイルの配信 URL のベース (R2 のカスタムドメイン) */
   ASSETS_BASE_URL: Symbol.for("ASSETS_BASE_URL"),
   CAREER_REPOSITORY: Symbol.for("CAREER_REPOSITORY"),
-  IMAGE_STORAGE: Symbol.for("IMAGE_STORAGE"),
+  STORAGE: Symbol.for("STORAGE"),
   CAREER_INTERACTOR: Symbol.for("CAREER_INTERACTOR"),
   CAREER_CONTROLLER: Symbol.for("CAREER_CONTROLLER"),
 } as const;
