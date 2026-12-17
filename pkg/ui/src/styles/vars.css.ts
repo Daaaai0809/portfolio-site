@@ -58,6 +58,7 @@ export const vars = createGlobalThemeContract(
     },
     font: {
       sans: null,
+      serif: null,
       mono: null,
     },
     fontSize: {

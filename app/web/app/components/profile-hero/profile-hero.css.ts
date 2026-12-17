@@ -1,0 +1,79 @@
+import { space, vars } from "@portfolio/ui/vars";
+import { style } from "@vanilla-extract/css";
+
+/** 1 画面分の高さのセクション。背景はベースカラーの紫 (テーマによらず固定) */
+export const section = style({
+  display: "grid",
+  // NOTE: カードの幅 (min(100%, 60rem)) を画面の幅で決めるため、列の幅を固定する (auto だと中身の幅に引っ張られてはみ出す)
+  gridTemplateColumns: "minmax(0, 1fr)",
+  placeItems: "center",
+  minHeight: "100svh",
+  padding: space(6),
+  backgroundColor: vars.color.primary[800],
+  containerType: "inline-size",
+});
+
+/** 明るいカード (左に文字、右に画像)。狭い画面では画像を上、文字を下に並べる */
+export const card = style({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) auto",
+  gridTemplateAreas: '"text image"',
+  alignItems: "center",
+  gap: space(10),
+  width: "min(100%, 60rem)",
+  padding: space(10),
+  borderRadius: vars.radius.xl,
+  backgroundColor: vars.color.surface,
+  boxShadow: vars.shadow.lg,
+  "@container": {
+    "(max-width: 40rem)": {
+      gridTemplateColumns: "minmax(0, 1fr)",
+      gridTemplateAreas: '"image" "text"',
+      justifyItems: "center",
+      gap: space(6),
+      padding: space(6),
+      textAlign: "center",
+    },
+  },
+});
+
+export const text = style({
+  gridArea: "text",
+  display: "grid",
+  justifyItems: "start",
+  gap: space(5),
+  minWidth: 0,
+  "@container": {
+    "(max-width: 40rem)": { justifyItems: "center" },
+  },
+});
+
+/** 職種 (枠線付きの小さなラベル) */
+export const role = style({
+  paddingInline: space(3),
+  paddingBlock: space(1),
+  border: `1px solid ${vars.color.borderStrong}`,
+  borderRadius: vars.radius.full,
+  fontSize: vars.fontSize.sm,
+  color: vars.color.muted,
+  letterSpacing: "0.04em",
+});
+
+export const name = style({
+  fontFamily: vars.font.serif,
+  fontSize: "clamp(2.5rem, 8cqi, 4.5rem)",
+  fontWeight: vars.fontWeight.normal,
+  lineHeight: vars.lineHeight.tight,
+  color: vars.color.foreground,
+  overflowWrap: "anywhere",
+});
+
+export const image = style({
+  gridArea: "image",
+  width: "clamp(10rem, 30cqi, 18rem)",
+  aspectRatio: "1",
+  objectFit: "cover",
+  borderRadius: vars.radius.lg,
+  border: `1px solid ${vars.color.border}`,
+  backgroundColor: vars.color.background,
+});
