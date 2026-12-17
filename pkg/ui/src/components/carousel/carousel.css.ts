@@ -61,7 +61,9 @@ export const slide = style({
   // NOTE: visibility も遷移させ、見えなくなる位置 (data-far) へ流れ出る間も表示しておく
   transition: `transform 500ms ${springEasing}, opacity 300ms ease-out, visibility 500ms`,
   selectors: {
-    "&[data-current]": {
+    // NOTE: 中央にある (位置が 0 の) 要素だけを大きく表示する。現在の要素かどうかでは切り替えない。
+    //       回り込んで入ってくる要素は、現在の要素になってもいったん置き直した位置 (中央の外) にあり、そこから動かすため
+    "&[data-center]": {
       transform: "translateX(0) scale(1)",
       opacity: 1,
     },

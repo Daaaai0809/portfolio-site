@@ -146,7 +146,8 @@ export const Carousel = ({
       observer.disconnect();
       document.removeEventListener("visibilitychange", update);
     };
-  }, []);
+    // NOTE: 0 件の間は何も描画しない (root がない) ため、要素が入って root が描画されたときに監視し直す
+  }, [count > 0]);
 
   const autoplay = count > 1 && interval > 0 && !reducedMotion;
   const running = autoplay && !hovered && !focused && visible;
@@ -200,6 +201,7 @@ export const Carousel = ({
                 class={styles.slide}
                 style={{ [styles.offsetProperty]: String(offset) }}
                 data-current={isCurrent ? "" : undefined}
+                data-center={offset === 0 ? "" : undefined}
                 data-instant={current.instant[i] ? "" : undefined}
                 data-far={Math.abs(offset) >= 2 ? "" : undefined}
                 // NOTE: 中央以外の要素はリンク等をフォーカス・クリックできないようにし、読み上げからも外す
