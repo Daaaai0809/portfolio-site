@@ -35,6 +35,12 @@ main
   ```
 - Epic Issue: Epic 用ブランチが `develop` にマージされたときに close する
 
+## コンポーネントの置き場所
+
+- `pkg/ui` には、admin と web のどちらでも使える汎用のコンポーネントだけを実装する (例: ボタン・フォーム・モーダル・カルーセル)
+- 片方のアプリに特有のコンポーネント (例: web の Home の経歴タイムラインやプロフィール) は、そのアプリの workspace (`app/web` / `app/admin`) の中に実装する
+- 特有のコンポーネントの story は、そのアプリの Storybook に置く
+
 ## 並列作業
 
 - 依存関係のない Issue は、Issue ごとに別のセッション (worktree) を作成して並列に作業する
@@ -44,7 +50,7 @@ main
 ## PR
 
 - UI の実装 (デザイントークン・UI コンポーネント・画面など見た目に関わる変更) は、PR を作成する前に Storybook でユーザーに確認してもらう
-  - 実装したら Storybook (`bun run storybook`) で確認できる状態にし、確認する story をユーザーに伝える
+  - 実装したら、コンポーネントを置いた workspace の Storybook (`pkg/ui` は `bun run storybook`) で確認できる状態にし、確認する story をユーザーに伝える
   - ユーザーの確認 (OK) が取れるまで PR を作成しない。修正の指摘があれば対応して再度確認してもらう
 - PR を作成したら、その PR に `@codex review` とコメントを送信する
   ```sh
