@@ -19,6 +19,8 @@
     "start": "wireit",
     "start:web": "wireit",
     "start:admin": "wireit",
+    "storybook": "wireit",
+    "build:storybook": "wireit",
     "db:generate": "wireit",
     "db:migrate:local": "wireit"
   },
@@ -40,13 +42,15 @@
         "./pkg/db:typecheck",
         "./pkg/schema:typecheck",
         "./pkg/markdown:typecheck",
+        "./pkg/ui:typecheck",
         "./app/web:typecheck",
         "./app/admin:typecheck"
       ]
     },
     "test": {
       "dependencies": [
-        "./pkg/markdown:test"
+        "./pkg/markdown:test",
+        "./app/web:test"
       ]
     },
     "build": {
@@ -79,6 +83,16 @@
     "start:admin": {
       "dependencies": [
         "./app/admin:dev"
+      ]
+    },
+    "storybook": {
+      "dependencies": [
+        "./pkg/ui:storybook"
+      ]
+    },
+    "build:storybook": {
+      "dependencies": [
+        "./pkg/ui:build:storybook"
       ]
     },
     "db:generate": {

@@ -1,14 +1,12 @@
 import { signal } from "hono/jsx/signal";
+import * as styles from "../styles/counter.css";
 
 export default function Counter() {
   const count = signal(0);
   return (
     <div>
-      <p class="py-2 text-2xl">{count}</p>
-      <button
-        class="px-4 py-2 bg-orange-400 text-white rounded cursor-pointer"
-        onClick={() => count.value++}
-      >
+      <p class={styles.count}>{count}</p>
+      <button class={styles.button} onClick={() => count.value++}>
         Increment
       </button>
     </div>

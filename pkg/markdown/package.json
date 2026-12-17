@@ -17,6 +17,8 @@
       "command": "tsc -p tsconfig.json",
       "files": [
         "src/**",
+        "../schema/src/**",
+        "../ui/src/**",
         "tsconfig.json",
         "../../tsconfig.base.json"
       ],
@@ -32,6 +34,8 @@
     }
   },
   "dependencies": {
+    "@portfolio/schema": "workspace:*",
+    "@portfolio/ui": "workspace:*",
     "@vanilla-extract/css": "^1.21.3",
     "katex": "^0.19.1",
     "rehype-highlight": "^7.0.2",

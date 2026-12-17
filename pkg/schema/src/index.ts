@@ -3,6 +3,7 @@ export * from "./date";
 export * from "./error";
 export * from "./id";
 export * from "./image";
+export * from "./link-card";
 export * from "./pagination";
 export * from "./sort";
 export * from "./status";

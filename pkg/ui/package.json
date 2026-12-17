@@ -1,0 +1,64 @@
+{
+  "name": "@portfolio/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./styles": "./src/styles/index.ts",
+    "./vars": "./src/styles/tokens.ts",
+    "./components": "./src/components/index.ts"
+  },
+  "scripts": {
+    "typecheck": "wireit",
+    "storybook": "wireit",
+    "build:storybook": "wireit"
+  },
+  "wireit": {
+    "typecheck": {
+      "command": "tsc -p tsconfig.json",
+      "files": [
+        "src/**",
+        ".storybook/**",
+        "../schema/src/**",
+        "tsconfig.json",
+        "../../tsconfig.base.json"
+      ],
+      "output": []
+    },
+    "storybook": {
+      "command": "storybook dev --port 6006 --no-open",
+      "service": {
+        "readyWhen": {
+          "lineMatches": "Local:"
+        }
+      }
+    },
+    "build:storybook": {
+      "command": "storybook build --output-dir storybook-static",
+      "files": [
+        "src/**",
+        ".storybook/**",
+        "tsconfig.json"
+      ],
+      "output": [
+        "storybook-static/**"
+      ]
+    }
+  },
+  "dependencies": {
+    "@portfolio/schema": "workspace:*",
+    "@vanilla-extract/css": "^1.21.3",
+    "@vanilla-extract/recipes": "^0.5.7"
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "^11.0.6",
+    "@storybook/addon-docs": "^11.0.6",
+    "@storybook/html-vite": "^11.0.6",
+    "@vanilla-extract/vite-plugin": "^5.2.6",
+    "storybook": "^11.0.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "peerDependencies": {
+    "hono": "^5.0.2"
+  }
+}

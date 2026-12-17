@@ -1,6 +1,7 @@
+import { vars } from "@portfolio/ui/vars";
 import { createVar, globalStyle, style } from "@vanilla-extract/css";
 
-// NOTE: 配色はデザイントークン (#11) が決まったら差し替えられるよう CSS 変数にしておく
+// NOTE: 本文の配色。値は @portfolio/ui のデザイントークン (#11) を参照する
 export const markdownVars = {
   text: createVar(),
   muted: createVar(),
@@ -31,12 +32,12 @@ export const highlightVars = {
 
 const content = style({
   vars: {
-    [markdownVars.text]: "#1f2328",
-    [markdownVars.muted]: "#59636e",
-    [markdownVars.link]: "#0969da",
-    [markdownVars.border]: "#d1d9e0",
-    [markdownVars.surface]: "#f6f8fa",
-    [markdownVars.inlineCode]: "rgba(129, 139, 152, 0.12)",
+    [markdownVars.text]: vars.color.foreground,
+    [markdownVars.muted]: vars.color.muted,
+    [markdownVars.link]: vars.color.link,
+    [markdownVars.border]: vars.color.border,
+    [markdownVars.surface]: vars.color.surface,
+    [markdownVars.inlineCode]: vars.color.surfaceHover,
     [highlightVars.foreground]: "#c9d1d9",
     [highlightVars.background]: "#0d1117",
     [highlightVars.keyword]: "#ff7b72",
@@ -59,6 +60,9 @@ const content = style({
   wordBreak: "break-word",
 });
 
+// NOTE: 「URL だけの行」から作るリンクカード (@portfolio/ui の LinkCard)。段落と同じ間隔を空ける
+const linkCard = style({ marginBlock: "16px" });
+
 const scoped = (selectors: string) =>
   selectors
     .split(",")
@@ -66,7 +70,7 @@ const scoped = (selectors: string) =>
     .join(", ");
 
 // --- ブロック要素 ---
-// NOTE: Tailwind の preflight で見出し・リスト等の既定スタイルが消えるため、本文用に付け直す
+// NOTE: @portfolio/ui のリセットで見出し・リスト等の既定スタイルが消えるため、本文用に付け直す
 
 globalStyle(`${content} > :first-child`, { marginTop: 0 });
 globalStyle(`${content} > :last-child`, { marginBottom: 0 });
@@ -90,7 +94,11 @@ globalStyle(scoped("h2"), {
 globalStyle(scoped("h3"), { fontSize: "1.25em", margin: "32px 0 12px" });
 globalStyle(scoped("h4, h5, h6"), { fontSize: "1em", margin: "24px 0 8px" });
 
-globalStyle(scoped("a"), { color: markdownVars.link, textDecoration: "underline" });
+// NOTE: リンクカードの中のリンク・画像には本文のスタイルを当てない (LinkCard の見た目のままにする)
+globalStyle(`${content} a:not(${linkCard} a)`, {
+  color: markdownVars.link,
+  textDecoration: "underline",
+});
 
 globalStyle(scoped("ul"), { listStyle: "disc", paddingLeft: "2em" });
 globalStyle(scoped("ol"), { listStyle: "decimal", paddingLeft: "2em" });
@@ -107,7 +115,7 @@ globalStyle(scoped("blockquote"), {
 
 globalStyle(scoped("hr"), { border: 0, borderTop: `1px solid ${markdownVars.border}` });
 
-globalStyle(scoped("img"), { maxWidth: "100%", height: "auto" });
+globalStyle(`${content} img:not(${linkCard} img)`, { maxWidth: "100%", height: "auto" });
 
 globalStyle(scoped("details > summary"), { cursor: "pointer" });
 
@@ -148,7 +156,7 @@ globalStyle(scoped(".footnotes"), {
 });
 
 // NOTE: 脚注の見出し (remark-rehype が sr-only を付ける) を視覚的に隠す。
-//       本文は実行時に生成される HTML のため Tailwind のクラスは生成されず、ここで定義する
+//       本文は実行時に生成される HTML のため、ここで定義する
 globalStyle(scoped(".sr-only"), {
   position: "absolute",
   width: "1px",
@@ -169,18 +177,18 @@ globalStyle(scoped(".katex-display"), { overflowX: "auto", overflowY: "hidden" }
 // --- コード ---
 
 globalStyle(scoped("code"), {
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  fontFamily: vars.font.mono,
   fontSize: "0.875em",
 });
 globalStyle(scoped(":not(pre) > code"), {
   padding: "0.2em 0.4em",
-  borderRadius: "6px",
+  borderRadius: vars.radius.md,
   backgroundColor: markdownVars.inlineCode,
 });
 globalStyle(scoped("pre"), {
   overflowX: "auto",
   padding: "16px",
-  borderRadius: "6px",
+  borderRadius: vars.radius.md,
   lineHeight: 1.6,
   color: highlightVars.foreground,
   backgroundColor: highlightVars.background,
@@ -225,4 +233,4 @@ globalStyle(scoped(".hljs-deletion"), {
   backgroundColor: highlightVars.deletionBackground,
 });
 
-export const markdownStyles = { content };
+export const markdownStyles = { content, linkCard };
