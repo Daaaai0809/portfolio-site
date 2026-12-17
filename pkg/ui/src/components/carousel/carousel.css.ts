@@ -37,8 +37,15 @@ export const viewport = style({
   paddingBlock: space(2),
 });
 
+// NOTE: 前後の要素は表示領域の端で切れるため、左右の端に向かって透明にし、背景に馴染ませる。
+//       透明になり始めるのは前後の要素の内側の端 (中央の要素の端から間隔の分だけ外側) から
+const fadeEnd = `calc((100% - ${slideWidth}) / 2 - ${slideGap})`;
+const fadeMask = `linear-gradient(to right, transparent, #000 ${fadeEnd}, #000 calc(100% - ${fadeEnd}), transparent)`;
+
 export const track = style({
   display: "grid",
+  maskImage: fadeMask,
+  WebkitMaskImage: fadeMask,
 });
 
 export const slide = style({
