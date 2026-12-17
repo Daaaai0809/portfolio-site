@@ -3,6 +3,8 @@ import { SocialLinks } from "../social-links/social-links";
 import * as styles from "./profile-hero.css";
 
 export type ProfileHeroProps = {
+  /** セクションの id (Home の自動スクロールの対象にする) */
+  id?: string;
   /** 名前の見出しのレベル。Home の先頭に置くため既定は 1 */
   headingLevel?: 1 | 2;
   class?: string;
@@ -15,10 +17,11 @@ export type ProfileHeroProps = {
  * - 狭い画面 (40rem 以下) では画像を上、文字を下に縦に並べる
  * - 表示する値は PROFILE (app/lib/profile.ts) に固定で書いている
  */
-export const ProfileHero = ({ headingLevel = 1, class: className }: ProfileHeroProps) => {
+export const ProfileHero = ({ id, headingLevel = 1, class: className }: ProfileHeroProps) => {
   const Heading = `h${headingLevel}` as const;
   return (
     <section
+      id={id}
       class={[styles.section, className].filter(Boolean).join(" ")}
       aria-label="プロフィール"
     >

@@ -1,6 +1,26 @@
 import { space, vars } from "@portfolio/ui/vars";
 import { style } from "@vanilla-extract/css";
 
-export const container = style({ paddingBlock: space(8), textAlign: "center" });
+/** プロフィールの下に並べるセクション (経歴・ブログ・Product) */
+export const section = style({
+  display: "grid",
+  alignContent: "start",
+  gap: space(8),
+  width: "min(100%, 64rem)",
+  marginInline: "auto",
+  paddingInline: space(6),
+  paddingBlock: space(16),
+});
 
-export const title = style({ fontSize: vars.fontSize["3xl"], fontWeight: vars.fontWeight.bold });
+export const heading = style({
+  fontSize: vars.fontSize["3xl"],
+  fontWeight: vars.fontWeight.bold,
+  lineHeight: vars.lineHeight.tight,
+  color: vars.color.foreground,
+});
+
+/**
+ * 経歴セクション
+ * NOTE: プロフィールから自動スクロールした後に画面の最上部に来るため、1 画面分の高さを確保する
+ */
+export const career = style({ minHeight: "100svh" });
