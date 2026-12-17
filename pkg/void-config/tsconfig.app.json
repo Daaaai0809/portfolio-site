@@ -1,0 +1,10 @@
+{
+  // NOTE: Void のアプリの共通設定。アプリでは Void が生成する .void/tsconfig.json と一緒に extends する
+  //   "extends": ["@portfolio/void-config/tsconfig.json", "./.void/tsconfig.json"]
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["void/env", "vite/client"]
+  }
+}

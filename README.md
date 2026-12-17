@@ -13,6 +13,7 @@ pkg/
   schema/   @portfolio/schema    web / admin で共有する入出力の型・バリデーション (zod)
   markdown/ @portfolio/markdown  Markdown (GFM + 拡張記法) の変換
   ui/       @portfolio/ui        デザイントークン・リセット CSS (vanilla-extract)・UI コンポーネント・Storybook
+  void-config/ @portfolio/void-config  Void のアプリに共通の Vite プラグイン・tsconfig
 ```
 
 ```
@@ -29,16 +30,16 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 
 ## 技術スタック
 
-| 用途            | 技術                                            |
-| --------------- | ----------------------------------------------- |
-| Runtime / Infra | Cloudflare Workers, D1, R2, Zero Trust (Access) |
-| FE / BE         | HonoX (Hono, hono/jsx), Vite                    |
-| スタイル        | vanilla-extract                                 |
-| ORM             | Drizzle                                         |
-| Package manager | bun (workspaces)                                |
-| Task runner     | wireit                                          |
-| Lint / Format   | oxlint / oxfmt                                  |
-| UI カタログ     | Storybook (html-vite + hono/jsx/dom)            |
+| 用途            | 技術                                                            |
+| --------------- | --------------------------------------------------------------- |
+| Runtime / Infra | Cloudflare Workers, D1, R2, Zero Trust (Access)                 |
+| FE / BE         | HonoX (Hono, hono/jsx), Vite → Void + React に移行中 (Epic #78) |
+| スタイル        | vanilla-extract                                                 |
+| ORM             | Drizzle                                                         |
+| Package manager | bun (workspaces)                                                |
+| Task runner     | wireit                                                          |
+| Lint / Format   | oxlint / oxfmt                                                  |
+| UI カタログ     | Storybook (html-vite + hono/jsx/dom)                            |
 
 ## スタイル・デザイントークン・UI コンポーネント
 
@@ -58,9 +59,51 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 
 ## セットアップ
 
+必要なランタイム: Bun 1.4.0 以上 (`packageManager` は `bun@1.4.5`)。Void の CLI を Node.js で動かす場合は Node.js 24.22 以上 / 26.12 以上。
+
 ```sh
 bun install
 ```
+
+## Void への移行 (Epic #78)
+
+公開サイト・管理画面を HonoX から [Void](https://void.cloud) に移行している。PoC の結果は #72 (ブランチ `poc/#72-void-migration` の `docs/poc-void-migration.md`)。
+
+- `void` / `@void/react` / `react` などのバージョンは、ルートの `package.json` の `workspaces.catalog` で固定する。アプリでは `"void": "catalog:"` のように指定する (Void はリリースが頻繁で、破壊的な変更を含むため)
+- Void の CLI は Bun のランタイムで動かす: `bun --bun void <command>` (例: `bun --bun void prepare`)
+- Vite は Node で動かす (`bun --bun vite` だと miniflare に接続できず dev サーバーが起動しない)
+- Hono: Void のアプリでは `hono` を直接の依存にせず、Void が依存する Hono を使う (Void の `defineHandler` などの型と揃えるため)。移行が終わったら hono 5 と HonoX を削除する
+- `.void/` / `.cloudflare/` / `.void-wrangler.jsonc` は自動生成されるため Git に含めない。`void.lock.json` (Cloudflare のリソース ID などの記録) はコミットする
+
+### `@portfolio/void-config`
+
+Void のアプリでは、vite.config.ts と tsconfig.json で次のように使う。
+
+```ts
+// vite.config.ts
+import { exportFromWorkerEntry, voidApp } from "@portfolio/void-config/vite";
+
+export default defineConfig({
+  plugins: [
+    voidApp(),
+    // NOTE: web のみ。admin が Service Binding で呼ぶ WorkerEntrypoint を export する
+    exportFromWorkerEntry([{ from: "/src/rpc/admin-service.ts", names: ["AdminService"] }]),
+    voidPlugin(),
+    voidReact(),
+  ],
+});
+```
+
+```jsonc
+// tsconfig.json (.void/tsconfig.json は `bun --bun void prepare` か dev / build で生成される)
+{
+  "extends": ["@portfolio/void-config/tsconfig.json", "./.void/tsconfig.json"],
+}
+```
+
+- `voidApp()`: bun の isolated install で、island の `react` と `react-dom/server` が別のインスタンスになり SSR で `Invalid hook call` になるのを防ぐ
+- `exportFromWorkerEntry()`: Void のネイティブアプリは Worker のエントリ (`.void/entry.ts`) を自動生成し、独自の named export を足す設定がないため、生成されたエントリに export 文を追記する。Void の内部の仕組みに依存するため、Void を更新したらビルド成果物 (`.cloudflare/output/v1/workers/default/bundle/index.js`) に export が残っているかを確認する
+- dev サーバーの起動直後は、依存の事前バンドルが終わるまで最初のリクエストが失敗することがある (Vite がリロードすれば直る)
 
 ## スクリプト
 

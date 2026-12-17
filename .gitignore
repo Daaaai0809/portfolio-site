@@ -30,3 +30,8 @@ dist/
 # storybook
 storybook-static/
 *storybook.log
+
+# void (自動生成されるファイル。void.lock.json はコミットする)
+.void/
+.cloudflare/
+.void-wrangler.jsonc
