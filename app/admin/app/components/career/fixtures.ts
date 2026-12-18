@@ -1,6 +1,6 @@
 import { appError, err, ok, type Result } from "@portfolio/schema";
 import type { CareerOutput } from "../../usecase/career/careerInteractor";
-import type { CareerApi } from "./career-api";
+import type { ICareerApiClient } from "../../repositories/career/careerApiClient";
 
 // NOTE: Storybook 用のサンプルデータとモックの保存先
 
@@ -102,8 +102,8 @@ const fromForm = (form: FormData, base?: CareerOutput): CareerOutput => {
 /** メモリ上に保存するモック。fail を渡すと、その操作は失敗を返す */
 export const createMockApi = (
   initial: CareerOutput[],
-  { delay = 600, fail = [] }: { delay?: number; fail?: (keyof CareerApi)[] } = {},
-): CareerApi => {
+  { delay = 600, fail = [] }: { delay?: number; fail?: (keyof ICareerApiClient)[] } = {},
+): ICareerApiClient => {
   let careers = [...initial];
   const failure = (message: string) => err(appError("INTERNAL_ERROR", message));
   return {

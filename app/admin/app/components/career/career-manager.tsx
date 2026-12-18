@@ -1,18 +1,22 @@
 import { Button, ConfirmDialog, Toaster, toast } from "@portfolio/ui/components";
 import { useEffect, useState } from "hono/jsx";
 import * as styles from "../../styles/careers.css";
+import { CareerApiClient, type ICareerApiClient } from "../../repositories/career/careerApiClient";
 import type { CareerOutput } from "../../usecase/career/careerInteractor";
-import { type CareerApi, formatPeriod, httpCareerApi } from "./career-api";
 import { CareerFormDialog } from "./career-form-dialog";
+import { formatPeriod } from "./format";
 
 export type CareerManagerProps = {
   /** 表示順に並べた経歴 (ページの表示時に取得したもの) */
   initialCareers: CareerOutput[];
   /** 保存先。省略時は admin の API ルート (Storybook ではモックを渡す) */
-  api?: CareerApi;
+  api?: ICareerApiClient;
 };
 
 type Editing = { mode: "create" } | { mode: "edit"; career: CareerOutput };
+
+/** 保存先の既定 (admin の API ルート) */
+const defaultApi: ICareerApiClient = new CareerApiClient();
 
 const sameOrder = (a: CareerOutput[], b: CareerOutput[]) =>
   a.length === b.length && a.every((career, i) => career.id === b[i]?.id);
@@ -32,7 +36,7 @@ const moveItem = <T,>(items: T[], from: number, to: number): T[] => {
  * - 作成・編集はモーダルのフォーム、削除は確認のモーダルののち行う。結果はトーストで知らせる
  * NOTE: ブラウザ上で動くため、アプリでは island (app/islands/) から使う
  */
-export const CareerManager = ({ initialCareers, api = httpCareerApi }: CareerManagerProps) => {
+export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManagerProps) => {
   /** 保存済みの並び順 */
   const [saved, setSaved] = useState(initialCareers);
   /** 表示している並び順 (並べ替え中は saved と異なる) */
