@@ -170,7 +170,11 @@ export const Toaster = ({ initial, max = 5 }: ToasterProps) => {
     toastStore.getServerSnapshot,
   );
 
+  // NOTE: StrictMode では effect が再実行されるため、最初の通知は ref で 1 度だけ出す (重複して積まれないようにする)
+  const initialShown = useRef(false);
   useEffect(() => {
+    if (initialShown.current) return;
+    initialShown.current = true;
     for (const { message, ...options } of initial ?? []) showToast(message, options);
   }, []);
 
