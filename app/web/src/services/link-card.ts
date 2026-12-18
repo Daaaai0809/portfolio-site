@@ -5,7 +5,7 @@ import {
   ok,
   type Result,
 } from "@portfolio/schema";
-import { decodeHtml, isFetchableUrl, parseOgp } from "../lib/ogp";
+import { decodeHtml, isFetchableUrl, isImageContentType, parseOgp } from "../lib/ogp";
 import type { ServiceContext } from "./context";
 import { withInput } from "./result";
 
@@ -46,14 +46,17 @@ const writeCache = async (url: string, value: CachedOgp) => {
 };
 
 /** リダイレクトを最大 MAX_REDIRECTS 回まで、行き先も確かめながらたどる。最終的な URL (相対 URL の解決に使う) も返す */
-const fetchHtml = async (url: string): Promise<{ response: Response; url: string } | undefined> => {
+const fetchFollowingRedirects = async (
+  url: string,
+  accept: string,
+): Promise<{ response: Response; url: string } | undefined> => {
   let current = url;
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
     if (!isFetchableUrl(current)) return undefined;
     const response = await fetch(current, {
       redirect: "manual",
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml" },
+      headers: { "user-agent": USER_AGENT, accept },
     });
     const location = response.headers.get("location");
     if (response.status >= 300 && response.status < 400 && location) {
@@ -98,9 +101,33 @@ const readHtml = async (response: Response): Promise<string> => {
   return decodeHtml(body, response.headers.get("content-type"));
 };
 
+/**
+ * favicon を読み込めるか (取得でき、画像として返されるか)
+ * NOTE: LinkCard (@portfolio/ui) は読み込めない favicon をブラウザの onError で差し替えるが、
+ *       サーバーだけで描画するページでは効かないため、読み込めるものだけをカードに渡す (#74 / #75 で決定)
+ */
+const isLoadableFavicon = async (url: string): Promise<boolean> => {
+  try {
+    const fetched = await fetchFollowingRedirects(url, "image/*");
+    if (!fetched) return false;
+    // NOTE: 中身は使わないため読まずに閉じる
+    await fetched.response.body?.cancel();
+    return isImageContentType(fetched.response.headers.get("content-type"));
+  } catch {
+    return false;
+  }
+};
+
+/** favicon を読み込めなければ省く */
+const withLoadableFavicon = async (data: LinkCardData): Promise<LinkCardData> => {
+  if (!data.favicon || (await isLoadableFavicon(data.favicon))) return data;
+  const { favicon: _, ...rest } = data;
+  return rest;
+};
+
 const fetchOgp = async (url: string): Promise<CachedOgp> => {
   try {
-    const fetched = await fetchHtml(url);
+    const fetched = await fetchFollowingRedirects(url, "text/html,application/xhtml+xml");
     if (!fetched) return { ok: false };
     // NOTE: メディアタイプは大文字・小文字を区別しない (TEXT/HTML も HTML として扱う)
     if (!fetched.response.headers.get("content-type")?.toLowerCase().includes("html")) {
@@ -109,7 +136,9 @@ const fetchOgp = async (url: string): Promise<CachedOgp> => {
     }
     const html = await readHtml(fetched.response);
     // NOTE: カードのリンク先は、リダイレクト後ではなく本文に書かれた URL にする
-    return { ok: true, data: { ...parseOgp(html, fetched.url), url } };
+    // NOTE: favicon の確認の結果も OGP と一緒にキャッシュする
+    const data = await withLoadableFavicon(parseOgp(html, fetched.url));
+    return { ok: true, data: { ...data, url } };
   } catch (e) {
     console.warn("OGP の取得に失敗しました", url, e instanceof Error ? e.message : e);
     return { ok: false };

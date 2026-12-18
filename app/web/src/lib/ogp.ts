@@ -56,6 +56,15 @@ export const charsetOf = (contentType: string | null): string | undefined => {
   return charset ? charset : undefined;
 };
 
+/**
+ * Content-Type が画像か (favicon として表示できるか)
+ * NOTE: .ico は image/x-icon / image/vnd.microsoft.icon のほか、image/ico などで返されることがあるため image/* をすべて許可する
+ */
+export const isImageContentType = (contentType: string | null): boolean => {
+  const mediaType = contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
+  return mediaType.startsWith("image/") && mediaType.length > "image/".length;
+};
+
 /** 空白をまとめて前後を除き、長すぎるものは切る。空なら undefined */
 const clean = (value: string | undefined, maxLength = MAX_TITLE_LENGTH): string | undefined => {
   if (value === undefined) return undefined;
