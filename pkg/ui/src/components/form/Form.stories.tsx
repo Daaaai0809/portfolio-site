@@ -53,7 +53,7 @@ type Story = StoryObj<Args>;
 export const Playground: Story = {};
 
 const sampleImage = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#210033"/><text x="160" y="98" fill="#fff" fontFamily="sans-serif" fontSize="20" textAnchor="middle">現在の画像</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#210033"/><text x="160" y="98" fill="#fff" font-family="sans-serif" font-size="20" text-anchor="middle">現在の画像</text></svg>',
 )}`;
 
 export const Fields: Story = {

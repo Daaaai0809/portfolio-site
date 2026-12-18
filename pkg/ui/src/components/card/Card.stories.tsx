@@ -17,7 +17,7 @@ type Story = StoryObj;
 
 const image = (label: string, color: string) =>
   `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="${color}"/><text x="320" y="190" fill="#fff" fontFamily="sans-serif" fontSize="32" textAnchor="middle">${label}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="${color}"/><text x="320" y="190" fill="#fff" font-family="sans-serif" font-size="32" text-anchor="middle">${label}</text></svg>`,
   )}`;
 
 const posts = [

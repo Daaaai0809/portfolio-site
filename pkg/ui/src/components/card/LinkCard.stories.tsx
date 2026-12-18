@@ -13,11 +13,11 @@ type Args = {
 };
 
 const ogImage = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#210033"/><text x="600" y="340" fill="#fff" fontFamily="sans-serif" fontSize="64" textAnchor="middle">OGP Image</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#210033"/><text x="600" y="340" fill="#fff" font-family="sans-serif" font-size="64" text-anchor="middle">OGP Image</text></svg>',
 )}`;
 
 const favicon = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="6" fill="#8a31bd"/><text x="16" y="22" fill="#fff" fontFamily="sans-serif" fontSize="18" textAnchor="middle">E</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="6" fill="#8a31bd"/><text x="16" y="22" fill="#fff" font-family="sans-serif" font-size="18" text-anchor="middle">E</text></svg>',
 )}`;
 
 /**

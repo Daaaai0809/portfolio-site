@@ -81,9 +81,10 @@ const ToastItem = ({ item }: { item: Toast }) => {
   };
 
   // NOTE: 表示されたら自動で消えるまでの時間を数え始め、消えた (アンマウント) ときは止める
+  //       StrictMode では setup → cleanup → setup と再実行されるため、cleanup では ref も戻して (stop) 数え直せるようにする
   useEffect(() => {
     start();
-    return () => clearTimeout(timer.current);
+    return stop;
   }, []);
 
   // NOTE: マウスが乗っている間・フォーカスがある間は、読み終える前に消えないよう止める (WCAG 2.2.1)
