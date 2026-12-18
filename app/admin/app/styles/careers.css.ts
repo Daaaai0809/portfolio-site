@@ -17,6 +17,15 @@ export const lead = style({ color: vars.color.muted, fontSize: vars.fontSize.sm 
 
 export const error = style({ color: vars.color.dangerText });
 
+/** モーダル内の操作の失敗 (トーストはモーダルの後ろに隠れるため、モーダル内に表示する) */
+export const dialogError = style({
+  padding: `${space(2)} ${space(3)}`,
+  color: vars.color.dangerText,
+  border: `1px solid ${vars.color.dangerText}`,
+  borderRadius: vars.radius.md,
+  fontSize: vars.fontSize.sm,
+});
+
 export const empty = style({
   padding: space(8),
   textAlign: "center",

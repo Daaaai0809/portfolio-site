@@ -43,6 +43,8 @@ export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManage
   const [careers, setCareers] = useState(initialCareers);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<CareerOutput | null>(null);
+  /** 削除の失敗。トーストはモーダルの後ろに隠れるため、確認のモーダル内に表示する */
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   /** スクリーンリーダー向けの読み上げ (並べ替えの結果) */
@@ -103,9 +105,10 @@ export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManage
   const confirmDelete = async () => {
     const target = deleting;
     if (!target) return;
+    setDeleteError(null);
     const result = await api.delete(target.id);
     if (!result.ok) {
-      toast.danger(result.error.message, { title: "削除できませんでした" });
+      setDeleteError(result.error.message);
       // NOTE: 例外を投げるとダイアログが開いたままになり、もう一度試せる
       throw new Error(result.error.message);
     }
@@ -143,7 +146,10 @@ export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManage
     <div class={styles.page}>
       <header class={styles.header}>
         <h1 class={styles.title}>経歴</h1>
-        <Button onClick={() => setEditing({ mode: "create" })}>経歴を追加</Button>
+        {/* NOTE: 並び順の保存中に追加・編集・削除すると、保存の応答で一覧が古い内容に戻るため、保存中は操作させない */}
+        <Button onClick={() => setEditing({ mode: "create" })} disabled={savingOrder}>
+          経歴を追加
+        </Button>
       </header>
       <p class={styles.lead}>
         Home 画面には上から順に表示します。並び順はドラッグか ↑↓
@@ -206,6 +212,7 @@ export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManage
                   size="sm"
                   variant="secondary"
                   aria-label={`${career.organization} を編集`}
+                  disabled={savingOrder}
                   onClick={() => setEditing({ mode: "edit", career })}
                 >
                   編集
@@ -214,7 +221,11 @@ export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManage
                   size="sm"
                   variant="danger"
                   aria-label={`${career.organization} を削除`}
-                  onClick={() => setDeleting(career)}
+                  disabled={savingOrder}
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleting(career);
+                  }}
                 >
                   削除
                 </Button>
@@ -264,7 +275,13 @@ export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManage
         }
         confirmLabel="削除する"
         tone="danger"
-      />
+      >
+        {deleteError ? (
+          <p class={styles.dialogError} role="alert">
+            削除できませんでした: {deleteError}
+          </p>
+        ) : null}
+      </ConfirmDialog>
       {mounted ? <Toaster /> : null}
     </div>
   );

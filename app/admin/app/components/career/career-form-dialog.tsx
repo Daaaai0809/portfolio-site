@@ -5,7 +5,6 @@ import {
   Modal,
   TextareaField,
   TextField,
-  toast,
 } from "@portfolio/ui/components";
 import type { FieldErrors, Result } from "@portfolio/schema";
 import { useState } from "hono/jsx";
@@ -34,10 +33,13 @@ export const CareerFormDialog = ({
   onSaved,
 }: CareerFormDialogProps) => {
   const [errors, setErrors] = useState<FieldErrors>({});
+  /** 保存の失敗 (入力の誤り以外も含む)。トーストはモーダルの後ろに隠れるため、モーダル内に表示する */
+  const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const close = () => {
     setErrors({});
+    setFailure(null);
     onClose();
   };
 
@@ -45,6 +47,7 @@ export const CareerFormDialog = ({
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     setPending(true);
+    setFailure(null);
     try {
       const result = await onSubmit(new FormData(form));
       if (result.ok) {
@@ -53,7 +56,7 @@ export const CareerFormDialog = ({
         return;
       }
       setErrors(result.error.fieldErrors ?? {});
-      toast.danger(result.error.message, { title: "保存できませんでした" });
+      setFailure(result.error.message);
     } finally {
       setPending(false);
     }
@@ -90,6 +93,11 @@ export const CareerFormDialog = ({
           onSubmit={submit}
           novalidate
         >
+          {failure ? (
+            <p class={styles.dialogError} role="alert">
+              保存できませんでした: {failure}
+            </p>
+          ) : null}
           <ImageField
             name="icon"
             label="アイコン"
