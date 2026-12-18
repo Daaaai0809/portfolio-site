@@ -51,6 +51,7 @@ app/<web|admin>/app/
   usecase/     … サービスロジック (<domain>Interactor.ts)
   infra/       … 外部サービスとの通信の実体 (d1/ r2/ github/ など連携するサービスごと)
   controller/  … Handler 等の入り口
+  repositories/ … フロント側 (ブラウザで動く island 等) から API を呼ぶ api client
 ```
 
 - 依存の向きは Infra → Controller → Usecase → Domain の順
@@ -77,6 +78,11 @@ app/<web|admin>/app/
   - メソッドごとに呼び出せる呼び出し元の対応表を、継承した Controller の constructor で `BaseController` に渡す
   - 各メソッドの処理は `BaseController` の `protected valid(<メソッド名>, コールバック)` で包む。`valid` は権限の確認 (足りなければ `FORBIDDEN`) と想定外の例外の変換 (`INTERNAL_ERROR`) を共通で行う
   - admin でのみ提供する機能は、対応表で `admin` だけに許可する
+- repositories (フロント側の api client)
+  - ブラウザで動くコード (island・コンポーネント) から自アプリの API ルートを呼ぶ api client は、コンポーネント内に実装せず `repositories/` に置く
+  - ドメインごとにディレクトリを分ける (例: `repositories/career/careerApiClient.ts`)。ドメインをまたぐ共通の処理 (fetch と応答の変換など) は `repositories/` 直下に置く
+  - ファイル名は `<domain>ApiClient.ts` の camelCase。抽象化 (`I<Domain>ApiClient`) と実装 (`<Domain>ApiClient`) を定義する (サーバー側の Domain の `I<Domain>Repository` と名前を重ねない)
+  - コンポーネントは api client の抽象を props 等で受け取れるようにし、Storybook やテストではモックを渡す
 - DI コンテナには inversify を使う
   - トークン名は全大文字の snake case (例: `PRODUCT_REPOSITORY`)
 - 抽象化の interface の名前は、1 文字目に大文字の `I` を付ける (例: `IProductInteractor`)
