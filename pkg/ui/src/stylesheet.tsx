@@ -1,3 +1,5 @@
+/** @jsxImportSource hono/jsx */
+// NOTE: HonoX (admin) 用。Void ではページから import した CSS が配信されるため不要で、admin を Void に移す #76 で削除する
 import type { Manifest } from "vite";
 
 type StylesheetProps = {

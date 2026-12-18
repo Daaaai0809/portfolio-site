@@ -1,5 +1,5 @@
 import { IMAGE_CONTENT_TYPES } from "@portfolio/schema";
-import { useCallback, useEffect, useState } from "hono/jsx";
+import { type ChangeEvent, useCallback, useEffect, useState } from "react";
 import { type FieldOwnProps, splitFieldProps } from "./text-field";
 import { Field } from "./field";
 import { Input } from "./input";
@@ -43,8 +43,8 @@ export const ImageField = (props: ImageFieldProps) => {
     return () => doc.removeEventListener("reset", onReset);
   }, []);
 
-  const onChange = (event: Event) => {
-    const file = (event.target as HTMLInputElement).files?.[0];
+  const onChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
     setSelected(
       file && file.type.startsWith("image/")
         ? { url: URL.createObjectURL(file), name: file.name }
@@ -65,13 +65,13 @@ export const ImageField = (props: ImageFieldProps) => {
         onChange={onChange}
       />
       {src ? (
-        <figure class={styles.preview}>
+        <figure className={styles.preview}>
           <img
-            class={styles.previewImage}
+            className={styles.previewImage}
             src={src}
             alt={selected ? `選択した画像のプレビュー: ${selected.name}` : "現在の画像"}
           />
-          <figcaption class={styles.previewCaption}>
+          <figcaption className={styles.previewCaption}>
             {selected ? `選択した画像: ${selected.name}` : "現在の画像"}
           </figcaption>
         </figure>

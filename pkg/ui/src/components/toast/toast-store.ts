@@ -1,10 +1,10 @@
-import type { Child } from "hono/jsx";
+import type { ReactNode } from "react";
 
 export type ToastTone = "success" | "info" | "caution" | "danger";
 
 export type ToastOptions = {
   /** 見出し (省略可)。本文は message */
-  title?: Child;
+  title?: ReactNode;
   tone?: ToastTone;
   /** 自動で消えるまでの時間 (ms)。0 で自動では消さない。既定: 5000 (danger は 0) */
   duration?: number;
@@ -12,8 +12,8 @@ export type ToastOptions = {
 
 export type Toast = {
   id: string;
-  message: Child;
-  title?: Child;
+  message: ReactNode;
+  title?: ReactNode;
   tone: ToastTone;
   duration: number;
 };
@@ -22,7 +22,8 @@ type Listener = () => void;
 
 const DEFAULT_DURATION = 5000;
 
-let toasts: readonly Toast[] = [];
+const EMPTY: readonly Toast[] = [];
+let toasts: readonly Toast[] = EMPTY;
 let counter = 0;
 const listeners = new Set<Listener>();
 
@@ -39,10 +40,11 @@ export const toastStore = {
     };
   },
   getSnapshot: () => toasts,
+  getServerSnapshot: (): readonly Toast[] => EMPTY,
 };
 
 /** 通知を出す。戻り値の id で dismissToast できる */
-const show = (message: Child, options: ToastOptions = {}): string => {
+const show = (message: ReactNode, options: ToastOptions = {}): string => {
   const tone = options.tone ?? "info";
   const id = `toast-${++counter}`;
   toasts = [
@@ -74,12 +76,12 @@ export const dismissToast = (id: string) => {
  * ブラウザ上で動くため、island (app/islands/) の中から呼ぶ。表示するには <Toaster /> を 1 つ置く
  */
 export const toast = Object.assign(show, {
-  success: (message: Child, options?: Omit<ToastOptions, "tone">) =>
+  success: (message: ReactNode, options?: Omit<ToastOptions, "tone">) =>
     show(message, { ...options, tone: "success" }),
-  info: (message: Child, options?: Omit<ToastOptions, "tone">) =>
+  info: (message: ReactNode, options?: Omit<ToastOptions, "tone">) =>
     show(message, { ...options, tone: "info" }),
-  caution: (message: Child, options?: Omit<ToastOptions, "tone">) =>
+  caution: (message: ReactNode, options?: Omit<ToastOptions, "tone">) =>
     show(message, { ...options, tone: "caution" }),
-  danger: (message: Child, options?: Omit<ToastOptions, "tone">) =>
+  danger: (message: ReactNode, options?: Omit<ToastOptions, "tone">) =>
     show(message, { ...options, tone: "danger" }),
 });

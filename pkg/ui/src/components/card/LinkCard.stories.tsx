@@ -1,5 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/html-vite";
-import { renderJsx } from "../../render";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LinkCard } from "./link-card";
 import * as s from "./card.stories.css";
 
@@ -40,19 +39,18 @@ const meta = {
     favicon,
     newTab: true,
   },
-  render: (args) =>
-    renderJsx(
-      <div class={s.stack}>
-        <LinkCard
-          {...args}
-          title={args.title || undefined}
-          description={args.description || undefined}
-          image={args.image || undefined}
-          siteName={args.siteName || undefined}
-          favicon={args.favicon || undefined}
-        />
-      </div>,
-    ),
+  render: (args) => (
+    <div className={s.stack}>
+      <LinkCard
+        {...args}
+        title={args.title || undefined}
+        description={args.description || undefined}
+        image={args.image || undefined}
+        siteName={args.siteName || undefined}
+        favicon={args.favicon || undefined}
+      />
+    </div>
+  ),
 } satisfies Meta<Args>;
 
 export default meta;
@@ -61,30 +59,29 @@ type Story = StoryObj<Args>;
 export const Playground: Story = {};
 
 export const Variations: Story = {
-  render: (args) =>
-    renderJsx(
-      <div class={s.stack}>
-        <p class={s.caption}>すべての OGP あり</p>
+  render: (args) => (
+    <div className={s.stack}>
+      <p className={s.caption}>すべての OGP あり</p>
+      <LinkCard {...args} />
+      <p className={s.caption}>画像なし</p>
+      <LinkCard {...args} image={undefined} />
+      <p className={s.caption}>説明なし・サイト名なし (ホスト名を表示)</p>
+      <LinkCard url={args.url} title={args.title} image={args.image} favicon={args.favicon} />
+      <p className={s.caption}>favicon を省略 (サイトの /favicon.ico を使う)</p>
+      <LinkCard
+        url="https://github.com/honojs/hono"
+        title="honojs/hono: Web framework built on Web Standards"
+        description="Web framework built on Web Standards"
+        siteName="GitHub"
+      />
+      <p className={s.caption}>favicon を読み込めない (地球儀のアイコン)</p>
+      <LinkCard url={args.url} title={args.title} description={args.description} />
+      <p className={s.caption}>OGP を取得できなかった (URL だけ)</p>
+      <LinkCard url="https://example.com/very/long/path/that/has/no/ogp/information/at/all?query=string" />
+      <p className={s.caption}>幅が狭い (画像を出さない)</p>
+      <div className={s.narrow}>
         <LinkCard {...args} />
-        <p class={s.caption}>画像なし</p>
-        <LinkCard {...args} image={undefined} />
-        <p class={s.caption}>説明なし・サイト名なし (ホスト名を表示)</p>
-        <LinkCard url={args.url} title={args.title} image={args.image} favicon={args.favicon} />
-        <p class={s.caption}>favicon を省略 (サイトの /favicon.ico を使う)</p>
-        <LinkCard
-          url="https://github.com/honojs/hono"
-          title="honojs/hono: Web framework built on Web Standards"
-          description="Web framework built on Web Standards"
-          siteName="GitHub"
-        />
-        <p class={s.caption}>favicon を読み込めない (地球儀のアイコン)</p>
-        <LinkCard url={args.url} title={args.title} description={args.description} />
-        <p class={s.caption}>OGP を取得できなかった (URL だけ)</p>
-        <LinkCard url="https://example.com/very/long/path/that/has/no/ogp/information/at/all?query=string" />
-        <p class={s.caption}>幅が狭い (画像を出さない)</p>
-        <div class={s.narrow}>
-          <LinkCard {...args} />
-        </div>
-      </div>,
-    ),
+      </div>
+    </div>
+  ),
 };
