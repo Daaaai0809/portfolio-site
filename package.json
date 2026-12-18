@@ -50,7 +50,8 @@
     "test": {
       "dependencies": [
         "./pkg/markdown:test",
-        "./app/web:test"
+        "./app/web:test",
+        "./app/admin:test"
       ]
     },
     "build": {

@@ -1,4 +1,4 @@
-import { Stylesheet } from "@portfolio/ui/components";
+import { Stylesheet } from "@portfolio/ui/stylesheet";
 import { jsxRenderer } from "hono/jsx-renderer";
 import { Script } from "honox/server";
 

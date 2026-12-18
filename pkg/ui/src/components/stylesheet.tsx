@@ -29,6 +29,10 @@ const collectCss = (manifest: Manifest, key: string, seen = new Set<string>()): 
 /**
  * app の CSS (vanilla-extract 等) を読み込む
  *
+ * NOTE: サーバー専用。`@portfolio/ui/stylesheet` から import する。ブラウザ側 (island) のモジュールに含まれると、
+ *       manifest の import.meta.glob が存在しない URL を読みに行き、island の読み込みが失敗するため、
+ *       `@portfolio/ui/components` には含めない
+ *
  * HonoX は Server Component が import した CSS を配信しないため、スタイルは client の input (entry) にまとめて import し、
  * その出力をここで読み込む
  * - production: client のビルドの manifest から、entry (と entry が import するチャンク) が出力した CSS を <link> する
