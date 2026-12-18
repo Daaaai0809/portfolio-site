@@ -1,28 +1,15 @@
 import { createGlobalTheme, globalStyle } from "@vanilla-extract/css";
+import { primary } from "./palette";
 import { vars } from "./vars.css";
 
 /*
  * デザイントークンの値
  *
- * カラースケール: ベースカラー #210033 (oklch(19.1% 0.097 310.05)) の色相を固定し、明度を調整したもの。
- * 950 がベースカラーそのもの。chroma は sRGB の色域に収まる範囲で中間の明度ほど高くしている
+ * カラースケール (primary) の値は palette.ts に定義する (OGP 画像の生成など、CSS 変数を使えない処理からも参照するため)
  *
  * セマンティックカラー: Tailwind CSS の既定のパレット (green / blue / amber / red) と同じ値
  * 50/100: 背景, 500/600: アイコン・塗り, 700/800: テキスト・hover
  */
-const primary = {
-  50: "oklch(97.5% 0.014 310.05)",
-  100: "oklch(94.5% 0.032 310.05)",
-  200: "oklch(88.5% 0.069 310.05)",
-  300: "oklch(80% 0.12 310.05)",
-  400: "oklch(70% 0.17 310.05)",
-  500: "oklch(60% 0.2 310.05)",
-  600: "oklch(51% 0.21 310.05)",
-  700: "oklch(43% 0.19 310.05)",
-  800: "oklch(35.5% 0.16 310.05)",
-  900: "oklch(28.5% 0.13 310.05)",
-  950: "oklch(19.1% 0.097 310.05)",
-};
 
 const p = vars.color.primary;
 
