@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { charsetOf, decodeHtml, declaredCharsetOf, isFetchableUrl, parseOgp } from "./ogp";
+import {
+  charsetOf,
+  decodeHtml,
+  declaredCharsetOf,
+  isFetchableUrl,
+  isImageContentType,
+  parseOgp,
+} from "./ogp";
 
 describe("isFetchableUrl", () => {
   test.each([
@@ -331,5 +338,21 @@ describe("parseOgp の空の値", () => {
     expect(data.title).toBe("Real title");
     expect(data.description).toBe("Desc");
     expect(data.image).toBe("https://example.com/i.png");
+  });
+});
+
+describe("isImageContentType", () => {
+  test.each([
+    ["image/png", true],
+    ["image/x-icon", true],
+    ["image/vnd.microsoft.icon", true],
+    ["IMAGE/SVG+XML; charset=utf-8", true],
+    ["text/html; charset=utf-8", false],
+    ["application/octet-stream", false],
+    ["image/", false],
+    ["", false],
+    [null, false],
+  ])("%p → %p", (contentType, expected) => {
+    expect(isImageContentType(contentType)).toBe(expected);
   });
 });
