@@ -1,6 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/html-vite";
-import { useState } from "hono/jsx";
-import { renderJsx } from "../../render";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { Button } from "../button";
 import { TextField } from "../form";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -42,20 +41,20 @@ const BasicDemo = () => {
           </>
         }
       >
-        <TextField name="displayName" label="表示名" value="Daaaai0809" autofocus />
+        <TextField name="displayName" label="表示名" defaultValue="Daaaai0809" autoFocus />
       </Modal>
     </>
   );
 };
 
-export const Basic: Story = { render: () => renderJsx(<BasicDemo />) };
+export const Basic: Story = { render: () => <BasicDemo /> };
 
 const SizesDemo = () => {
   const [size, setSize] = useState<"sm" | "md" | "lg" | undefined>(undefined);
   return (
-    <div class={s.row}>
+    <div className={s.row}>
       {(["sm", "md", "lg"] as const).map((value) => (
-        <Button variant="secondary" onClick={() => setSize(value)}>
+        <Button key={value} variant="secondary" onClick={() => setSize(value)}>
           {value}
         </Button>
       ))}
@@ -66,13 +65,13 @@ const SizesDemo = () => {
         size={size}
         title={`size="${size}"`}
       >
-        <p class={s.text}>モーダルの最大幅は sm: 24rem / md: 32rem / lg: 48rem。</p>
+        <p className={s.text}>モーダルの最大幅は sm: 24rem / md: 32rem / lg: 48rem。</p>
       </Modal>
     </div>
   );
 };
 
-export const Sizes: Story = { render: () => renderJsx(<SizesDemo />) };
+export const Sizes: Story = { render: () => <SizesDemo /> };
 
 const LongContentDemo = () => {
   const [open, setOpen] = useState(false);
@@ -88,9 +87,9 @@ const LongContentDemo = () => {
         title="利用規約"
         footer={<Button onClick={() => setOpen(false)}>同意する</Button>}
       >
-        <div class={s.paragraphs}>
+        <div className={s.paragraphs}>
           {Array.from({ length: 12 }, (_, i) => (
-            <p class={s.text}>
+            <p className={s.text}>
               第 {i + 1} 条:
               内容が画面に収まらないときは、本文だけがスクロールし、タイトルと下部のボタンは固定される。
             </p>
@@ -103,7 +102,7 @@ const LongContentDemo = () => {
 
 export const LongContent: Story = {
   name: "Long content",
-  render: () => renderJsx(<LongContentDemo />),
+  render: () => <LongContentDemo />,
 };
 
 const ConfirmDemo = () => {
@@ -124,12 +123,12 @@ const ConfirmDemo = () => {
         description="公開すると公開サイトの一覧に表示されます"
         confirmLabel="公開する"
       />
-      <p class={s.result}>{result}</p>
+      <p className={s.result}>{result}</p>
     </>
   );
 };
 
-export const Confirm: Story = { render: () => renderJsx(<ConfirmDemo />) };
+export const Confirm: Story = { render: () => <ConfirmDemo /> };
 
 const DeleteDemo = () => {
   const [open, setOpen] = useState(false);
@@ -138,7 +137,7 @@ const DeleteDemo = () => {
   const [result, setResult] = useState("");
   return (
     <>
-      <div class={s.row}>
+      <div className={s.row}>
         <Button
           variant="danger"
           onClick={() => {
@@ -179,19 +178,19 @@ const DeleteDemo = () => {
         tone="danger"
       >
         {error ? (
-          <p class={s.error} role="alert">
+          <p className={s.error} role="alert">
             {error}
           </p>
         ) : null}
       </ConfirmDialog>
-      <p class={s.result}>{result}</p>
+      <p className={s.result}>{result}</p>
     </>
   );
 };
 
 export const Delete: Story = {
   name: "Confirm (danger)",
-  render: () => renderJsx(<DeleteDemo />),
+  render: () => <DeleteDemo />,
 };
 
 const NoBackdropCloseDemo = () => {
@@ -209,7 +208,7 @@ const NoBackdropCloseDemo = () => {
         title="入力中の内容があります"
         footer={<Button onClick={() => setOpen(false)}>閉じる</Button>}
       >
-        <p class={s.text}>
+        <p className={s.text}>
           closeOnBackdrop=false のときは背景をクリックしても閉じない (Esc・閉じるボタンでは閉じる)。
         </p>
       </Modal>
@@ -219,5 +218,5 @@ const NoBackdropCloseDemo = () => {
 
 export const NoBackdropClose: Story = {
   name: "closeOnBackdrop=false",
-  render: () => renderJsx(<NoBackdropCloseDemo />),
+  render: () => <NoBackdropCloseDemo />,
 };

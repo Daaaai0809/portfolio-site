@@ -1,15 +1,15 @@
-import type { Child, JSX } from "hono/jsx";
+import type { ComponentProps, ReactNode } from "react";
 import { errorsFor, Field, fieldControlProps, type FieldErrorsProp } from "./field";
 import { control } from "./form.css";
 import * as styles from "./select.css";
 
 export type SelectOption = {
   value: string;
-  label: Child;
+  label: ReactNode;
   disabled?: boolean;
 };
 
-export type SelectProps = Omit<JSX.IntrinsicElements["select"], "class" | "size" | "children"> & {
+export type SelectProps = Omit<ComponentProps<"select">, "className" | "size" | "children"> & {
   /** 選択肢。children に <option> を書いてもよい */
   options?: readonly SelectOption[];
   /** 未選択のときに表示する文字 (例: 選択してください)。value="" の選べない選択肢として先頭に置く */
@@ -18,8 +18,8 @@ export type SelectProps = Omit<JSX.IntrinsicElements["select"], "class" | "size"
   size?: "sm" | "md";
   /** 親の幅いっぱいに広げる (既定: true)。false なら内容に合わせる */
   fullWidth?: boolean;
-  children?: Child;
-  class?: string;
+  children?: ReactNode;
+  className?: string;
 };
 
 /**
@@ -34,39 +34,43 @@ export const Select = ({
   size,
   fullWidth,
   children,
-  class: className,
+  className,
   value,
+  defaultValue,
   ...rest
 }: SelectProps) => {
-  const hasValue = value !== undefined && value !== "";
+  // NOTE: React では <option selected> ではなく <select> の value / defaultValue で選択する。
+  //       値が指定されていないときは placeholder (value="") を選んだ状態にする
+  const initial = defaultValue ?? (placeholder !== undefined ? "" : undefined);
   return (
-    <span class={styles.wrapper({ fullWidth })}>
+    <span className={styles.wrapper({ fullWidth })}>
       <select
         {...rest}
         value={value}
-        class={[control({ kind: "input" }), styles.select({ size }), className]
+        defaultValue={value === undefined ? initial : undefined}
+        className={[control({ kind: "input" }), styles.select({ size }), className]
           .filter(Boolean)
           .join(" ")}
       >
         {placeholder !== undefined ? (
-          <option value="" disabled selected={!hasValue}>
+          <option value="" disabled>
             {placeholder}
           </option>
         ) : null}
         {options?.map((option) => (
-          <option value={option.value} disabled={option.disabled} selected={option.value === value}>
+          <option key={option.value} value={option.value} disabled={option.disabled}>
             {option.label}
           </option>
         ))}
         {children}
       </select>
-      <svg class={styles.chevron} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <svg className={styles.chevron} viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path
           d="M4 6l4 4 4-4"
           stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </svg>
     </span>
@@ -78,12 +82,12 @@ export type SelectFieldProps = Omit<SelectProps, "id" | "name"> & {
   name: string;
   /** 省略時は name */
   id?: string;
-  label: Child;
+  label: ReactNode;
   required?: boolean;
-  description?: Child;
+  description?: ReactNode;
   errors?: FieldErrorsProp;
   /** セレクトボックス (Select) に付けるクラス */
-  selectClass?: string;
+  selectClassName?: string;
 };
 
 /** セレクトボックスのフィールド (ラベル・必須表示・補足・エラー付き) */
@@ -94,8 +98,8 @@ export const SelectField = ({
   required,
   description,
   errors,
-  class: className,
-  selectClass,
+  className,
+  selectClassName,
   ...rest
 }: SelectFieldProps) => {
   const fieldId = id ?? name;
@@ -107,13 +111,13 @@ export const SelectField = ({
       required={required}
       description={description}
       errors={messages}
-      class={className}
+      className={className}
     >
       <Select
         {...rest}
         {...fieldControlProps({ id: fieldId, description, errors: messages, required })}
         name={name}
-        class={selectClass}
+        className={selectClassName}
       />
     </Field>
   );

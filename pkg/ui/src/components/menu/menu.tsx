@@ -1,5 +1,13 @@
-import type { Child, JSX } from "hono/jsx";
-import { useEffect, useRef } from "hono/jsx";
+import type {
+  CSSProperties,
+  ComponentProps,
+  KeyboardEvent,
+  MouseEvent,
+  ReactNode,
+  SyntheticEvent,
+  ToggleEvent,
+} from "react";
+import { useEffect, useRef } from "react";
 import { followAnchor } from "../../lib/anchor-fallback";
 import { Button, type ButtonProps } from "../button";
 import * as styles from "./menu.css";
@@ -19,7 +27,7 @@ export type MenuProps = {
   /** メニューをボタンの左端 (start、既定) と右端 (end) のどちらに揃えるか */
   align?: "start" | "end";
   /** MenuItem / MenuSeparator */
-  children: Child;
+  children: ReactNode;
 };
 
 /**
@@ -61,12 +69,11 @@ export const Menu = ({
     list[(index + list.length) % list.length]?.focus();
   };
 
-  const onToggle = (event: Event) => {
+  const onToggle = (event: ToggleEvent<HTMLDivElement>) => {
     const panel = panelRef.current;
     if (!panel) return;
-    const isOpen = (event as ToggleEvent).newState === "open";
-    // NOTE: 開閉で再描画すると、hono がパネルを DOM に入れ直して popover が閉じてしまうため、
-    //       aria-expanded は状態 (useState) で持たずに直接書き換える
+    const isOpen = event.newState === "open";
+    // NOTE: aria-expanded は状態 (useState) で持たずに直接書き換える (開閉のたびにメニュー全体を再描画しない)
     trigger()?.setAttribute("aria-expanded", isOpen ? "true" : "false");
     if (isOpen) {
       // NOTE: anchor positioning がないときは位置を計算し、開いている間のスクロール・リサイズでボタンに追従させる
@@ -90,7 +97,7 @@ export const Menu = ({
     }
   };
 
-  const onPanelKeyDown = (event: KeyboardEvent) => {
+  const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const list = items();
     const current = list.indexOf(document.activeElement as HTMLElement);
     switch (event.key) {
@@ -127,7 +134,7 @@ export const Menu = ({
     }
   };
 
-  const onTriggerKeyDown = (event: KeyboardEvent) => {
+  const onTriggerKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
     focusLast.current = event.key === "ArrowUp";
@@ -140,12 +147,13 @@ export const Menu = ({
         id={triggerId}
         variant={variant ?? (iconOnly ? "ghost" : "secondary")}
         size={size}
-        popovertarget={id}
+        popoverTarget={id}
         aria-haspopup="menu"
         aria-expanded="false"
         aria-controls={id}
         aria-label={iconOnly ? label : undefined}
-        style={`anchor-name: ${anchorName}`}
+        // NOTE: anchor positioning のプロパティは React の CSSProperties の型にないため、型を合わせる
+        style={{ anchorName } as CSSProperties}
         onKeyDown={onTriggerKeyDown}
       >
         {iconOnly ? (
@@ -157,13 +165,18 @@ export const Menu = ({
         ) : (
           <>
             {label}
-            <svg class={styles.triggerChevron} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <svg
+              className={styles.triggerChevron}
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
               <path
                 d="M4 6l4 4 4-4"
                 stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
             </svg>
           </>
@@ -175,8 +188,8 @@ export const Menu = ({
         popover="auto"
         role="menu"
         aria-labelledby={triggerId}
-        class={styles.panel({ align })}
-        style={`position-anchor: ${anchorName}`}
+        className={styles.panel({ align })}
+        style={{ positionAnchor: anchorName } as CSSProperties}
         onToggle={onToggle}
         onKeyDown={onPanelKeyDown}
       >
@@ -187,7 +200,7 @@ export const Menu = ({
 };
 
 type MenuItemCommon = {
-  children: Child;
+  children: ReactNode;
   /** danger: 削除など取り消せない操作 */
   tone?: "default" | "danger";
   disabled?: boolean;
@@ -204,7 +217,7 @@ export type MenuItemProps = MenuItemCommon &
         /** リンクの項目にする */
         href: string;
         onSelect?: undefined;
-      } & Omit<JSX.IntrinsicElements["a"], "href" | "children" | "class" | "role">)
+      } & Omit<ComponentProps<"a">, "href" | "children" | "className" | "role">)
   );
 
 /** メニューの項目 (ボタン、または href を渡すとリンク) */
@@ -212,7 +225,7 @@ export const MenuItem = (props: MenuItemProps) => {
   const { children, tone, disabled } = props;
   const className = styles.item({ tone });
 
-  const closeMenu = (event: Event) =>
+  const closeMenu = (event: SyntheticEvent<HTMLElement>) =>
     (event.currentTarget as HTMLElement).closest<HTMLElement>("[popover]")?.hidePopover();
 
   if (props.href !== undefined) {
@@ -221,17 +234,17 @@ export const MenuItem = (props: MenuItemProps) => {
       <a
         {...rest}
         // NOTE: 無効なときは渡されたハンドラーも呼ばない。それ以外はハンドラーを呼んでからメニューを閉じる (遷移はそのまま行う)
-        onClick={(event: MouseEvent) => {
+        onClick={(event: MouseEvent<HTMLAnchorElement>) => {
           if (disabled) {
             event.preventDefault();
             return;
           }
-          (onClick as ((event: MouseEvent) => void) | undefined)?.(event);
+          onClick?.(event);
           closeMenu(event);
         }}
         role="menuitem"
-        tabindex={-1}
-        class={className}
+        tabIndex={-1}
+        className={className}
         href={disabled ? undefined : href}
         aria-disabled={disabled ? "true" : undefined}
       >
@@ -244,10 +257,10 @@ export const MenuItem = (props: MenuItemProps) => {
     <button
       type="button"
       role="menuitem"
-      tabindex={-1}
-      class={className}
+      tabIndex={-1}
+      className={className}
       aria-disabled={disabled ? "true" : undefined}
-      onClick={(event: Event) => {
+      onClick={(event: MouseEvent<HTMLButtonElement>) => {
         if (disabled) return;
         closeMenu(event);
         props.onSelect();
@@ -259,4 +272,4 @@ export const MenuItem = (props: MenuItemProps) => {
 };
 
 /** メニューの区切り線 */
-export const MenuSeparator = () => <div role="separator" class={styles.separator} />;
+export const MenuSeparator = () => <div role="separator" className={styles.separator} />;
