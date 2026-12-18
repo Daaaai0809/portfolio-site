@@ -62,7 +62,8 @@
       "dependencies": [
         "./pkg/markdown:test",
         "./pkg/void-config:test",
-        "./app/web:test"
+        "./app/web:test",
+        "./app/admin:test"
       ]
     },
     "build": {

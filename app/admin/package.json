@@ -6,13 +6,15 @@
     "dev": "wireit",
     "build": "wireit",
     "preview": "wireit",
+    "prepare:void": "wireit",
     "typecheck": "wireit",
+    "test": "wireit",
     "deploy:dev": "wireit",
     "deploy:prod": "wireit"
   },
   "wireit": {
     "dev": {
-      "#comment": "Service Binding (PORTFOLIO_WEB) の接続先とアップロードした画像 (ローカルの R2) の配信元として web の dev サーバーを起動する。web (Void) の Vite と admin の wrangler で dev registry の既定の場所が違うため、どちらもリポジトリの .wrangler/dev-registry にする",
+      "#comment": "Service Binding (PORTFOLIO_WEB) の接続先とアップロードした画像 (ローカルの R2) の配信元として web の dev サーバーを起動する。Vite は Node で動かす (bun --bun vite では miniflare に接続できない)。dev registry は web と同じ場所 (リポジトリの .wrangler/dev-registry) にする",
       "command": "vite --port 5174",
       "env": {
         "CLOUDFLARE_DEV_REGISTRY_PATH": "../../.wrangler/dev-registry"
@@ -27,26 +29,32 @@
       ]
     },
     "build": {
-      "command": "vite build --mode client && vite build",
+      "command": "vite build",
       "files": [
-        "app/**",
+        "src/**",
+        "pages/**",
+        "middleware/**",
         "public/**",
         "vite.config.ts",
+        "void.config.ts",
         "tsconfig.json",
-        "../../pkg/*/src/**"
+        "../../pkg/*/src/**",
+        "../../pkg/void-config/tsconfig.app.json"
       ],
       "output": [
+        ".cloudflare/**",
         "dist/**"
       ]
     },
     "preview": {
-      "command": "wrangler dev --port 8801",
+      "#comment": "ビルド済みの Worker を vite preview (miniflare) で起動する。Service Binding の接続先として web の preview も起動する",
+      "command": "vite preview --port 8801",
       "env": {
         "CLOUDFLARE_DEV_REGISTRY_PATH": "../../.wrangler/dev-registry"
       },
       "service": {
         "readyWhen": {
-          "lineMatches": "Ready on"
+          "lineMatches": "Local:"
         }
       },
       "dependencies": [
@@ -54,47 +62,71 @@
         "../web:preview"
       ]
     },
+    "prepare:void": {
+      "#comment": "Void の型 (.void/) を生成する。.void/ は Git に含めないため、型チェックの前に生成する",
+      "command": "bun --bun void prepare",
+      "files": [
+        "pages/**",
+        "middleware/**",
+        "void.config.ts"
+      ],
+      "output": [
+        ".void/*.d.ts",
+        ".void/tsconfig.json"
+      ]
+    },
     "typecheck": {
       "command": "tsc -p tsconfig.json",
       "files": [
-        "app/**",
+        "src/**",
+        "pages/**",
+        "middleware/**",
         "vite.config.ts",
+        "void.config.ts",
         "tsconfig.json",
-        "../../tsconfig.base.json",
-        "../../pkg/*/src/**"
+        "../web/src/**",
+        "../../pkg/*/src/**",
+        "../../pkg/void-config/tsconfig.app.json"
+      ],
+      "output": [],
+      "dependencies": [
+        "prepare:void"
+      ]
+    },
+    "test": {
+      "command": "bun test",
+      "files": [
+        "src/**",
+        "tsconfig.json"
       ],
       "output": []
     },
     "deploy:dev": {
-      "command": "wrangler deploy --env dev",
-      "dependencies": [
-        "build"
-      ]
+      "#comment": "Service Binding の接続先 (web の AdminService) を先に deploy しておく。環境分けと deploy の確認は #77 で行う",
+      "command": "PORTFOLIO_ENV=dev bun --bun void deploy --platform cloudflare"
     },
     "deploy:prod": {
-      "command": "wrangler deploy --env production",
-      "dependencies": [
-        "build"
-      ]
+      "command": "PORTFOLIO_ENV=production bun --bun void deploy --platform cloudflare"
     }
   },
   "dependencies": {
-    "@portfolio/markdown": "workspace:*",
     "@portfolio/schema": "workspace:*",
     "@portfolio/ui": "workspace:*",
     "@vanilla-extract/css": "^1.21.3",
-    "hono": "^5.0.2",
-    "honox": "^0.1.63",
-    "jose": "^6.3.1"
+    "@void/react": "catalog:",
+    "jose": "^6.3.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "void": "catalog:"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261210.1",
-    "@hono/vite-build": "^1.13.0",
-    "@hono/vite-dev-server": "^0.26.1",
+    "@portfolio/void-config": "workspace:*",
     "@portfolio/web": "workspace:*",
+    "@types/bun": "^1.4.5",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2",
-    "wrangler": "^4.173.1"
+    "vite": "^8.4.2"
   }
 }
