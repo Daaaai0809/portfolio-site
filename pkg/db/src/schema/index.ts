@@ -1,2 +1,3 @@
 // NOTE: Blog / Tag / Product 等のテーブル定義をここに追加する
-export {};
+export * from "./blogs";
+export * from "./tags";
