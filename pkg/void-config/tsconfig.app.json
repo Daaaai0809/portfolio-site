@@ -1,9 +1,20 @@
 {
   // NOTE: Void のアプリの共通設定。アプリでは Void が生成する .void/tsconfig.json と一緒に extends する
   //   "extends": ["@portfolio/void-config/tsconfig.json", "./.void/tsconfig.json"]
-  "extends": "../../tsconfig.base.json",
+  // NOTE: ../../tsconfig.base.json を extends しない。アプリからは node_modules のシンボリックリンク経由で読まれ、
+  //       Vite (rolldown) は相対パスをリンクの場所から解決するため見つからない。base と同じ値をここに書く
   "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
     "jsx": "react-jsx",
     "types": ["void/env", "vite/client"]
   }

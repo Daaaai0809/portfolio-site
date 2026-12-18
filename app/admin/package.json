@@ -12,15 +12,17 @@
   },
   "wireit": {
     "dev": {
-      "#comment": "Service Binding (PORTFOLIO_WEB) の接続先として web を wrangler dev で起動する。アップロードした画像 (ローカルの R2) を配信するため web の Vite の dev サーバーも起動する",
+      "#comment": "Service Binding (PORTFOLIO_WEB) の接続先とアップロードした画像 (ローカルの R2) の配信元として web の dev サーバーを起動する。web (Void) の Vite と admin の wrangler で dev registry の既定の場所が違うため、どちらもリポジトリの .wrangler/dev-registry にする",
       "command": "vite --port 5174",
+      "env": {
+        "CLOUDFLARE_DEV_REGISTRY_PATH": "../../.wrangler/dev-registry"
+      },
       "service": {
         "readyWhen": {
           "lineMatches": "Local:"
         }
       },
       "dependencies": [
-        "../web:preview",
         "../web:dev"
       ]
     },
@@ -39,6 +41,9 @@
     },
     "preview": {
       "command": "wrangler dev --port 8801",
+      "env": {
+        "CLOUDFLARE_DEV_REGISTRY_PATH": "../../.wrangler/dev-registry"
+      },
       "service": {
         "readyWhen": {
           "lineMatches": "Ready on"
