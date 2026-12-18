@@ -24,7 +24,7 @@ type CachedOgp = { ok: true; data: LinkCardData } | { ok: false };
 const cacheKey = (url: string) =>
   new Request(`https://link-card.cache/ogp?url=${encodeURIComponent(url)}`);
 
-/** Cache API (Workers の caches.default)。Vite の dev サーバー (Node) にはないため、そのときはキャッシュしない */
+/** Cache API (Workers の caches.default)。ない実行環境 (bun test など) ではキャッシュしない */
 const cacheStorage = (): Cache | undefined =>
   typeof caches !== "undefined" && "default" in caches
     ? (caches as unknown as { default: Cache }).default

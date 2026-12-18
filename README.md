@@ -6,7 +6,7 @@ Daaaai0809 のポートフォリオサイト (Blog / Product)。Cloudflare Worke
 
 ```
 app/
-  web/     @portfolio/web    公開サイト (HonoX) + Admin 向け RPC (AdminService)。D1 / R2 を持つ唯一の Worker
+  web/     @portfolio/web    公開サイト (Void + React) + Admin 向け RPC (AdminService)。D1 / R2 を持つ唯一の Worker
   admin/   @portfolio/admin  管理画面 (HonoX)。Cloudflare Zero Trust (Access + GitHub) で保護する
 pkg/
   db/       @portfolio/db        Drizzle のスキーマ定義・マイグレーション
@@ -17,14 +17,14 @@ pkg/
 ```
 
 ```
-Browser ──> portfolio-web  (HonoX SSR) ──> D1 (portfolio) / R2 (portfolio-assets)
+Browser ──> portfolio-web  (Void SSR)  ──> D1 (portfolio) / R2 (portfolio-assets)
                  ▲
                  │ Service Binding: PORTFOLIO_WEB -> AdminService (RPC)
                  │
 Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (HonoX)
 ```
 
-- admin は DB / R2 の binding を持たず、必ず web の `AdminService` (`app/web/app/rpc/admin-service.ts`) を経由して操作する
+- admin は DB / R2 の binding を持たず、必ず web の `AdminService` (`app/web/src/rpc/admin-service.ts`) を経由して操作する
 - admin は Access の JWT (`Cf-Access-Jwt-Assertion`) を検証し、ログインしたのが `ALLOWED_GITHUB_LOGIN` (Daaaai0809) かどうかも確認する
 - admin は Access を経由しない経路を作らないため、`workers_dev` / `preview_urls` を無効にしている
 
@@ -105,41 +105,50 @@ export default defineConfig({
 - `exportFromWorkerEntry()`: Void のネイティブアプリは Worker のエントリ (`.void/entry.ts`) を自動生成し、独自の named export を足す設定がないため、生成されたエントリに export 文を追記する。Void の内部の仕組みに依存するため、Void を更新したらビルド成果物 (`.cloudflare/output/v1/workers/default/bundle/index.js`) に export が残っているかを確認する
 - dev サーバーの起動直後は、依存の事前バンドルが終わるまで最初のリクエストが失敗することがある (Vite がリロードすれば直る)
 
+### web (`app/web`)
+
+- ページは `pages/` (React。データは同名の `.server.ts` の `loader`)、API は `routes/`。island は `with { island: "load" }` で import する。サービス層・AdminService などの共有コードは `src/` に置く
+- 設定は `void.config.ts`。Void は wrangler の名前付き環境に対応していないため、`PORTFOLIO_ENV` (`local` (既定) / `dev` / `production`) で Worker 名・D1・R2・`ASSETS_BASE_URL` を切り替える
+- D1: スキーマとマイグレーションの正は `pkg/db` (`bun run db:generate` = drizzle-kit)。`db/schema.ts` は `@portfolio/db` を re-export する。ローカルの `void db migrate` は `db/migrations` しか読まないため、`db/migrations` は `pkg/db/migrations` へのシンボリックリンクにしている (deploy 時は D1 binding の `migrations_dir` が使われる)。`void db generate` は使わない
+- binding 名は `DB` / `BUCKET` (`inference.bindings`)。`worker.vars` (`ASSETS_BASE_URL`) は `c.env` に型が付かないため `src/env.d.ts` で宣言する
+- ローカルの R2 の画像は dev サーバーの `routes/assets/[...key].dev.ts` (`.dev` は dev サーバーだけで有効) が配信する
+- dev registry: web (Void の Vite = miniflare) と admin (wrangler) では dev registry の既定の場所が違い、admin から web の `AdminService` が見つからない。wireit の dev / preview で `CLOUDFLARE_DEV_REGISTRY_PATH` をリポジトリの `.wrangler/dev-registry` にして揃えている (worktree ごとに分かれるため、他の worktree の dev サーバーとも混ざらない)
+
 ## スクリプト
 
 ルートで実行する。依存するスクリプトは wireit が解決する。
 
-| コマンド                          | 内容                                                                                                                                                                   |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run start`                   | web (http://localhost:5173) / admin (http://localhost:5174) を Vite で起動する。admin の Service Binding 用に web を wrangler dev (http://localhost:8800) でも起動する |
-| `bun run start:web`               | web のみを Vite で起動する                                                                                                                                             |
-| `bun run start:admin`             | admin を起動する (Service Binding 用の web の wrangler dev と、画像配信用の web の Vite も起動する)                                                                    |
-| `bun run storybook`               | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                                 |
-| `bun run build:storybook`         | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                                       |
-| `bun run build`                   | web / admin をビルドする                                                                                                                                               |
-| `bun run typecheck`               | 全パッケージを型チェックする                                                                                                                                           |
-| `bun run test`                    | テストを実行する (bun test)                                                                                                                                            |
-| `bun run lint` / `lint:fix`       | oxlint                                                                                                                                                                 |
-| `bun run format` / `format:check` | oxfmt                                                                                                                                                                  |
-| `bun run db:generate`             | `pkg/db/src/schema` からマイグレーションを生成する                                                                                                                     |
-| `bun run db:migrate:local`        | ローカルの D1 にマイグレーションを適用する                                                                                                                             |
+| コマンド                          | 内容                                                                                                                                                     |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run start`                   | web (http://localhost:5173) / admin (http://localhost:5174) を Vite で起動する。admin の Service Binding (AdminService) は web の dev サーバーにつながる |
+| `bun run start:web`               | web のみを Vite で起動する                                                                                                                               |
+| `bun run start:admin`             | admin を起動する (Service Binding の接続先・画像の配信元として web の dev サーバーも起動する)                                                            |
+| `bun run storybook`               | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                   |
+| `bun run build:storybook`         | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                         |
+| `bun run build`                   | web / admin をビルドする                                                                                                                                 |
+| `bun run typecheck`               | 全パッケージを型チェックする                                                                                                                             |
+| `bun run test`                    | テストを実行する (bun test)                                                                                                                              |
+| `bun run lint` / `lint:fix`       | oxlint                                                                                                                                                   |
+| `bun run format` / `format:check` | oxfmt                                                                                                                                                    |
+| `bun run db:generate`             | `pkg/db/src/schema` からマイグレーションを生成する                                                                                                       |
+| `bun run db:migrate:local`        | ローカルの D1 にマイグレーションを適用する (`void db migrate`)                                                                                           |
 
-ビルド済みの Worker を wrangler dev で動かす場合は `bun run --cwd app/admin preview` (web: 8800 / admin: 8801)。ローカルでアップロードした画像は web の Vite の dev サーバー (`http://localhost:5173/assets`) から配信するため、preview では表示されない。
+ビルド済みの Worker を動かす場合は `bun run --cwd app/admin preview` (web: `vite preview` の 8800 / admin: `wrangler dev` の 8801)。ローカルでアップロードした画像は web の dev サーバー (`http://localhost:5173/assets`) から配信するため、preview では表示されない。
 
 > bun は wireit が公式に対応するパッケージマネージャーではないため、実行時に `Wireit could not identify the npm user agent` という警告が出るが、動作に問題はない。
 
 ## 環境
 
-| 環境                            | Worker                                  | D1                | R2                       |
-| ------------------------------- | --------------------------------------- | ----------------- | ------------------------ |
-| local                           | portfolio-web / portfolio-admin         | portfolio (local) | portfolio-assets (local) |
-| dev (`--env dev`)               | portfolio-web-dev / portfolio-admin-dev | portfolio-dev     | portfolio-assets-dev     |
-| production (`--env production`) | portfolio-web / portfolio-admin         | portfolio         | portfolio-assets         |
+| 環境                                                                     | Worker                                  | D1                | R2                       |
+| ------------------------------------------------------------------------ | --------------------------------------- | ----------------- | ------------------------ |
+| local                                                                    | portfolio-web / portfolio-admin         | portfolio (local) | portfolio-assets (local) |
+| dev (web: `PORTFOLIO_ENV=dev` / admin: `--env dev`)                      | portfolio-web-dev / portfolio-admin-dev | portfolio-dev     | portfolio-assets-dev     |
+| production (web: `PORTFOLIO_ENV=production` / admin: `--env production`) | portfolio-web / portfolio-admin         | portfolio         | portfolio-assets         |
 
 ## デプロイ前に必要な作業
 
-- `wrangler d1 create portfolio-dev` / `wrangler d1 create portfolio` を実行し、`app/web/wrangler.jsonc` の `database_id` を置き換える
+- `wrangler d1 create portfolio-dev` / `wrangler d1 create portfolio` を実行し、`app/web/void.config.ts` の `databaseId` (dev / production) を置き換える
 - `wrangler r2 bucket create portfolio-assets-dev` / `wrangler r2 bucket create portfolio-assets` を実行する
-- R2 バケットにカスタムドメインを設定し、そのベース URL を `app/web/wrangler.jsonc` の `ASSETS_BASE_URL` (env.dev / env.production) に設定する (画像は CDN から配信する。ローカルは web の Vite の dev サーバーの `/assets` から配信する)
+- R2 バケットにカスタムドメインを設定し、そのベース URL を `app/web/void.config.ts` の `assetsBaseUrl` (dev / production) に設定する (画像は CDN から配信する。ローカルは web の dev サーバーの `/assets` から配信する)
 - Zero Trust で GitHub を IdP に登録し、admin のドメインに Access Application を作成したうえで、`app/admin/wrangler.jsonc` の `CF_ACCESS_TEAM_DOMAIN` / `CF_ACCESS_AUD` を設定する
 - 秘密情報は `wrangler secret put` で登録し、リポジトリには含めない (ローカルでは `.dev.vars` を使う。`.dev.vars` は git 管理外)
