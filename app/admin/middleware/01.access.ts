@@ -20,6 +20,12 @@ declare module "void" {
 const isVoidInternalPath = (path: string) => path === "/__void" || path.startsWith("/__void/");
 
 /**
+ * Vite のビルド成果物 (クライアントの JS / CSS) と favicon。Void は静的ファイルも Worker を通す (run_worker_first) ため、
+ * 検証すると 401 / 403 の画面の CSS まで 401 になる。データを含まず、本番ではエッジの Access も保護しているため検証しない
+ */
+const isPublicAssetPath = (path: string) => path.startsWith("/assets/") || path === "/favicon.ico";
+
+/**
  * admin の全リクエストで Cloudflare Access の JWT (Cf-Access-Jwt-Assertion) を検証する
  *
  * - ヘッダーがない・検証に失敗した: 401
@@ -29,9 +35,10 @@ const isVoidInternalPath = (path: string) => path === "/__void" || path.startsWi
  *   import.meta.env.DEV はビルド時に false に置き換わるため、ビルドした Worker (dev / production 環境、
  *   vite preview) では必ず検証する
  * - Void の内部エンドポイント (/__void) は、Void の basicAuth() と同じく対象外にする
+ * - Vite のビルド成果物 (/assets/*) と /favicon.ico は対象外にする
  */
 export default defineMiddleware(async (c, next) => {
-  if (isVoidInternalPath(c.req.path)) {
+  if (isVoidInternalPath(c.req.path) || isPublicAssetPath(c.req.path)) {
     await next();
     return;
   }

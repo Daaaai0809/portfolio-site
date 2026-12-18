@@ -73,6 +73,7 @@ bun install
 - Void の CLI は Bun のランタイムで動かす: `bun --bun void <command>` (例: `bun --bun void prepare`)
 - Vite は Node で動かす (`bun --bun vite` だと miniflare に接続できず dev サーバーが起動しない)
 - Hono: Void のアプリでは `hono` を直接の依存にせず、Void が依存する Hono を使う (Void の `defineHandler` などの型と揃えるため)。(HonoX と hono 5 は削除済み)
+- `public/.assetsignore` で `.vite/` を除外しない (Void は本番で `/.vite/manifest.json` を ASSETS から読み、CSS / JS のタグを出力する。除外するとビルドしたページに CSS と island のスクリプトが付かない)
 - `.void/` / `.cloudflare/` / `.void-wrangler.jsonc` は自動生成されるため Git に含めない。`void.lock.json` (Cloudflare のリソース ID などの記録) はコミットする
 
 ### `@portfolio/void-config`
@@ -120,7 +121,7 @@ export default defineConfig({
 - DB / R2 の binding は持たず、web の `AdminService` を Service Binding (`PORTFOLIO_WEB`) で呼ぶ (`void.config.ts` の `cloudflare.services`)。`void.config.ts` からは `Fetcher` の型しか付かないため、RPC の型と `worker.vars` (`CF_ACCESS_TEAM_DOMAIN` など) の型は `src/env.d.ts` で `CloudBindings` に宣言する。呼び出しは `callWeb` (`src/lib/web-client.ts`) を通す
 - Access: Void の `cloudflareAccess()` は使わない (Better Auth のために D1 が必要になり、GitHub のログイン名を確認できないため)。`middleware/01.access.ts` で JWT を検証し (`src/lib/access.ts`)、dev サーバーではスキップ、ビルドした Worker (preview / deploy) では必ず検証する。Void の内部エンドポイント (`/__void`) は Void の `basicAuth()` と同じく対象外にする
 - 401 / 403 は `HttpError` (`src/lib/http-error.ts`) を投げて `pages/_error.tsx` で表示する (Void は `status` と `getResponse()` を持つ例外で `_error` を描画する。`hono` に直接依存しないため `HTTPException` の代わりに使う)
-- Void は静的アセットも Worker を通す (`run_worker_first`) ため、ビルドした Worker では `/favicon.ico` なども Access の検証の対象になる
+- Void は静的アセットも Worker を通す (`run_worker_first`) ため、Vite のビルド成果物 (`/assets/*`) と `/favicon.ico` は middleware の検証から外している (401 / 403 の画面の CSS を読めるようにするため。データは含まず、本番ではエッジの Access も保護している)
 - `PORTFOLIO_ENV` で Worker 名・Service Binding の接続先・Access の設定を切り替える。`workers_dev` / `preview_urls` は無効にしている
 
 ## スクリプト
