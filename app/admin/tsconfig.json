@@ -1,6 +1,21 @@
 {
   // NOTE: .void/tsconfig.json は `bun --bun void prepare` か dev / build で生成される
   "extends": ["@portfolio/void-config/tsconfig.json", "./.void/tsconfig.json"],
-  "include": ["src", "pages", "middleware", ".void/*.d.ts", "vite.config.ts", "void.config.ts"],
+  "compilerOptions": {
+    // NOTE: DI (inversify) の @injectable / @inject は従来型 (TypeScript の experimentalDecorators) のデコレーターで動く
+    //       (AdminService の型のために web のファイルも型チェックする)。bun test は extends (パッケージ経由の配列) を
+    //       たどらないため、共通の設定ではなくここに書く
+    "experimentalDecorators": true
+  },
+  "include": [
+    "src",
+    "pages",
+    "routes",
+    "middleware",
+    ".storybook",
+    ".void/*.d.ts",
+    "vite.config.ts",
+    "void.config.ts"
+  ],
   "exclude": ["src/**/*.test.ts"]
 }

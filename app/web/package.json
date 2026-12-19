@@ -136,8 +136,10 @@
     "@void/react": "catalog:",
     "drizzle-orm": "^0.45.4",
     "entities": "^9.0.0",
+    "inversify": "^8.3.1",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "reflect-metadata": "^0.2.2",
     "void": "catalog:",
     "zod": "^4.6.7"
   },
@@ -147,6 +149,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vanilla-extract/vite-plugin": "^5.2.6",
+    "miniflare": "^5.20261208.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   }
