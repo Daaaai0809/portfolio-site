@@ -1,20 +1,25 @@
 # web / admin を Cloudflare Workers に deploy する
-# - develop への push は dev、main への push は production に deploy する
+# - develop への push は dev に deploy する
+#   production (main) は Access の設定が済んでから on.push.branches に main を足す (deploy 先の判定は main → production に対応済み)
 # - 変更されたファイルから deploy するアプリを判定する (pkg/void-config/src/deploy-targets.ts)。両方のときは web → admin の順
+#   差分は、このブランチで最後に成功した deploy のコミットから取る。concurrency で待機中の実行が新しい push に置き換えられても、
+#   置き換えられた push の変更を取りこぼさないため (直前の push との差分だけでは取りこぼす)
 # - 手動実行 (workflow_dispatch) では、実行したブランチの環境に両方を deploy する
 # - secret は GitHub の Environment (dev / production) ごとに登録する: CLOUDFLARE_API_TOKEN / CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET
-# - production は Access の設定が済むまで deploy しない。リポジトリの変数 PRODUCTION_DEPLOY_ENABLED を true にすると有効になる
 name: deploy
 
 on:
   push:
-    branches: [develop, main]
+    branches: [develop]
   workflow_dispatch:
 
 permissions:
   contents: read
+  # NOTE: 最後に成功した deploy の実行を調べるため
+  actions: read
 
 # NOTE: 同じ環境への deploy を並べて走らせない。途中の deploy は止めずに順に実行する
+#       (待機中の実行は 1 つだけで、新しい push で置き換えられる。取りこぼしは差分の起点で防ぐ)
 concurrency:
   group: deploy-${{ github.ref_name }}
   cancel-in-progress: false
@@ -24,26 +29,18 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       target: ${{ steps.target.outputs.target }}
-      web: ${{ steps.target.outputs.enabled == 'true' && steps.apps.outputs.web == 'true' }}
-      admin: ${{ steps.target.outputs.enabled == 'true' && steps.apps.outputs.admin == 'true' }}
+      web: ${{ steps.apps.outputs.web }}
+      admin: ${{ steps.apps.outputs.admin }}
     steps:
       - name: deploy 先の環境を決める
         id: target
-        env:
-          PRODUCTION_DEPLOY_ENABLED: ${{ vars.PRODUCTION_DEPLOY_ENABLED }}
         run: |
           case "$GITHUB_REF_NAME" in
             develop) target=dev ;;
             main) target=production ;;
             *) echo "::error::deploy できるのは develop / main だけです: $GITHUB_REF_NAME"; exit 1 ;;
           esac
-          enabled=true
-          if [ "$target" = production ] && [ "$PRODUCTION_DEPLOY_ENABLED" != true ]; then
-            echo "::notice::production の deploy は無効です (リポジトリの変数 PRODUCTION_DEPLOY_ENABLED を true にすると有効になります)"
-            enabled=false
-          fi
           echo "target=$target" >> "$GITHUB_OUTPUT"
-          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
         with:
@@ -51,11 +48,24 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
+      # NOTE: 手動実行と、成功した deploy がまだないときは起点を空にして両方を deploy する
+      - name: 最後に成功した deploy のコミットを調べる
+        id: base
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # NOTE: --workflow で絞り込むと、ワークフローがデフォルトブランチ (main) にないうちは 404 になるため、実行の path で絞り込む
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=success&per_page=100" \
+            --jq '[.workflow_runs[] | select(.path | startswith(".github/workflows/deploy.yml"))][0].head_sha // ""')
+          echo "最後に成功した deploy: ${sha:-なし}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: deploy するアプリを判定する
         id: apps
         env:
-          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
-        run: bun pkg/void-config/src/deploy-targets.ts "$BEFORE" "$GITHUB_SHA"
+          BASE: ${{ steps.base.outputs.sha }}
+        run: bun pkg/void-config/src/deploy-targets.ts "$BASE" "$GITHUB_SHA"
 
   web:
     needs: changes

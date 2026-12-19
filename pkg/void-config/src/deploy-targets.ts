@@ -1,7 +1,7 @@
 /**
  * 変更されたファイルから、deploy するアプリ (web / admin) を判定する。deploy のワークフロー (.github/workflows/deploy.yml) から使う。
  *
- * 使い方: bun pkg/void-config/src/deploy-targets.ts <before の SHA> <after の SHA>
+ * 使い方: bun pkg/void-config/src/deploy-targets.ts <起点の SHA (最後に成功した deploy。空なら両方を deploy)> <deploy するコミットの SHA>
  *   GITHUB_OUTPUT があれば web=true|false / admin=true|false を書き出す
  */
 import { appendFileSync } from "node:fs";
@@ -35,21 +35,22 @@ export const detectTargets = (files: string[]): Record<App, boolean> => {
 const ALL: Record<App, boolean> = { web: true, admin: true };
 
 /**
- * before..after の差分から判定する。差分を取れないとき (ブランチの初回の push・force push で before が消えたとき) は両方を deploy する
+ * base..head の差分から判定する。起点がないとき (手動実行・まだ成功した deploy がないとき) と、
+ * 差分を取れないとき (force push で起点のコミットが消えたとき) は両方を deploy する
  */
-const detectFromGit = (before: string | undefined, after: string): Record<App, boolean> => {
-  if (!before || /^0+$/.test(before)) return ALL;
-  const diff = Bun.spawnSync(["git", "diff", "--name-only", before, after]);
+const detectFromGit = (base: string | undefined, head: string): Record<App, boolean> => {
+  if (!base || /^0+$/.test(base)) return ALL;
+  const diff = Bun.spawnSync(["git", "diff", "--name-only", base, head]);
   if (diff.exitCode !== 0) {
-    console.warn(`git diff ${before} ${after} に失敗したため、両方を deploy します`);
+    console.warn(`git diff ${base} ${head} に失敗したため、両方を deploy します`);
     return ALL;
   }
   return detectTargets(diff.stdout.toString().split("\n").filter(Boolean));
 };
 
 if (import.meta.main) {
-  const [before, after = "HEAD"] = process.argv.slice(2);
-  const targets = detectFromGit(before, after);
+  const [base, head = "HEAD"] = process.argv.slice(2);
+  const targets = detectFromGit(base, head);
   console.log(`deploy する対象: web=${targets.web} admin=${targets.admin}`);
   const output = process.env.GITHUB_OUTPUT;
   if (output) appendFileSync(output, `web=${targets.web}\nadmin=${targets.admin}\n`);

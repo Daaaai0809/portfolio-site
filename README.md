@@ -182,19 +182,19 @@ cd app/admin && bun run deploy:dev
 
 `.github/workflows/deploy.yml` が push に応じて deploy する。
 
-| ブランチ  | 環境       |
-| --------- | ---------- |
-| `develop` | dev        |
-| `main`    | production |
+| ブランチ  | 環境                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------ |
+| `develop` | dev                                                                                        |
+| `main`    | production (未設定。production の Access を作成したら `on.push.branches` に `main` を足す) |
 
 - 変更されたファイルから deploy するアプリを判定する (`pkg/void-config/src/deploy-targets.ts`)。両方のときは web → admin の順に deploy する (admin が web の新しい RPC を呼ぶ変更のため)
   - web: `app/web/`・`pkg/db/`・`pkg/schema/`・`pkg/ui/`・`pkg/markdown/`・`pkg/void-config/`
   - admin: `app/admin/`・`pkg/schema/`・`pkg/ui/`・`pkg/void-config/` (web の `AdminService` は型しか使わないため `app/web/` は見ない)
   - 両方: `package.json`・`bun.lock`・`.github/workflows/deploy.yml`
   - Storybook (`*.stories.tsx`・`.storybook/`)・テスト (`*.test.ts`)・ドキュメント (`*.md`・`*.mdx`) だけの変更では deploy しない
-  - 差分を取れないとき (ブランチの初回の push・force push) と手動実行 (`workflow_dispatch`) は両方を deploy する
+  - 差分は、そのブランチで最後に成功した deploy のコミットから取る。`concurrency` で待機中の実行が新しい push に置き換えられても、置き換えられた push の変更を取りこぼさないため
+  - 成功した deploy がまだないとき・差分を取れないとき (force push)・手動実行 (`workflow_dispatch`) は両方を deploy する
 - void deploy は Node で動かすため、`actions/setup-node` で Node 26 (最新) を入れる
-- production は Access の設定が済むまで deploy しない。リポジトリの変数 `PRODUCTION_DEPLOY_ENABLED` を `true` にすると有効になる
 - secret は GitHub の Environment (`dev` / `production`) ごとに登録する
 
   | secret                                            | 内容                                                                                                                      |
