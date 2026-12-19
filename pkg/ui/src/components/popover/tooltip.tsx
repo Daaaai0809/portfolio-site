@@ -1,14 +1,14 @@
-import type { Child } from "hono/jsx";
-import { cloneElement, isValidElement, useEffect, useId, useRef } from "hono/jsx";
+import type { FocusEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef } from "react";
 import * as styles from "./tooltip.css";
 
 export type TooltipProps = {
   /** 吹き出しに出す短い説明 */
-  content: Child;
+  content: ReactNode;
   /** ボタンの上 (top、既定) と下 (bottom) のどちらに出すか */
   placement?: "top" | "bottom";
   /** 説明を付ける要素 (フォーカスできる要素 1 つ。ボタン・リンク等) */
-  children: Child;
+  children: ReactNode;
 };
 
 /**
@@ -59,7 +59,7 @@ export const Tooltip = ({ content, placement, children }: TooltipProps) => {
     resetIfInactive();
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLSpanElement>) => {
     if (event.key === "Escape") dismiss();
   };
 
@@ -67,30 +67,31 @@ export const Tooltip = ({ content, placement, children }: TooltipProps) => {
     focused.current = true;
   };
 
-  const onFocusOut = (event: FocusEvent) => {
+  const onFocusOut = (event: FocusEvent<HTMLSpanElement>) => {
     if (rootRef.current?.contains(event.relatedTarget as Node | null)) return;
     focused.current = false;
     resetIfInactive();
   };
 
-  const describedBy = isValidElement(children)
+  const describedBy = isValidElement<{ "aria-describedby"?: string }>(children)
     ? [children.props["aria-describedby"], tipId].filter(Boolean).join(" ")
     : tipId;
 
   return (
     <span
       ref={rootRef}
-      class={styles.root}
+      className={styles.root}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onKeyDown={onKeyDown}
-      onFocusIn={onFocusIn}
-      onFocusOut={onFocusOut}
+      // NOTE: React の onFocus / onBlur は focusin / focusout と同じく子要素のフォーカスでも発火する
+      onFocus={onFocusIn}
+      onBlur={onFocusOut}
     >
-      {isValidElement(children)
+      {isValidElement<{ "aria-describedby"?: string }>(children)
         ? cloneElement(children, { "aria-describedby": describedBy })
         : children}
-      <span role="tooltip" id={tipId} class={styles.tip({ placement })}>
+      <span role="tooltip" id={tipId} className={styles.tip({ placement })}>
         {content}
       </span>
     </span>

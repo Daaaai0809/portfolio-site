@@ -1,0 +1,24 @@
+import type { StorybookConfig } from "@storybook/react-vite";
+import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
+import { mergeConfig } from "vite";
+
+// NOTE: admin 特有のコンポーネント (src/components) の Storybook。設定は pkg/ui の Storybook にならう
+const config: StorybookConfig = {
+  stories: ["../src/**/*.mdx", "../src/**/*.stories.@(ts|tsx)"],
+  addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
+  framework: {
+    name: "@storybook/react-vite",
+    options: {
+      builder: { viteConfigPath: ".storybook/vite.config.ts" },
+    },
+  },
+  core: {
+    disableTelemetry: true,
+  },
+  viteFinal: (config) =>
+    mergeConfig(config, {
+      plugins: [vanillaExtractPlugin()],
+    }),
+};
+
+export default config;

@@ -4,6 +4,5 @@ export * from "./form";
 export * from "./menu";
 export * from "./modal";
 export * from "./popover";
-export { Stylesheet } from "./stylesheet";
 export * from "./toast";
 export * from "./toggle";

@@ -1,4 +1,5 @@
 // web (AdminService RPC) と admin で共有する入出力の型・バリデーション
+export * from "./career";
 export * from "./date";
 export * from "./error";
 export * from "./id";

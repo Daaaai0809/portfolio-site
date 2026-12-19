@@ -1,5 +1,5 @@
-import type { Child } from "hono/jsx";
-import { useEffect, useRef } from "hono/jsx";
+import type { CSSProperties, ReactNode, ToggleEvent } from "react";
+import { useEffect, useRef } from "react";
 import { followAnchor } from "../../lib/anchor-fallback";
 import { Button, type ButtonProps } from "../button";
 import * as styles from "./popover.css";
@@ -22,8 +22,8 @@ export type PopoverProps = {
   /** ボタンに対してどこに出すか (既定: bottom)。入りきらないときは反対側に出す */
   placement?: Placement;
   /** 吹き出しの見出し。読み上げでは吹き出しの名前になる (省略時はボタンの文字) */
-  title?: Child;
-  children: Child;
+  title?: ReactNode;
+  children: ReactNode;
 };
 
 /**
@@ -55,10 +55,10 @@ export const Popover = ({
   const anchorName = `--${id.replace(/[^a-zA-Z0-9_-]/g, "-")}-anchor`;
   const getTrigger = () => document.getElementById(triggerId);
 
-  const onToggle = (event: Event) => {
+  const onToggle = (event: ToggleEvent<HTMLDivElement>) => {
     const panel = panelRef.current;
     if (!panel) return;
-    const isOpen = (event as ToggleEvent).newState === "open";
+    const isOpen = event.newState === "open";
     // NOTE: 開閉で再描画すると popover が閉じてしまうため、aria-expanded は状態で持たずに直接書き換える (Menu と同じ)
     getTrigger()?.setAttribute("aria-expanded", isOpen ? "true" : "false");
     if (isOpen) {
@@ -74,19 +74,20 @@ export const Popover = ({
 
   const triggerProps = {
     id: triggerId,
-    popovertarget: id,
+    popoverTarget: id,
     "aria-expanded": "false" as const,
     "aria-controls": id,
-    style: `anchor-name: ${anchorName}`,
+    // NOTE: anchor positioning のプロパティは React の CSSProperties の型にないため、型を合わせる
+    style: { anchorName } as CSSProperties,
   };
 
   return (
     <>
       {trigger === "info" ? (
-        <button {...triggerProps} type="button" class={styles.infoTrigger} aria-label={label}>
+        <button {...triggerProps} type="button" className={styles.infoTrigger} aria-label={label}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.3" />
-            <path d="M8 7.2v3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
+            <path d="M8 7.2v3.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             <circle cx="8" cy="5" r="0.9" fill="currentColor" />
           </svg>
         </button>
@@ -101,12 +102,12 @@ export const Popover = ({
         popover="auto"
         role="dialog"
         aria-labelledby={title ? titleId : triggerId}
-        class={styles.panel({ placement })}
-        style={`position-anchor: ${anchorName}`}
+        className={styles.panel({ placement })}
+        style={{ positionAnchor: anchorName } as CSSProperties}
         onToggle={onToggle}
       >
         {title ? (
-          <p class={styles.title} id={titleId}>
+          <p className={styles.title} id={titleId}>
             {title}
           </p>
         ) : null}

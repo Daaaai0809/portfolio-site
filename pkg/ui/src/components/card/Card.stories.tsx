@@ -1,5 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/html-vite";
-import { renderJsx } from "../../render";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Card, CardBody, CardLink, CardMedia, CardText, CardTitle } from "./card";
 import * as s from "./card.stories.css";
 
@@ -44,64 +43,61 @@ const posts = [
 
 export const LinkedList: Story = {
   name: "Linked (一覧)",
-  render: () =>
-    renderJsx(
-      <ul class={s.grid}>
-        {posts.map((post) => (
-          <Card as="li">
-            {post.image ? <CardMedia src={post.image} alt="" /> : null}
-            <CardBody>
-              <CardTitle>
-                <CardLink href="#">{post.title}</CardLink>
-              </CardTitle>
-              <CardText>{post.summary}</CardText>
-              <p class={s.meta}>
-                <time datetime={post.date}>{post.date}</time>
-              </p>
-            </CardBody>
-          </Card>
-        ))}
-      </ul>,
-    ),
+  render: () => (
+    <ul className={s.grid}>
+      {posts.map((post) => (
+        <Card key={post.title} as="li">
+          {post.image ? <CardMedia src={post.image} alt="" /> : null}
+          <CardBody>
+            <CardTitle>
+              <CardLink href="#">{post.title}</CardLink>
+            </CardTitle>
+            <CardText>{post.summary}</CardText>
+            <p className={s.meta}>
+              <time dateTime={post.date}>{post.date}</time>
+            </p>
+          </CardBody>
+        </Card>
+      ))}
+    </ul>
+  ),
 };
 
 export const Static: Story = {
   name: "Static (リンクなし)",
-  render: () =>
-    renderJsx(
-      <div class={s.stack}>
-        <Card>
-          <CardBody>
-            <CardTitle>株式会社 Example</CardTitle>
-            <CardText>2024-04 〜 現在 / ソフトウェアエンジニア</CardText>
-            <CardText lines="none">
-              Web アプリケーションの設計・開発を担当。lines="none"
-              を指定すると説明文を省略せずに全文を表示する。経歴のように全文を見せたい場合に使う。
-            </CardText>
-          </CardBody>
-        </Card>
-        <Card tone="surface">
-          <CardBody>
-            <CardTitle>tone="surface"</CardTitle>
-            <CardText>背景を surface にしたカード</CardText>
-          </CardBody>
-        </Card>
-      </div>,
-    ),
+  render: () => (
+    <div className={s.stack}>
+      <Card>
+        <CardBody>
+          <CardTitle>株式会社 Example</CardTitle>
+          <CardText>2024-04 〜 現在 / ソフトウェアエンジニア</CardText>
+          <CardText lines="none">
+            Web アプリケーションの設計・開発を担当。lines="none"
+            を指定すると説明文を省略せずに全文を表示する。経歴のように全文を見せたい場合に使う。
+          </CardText>
+        </CardBody>
+      </Card>
+      <Card tone="surface">
+        <CardBody>
+          <CardTitle>tone="surface"</CardTitle>
+          <CardText>背景を surface にしたカード</CardText>
+        </CardBody>
+      </Card>
+    </div>
+  ),
 };
 
 export const Padding: Story = {
-  render: () =>
-    renderJsx(
-      <div class={s.stack}>
-        {(["sm", "md", "lg"] as const).map((padding) => (
-          <Card>
-            <CardBody padding={padding}>
-              <p class={s.caption}>padding="{padding}"</p>
-              <CardText>CardBody の余白</CardText>
-            </CardBody>
-          </Card>
-        ))}
-      </div>,
-    ),
+  render: () => (
+    <div className={s.stack}>
+      {(["sm", "md", "lg"] as const).map((padding) => (
+        <Card key={padding}>
+          <CardBody padding={padding}>
+            <p className={s.caption}>padding="{padding}"</p>
+            <CardText>CardBody の余白</CardText>
+          </CardBody>
+        </Card>
+      ))}
+    </div>
+  ),
 };
