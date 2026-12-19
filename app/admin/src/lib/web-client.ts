@@ -8,7 +8,7 @@ type AdminServiceStub = Service<AdminService>;
  * AdminService は Result を返すが、RPC 自体の失敗 (web Worker が起動していない等) は例外になるため INTERNAL_ERROR に変換する
  */
 export const callWeb = async <T>(
-  env: Env,
+  env: { PORTFOLIO_WEB: AdminServiceStub },
   fn: (service: AdminServiceStub) => Promise<Result<T>>,
 ): Promise<Result<T>> => {
   try {
