@@ -24,7 +24,9 @@ export const isTarget = (value: string | undefined): value is Target =>
 export type RunVoid = (args: string[], env: Record<string, string>) => Promise<number>;
 
 const runVoid: RunVoid = async (args, env) => {
-  const child = Bun.spawn(["bun", "--bun", "void", ...args], {
+  // NOTE: `bun --bun` (Bun のランタイム) では動かさず、void の shebang どおり Node で動かす (Node 24.22+ / 26.12+ が必要)。
+  //       Bun の spawnSync は fd 3 の出力を受け取れず、deploy の Drizzle スキーマのチェック (子プロセスが fd 3 に結果を書く) が必ず失敗するため
+  const child = Bun.spawn(["bun", "void", ...args], {
     env: { ...process.env, ...env },
     stdio: ["inherit", "inherit", "inherit"],
   });

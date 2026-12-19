@@ -71,6 +71,8 @@ export default defineConfig({
     },
   },
   cloudflare: {
+    // NOTE: deploy 先のアカウント (ID は秘密情報ではない)。CI でアカウントを選ぶ確認を出さないために固定する
+    account_id: "86d8f545823c67dcd13d89657854d6ad",
     name: target.name,
     // NOTE: Access を経由しない経路を作らないため、workers.dev / Preview URL は無効にする
     workers_dev: false,

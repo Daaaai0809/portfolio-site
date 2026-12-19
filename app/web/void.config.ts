@@ -67,6 +67,8 @@ export default defineConfig({
     bindings: { db: "DB", storage: "BUCKET" },
   },
   cloudflare: {
+    // NOTE: deploy 先のアカウント (ID は秘密情報ではない)。CI でアカウントを選ぶ確認を出さないために固定する
+    account_id: "86d8f545823c67dcd13d89657854d6ad",
     name: target.name,
     observability: { enabled: true },
     routes: target.domain ? [{ pattern: target.domain, custom_domain: true }] : [],
@@ -76,8 +78,8 @@ export default defineConfig({
         database_name: target.database,
         database_id: target.databaseId,
         // NOTE: スキーマとマイグレーションの正は pkg/db (drizzle-kit generate で生成する)。
-        //       ローカルの `void db migrate` は db/migrations (pkg/db/migrations へのシンボリックリンク) を読む
-        migrations_dir: "../../pkg/db/migrations",
+        //       Void は ./db/migrations 以外を受け付けないため、db/migrations は pkg/db/migrations へのシンボリックリンクにしている
+        migrations_dir: "./db/migrations",
       },
     ],
     r2_buckets: [{ binding: "BUCKET", bucket_name: target.bucket }],

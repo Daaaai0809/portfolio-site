@@ -110,7 +110,7 @@ export default defineConfig({
 
 - ページは `pages/` (React。データは同名の `.server.ts` の `loader`)、API は `routes/`。island は `with { island: "load" }` で import する。サービス層・AdminService などの共有コードは `src/` に置く
 - 設定は `void.config.ts`。Void は wrangler の名前付き環境に対応していないため、`PORTFOLIO_ENV` (`local` (既定) / `dev` / `production`) で Worker 名・D1・R2・`ASSETS_BASE_URL` を切り替える
-- D1: スキーマとマイグレーションの正は `pkg/db` (`bun run db:generate` = drizzle-kit)。`db/schema.ts` は `@portfolio/db` を re-export する。ローカルの `void db migrate` は `db/migrations` しか読まないため、`db/migrations` は `pkg/db/migrations` へのシンボリックリンクにしている (deploy 時は D1 binding の `migrations_dir` が使われる)。`void db generate` は使わない
+- D1: スキーマとマイグレーションの正は `pkg/db` (`bun run db:generate` = drizzle-kit)。`db/schema.ts` は `@portfolio/db` を re-export する。Void は `db/migrations` しか読まない (D1 binding の `migrations_dir` も `./db/migrations` 以外は deploy で拒否される) ため、`db/migrations` は `pkg/db/migrations` へのシンボリックリンクにしている。`void db generate` は使わない
 - binding 名は `DB` / `BUCKET` (`inference.bindings`)。`worker.vars` (`ASSETS_BASE_URL`) は `c.env` に型が付かないため `src/env.d.ts` で宣言する
 - ローカルの R2 の画像は dev サーバーの `routes/assets/[...key].dev.ts` (`.dev` は dev サーバーだけで有効) が配信する
 - dev registry: wireit の dev / preview で `CLOUDFLARE_DEV_REGISTRY_PATH` をリポジトリの `.wrangler/dev-registry` にしている (worktree ごとに分かれるため、他の worktree の dev サーバーと混ざらない。admin も同じ場所を使う)

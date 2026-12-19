@@ -121,7 +121,7 @@
       "output": []
     },
     "deploy:dev": {
-      "#comment": "void deploy はマイグレーション (D1 binding の migrations_dir) も適用する。void.lock.json は環境ごとに void.lock.<env>.json に分けて切り替える (pkg/void-config/src/void-env.ts)",
+      "#comment": "void deploy はマイグレーション (db/migrations) も適用する。void.lock.json は環境ごとに void.lock.<env>.json に分けて切り替える (pkg/void-config/src/void-env.ts)",
       "command": "bun ../../pkg/void-config/src/void-env.ts dev deploy --platform cloudflare"
     },
     "deploy:prod": {
