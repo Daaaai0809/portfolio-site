@@ -1,5 +1,6 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { WebBindings } from "../bindings";
+import type { BlogController } from "../controller/blog/blogController";
 import type { CareerController } from "../controller/career/careerController";
 import type { TagController } from "../controller/tag/tagController";
 import { createContainer } from "../di/container";
@@ -13,6 +14,8 @@ import {
   type ServiceContext,
 } from "../services";
 import type {
+  BlogInput,
+  BlogListQueryInput,
   CareerInput,
   CareerReorderInput,
   ImageUploadInput,
@@ -21,7 +24,7 @@ import type {
 
 // NOTE: Admin Worker 専用の RPC エントリポイント。Service Binding (PORTFOLIO_WEB) 経由でのみ呼び出され、公開ルートからは到達しない
 // 各メソッドはサービス層を audience: "admin" で呼び出し、例外を投げずに Result を返す
-// Blog / Tag / Product の作成・更新・削除などのメソッドをここに追加する
+// Product などのメソッドをここに追加する
 export class AdminService extends WorkerEntrypoint<WebBindings> {
   // NOTE: # の private メソッドは RPC として公開されない。WorkerEntrypoint の ctx (ExecutionContext) と名前が衝突しないようにする
   #service(): ServiceContext {
@@ -30,6 +33,10 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 
   #careers(): CareerController {
     return createContainer(this.env, "admin").get<CareerController>(TOKENS.CAREER_CONTROLLER);
+  }
+
+  #blogs(): BlogController {
+    return createContainer(this.env, "admin").get<BlogController>(TOKENS.BLOG_CONTROLLER);
   }
 
   #tags(): TagController {
@@ -110,8 +117,37 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   async deleteTag(id: string) {
     return this.#tags().delete(id);
   }
+
+  /** ブログの一覧 (下書きを含む)。タイトルの部分一致・タグの AND・状態・ソート・ページネーション */
+  async listBlogs(query: BlogListQueryInput = {}) {
+    return this.#blogs().list(query);
+  }
+
+  /** ブログの詳細 (下書きを含む。閲覧数は増やさない) */
+  async getBlog(id: string) {
+    return this.#blogs().get(id);
+  }
+
+  /** ブログを作成する。公開状態で作るなら作成日時を投稿日にする */
+  async createBlog(input: BlogInput) {
+    return this.#blogs().create(input);
+  }
+
+  /** ブログを編集する (すべての項目とタグを置き換える)。初めて公開するときはその日時を投稿日にする */
+  async updateBlog(id: string, input: BlogInput) {
+    return this.#blogs().update(id, input);
+  }
+
+  /** ブログを物理削除する (タグとの紐づけも消える) */
+  async deleteBlog(id: string) {
+    return this.#blogs().delete(id);
+  }
 }
 
+export type {
+  BlogOutput as Blog,
+  BlogSummaryOutput as BlogSummary,
+} from "../usecase/blog/blogInteractor";
 export type { CareerOutput as Career } from "../usecase/career/careerInteractor";
 export type {
   TagOutput as Tag,
