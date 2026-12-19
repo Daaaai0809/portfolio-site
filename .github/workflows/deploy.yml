@@ -3,7 +3,8 @@
 #   production (main) は Access の設定が済んでから on.push.branches に main を足す (deploy 先の判定は main → production に対応済み)
 # - 変更されたファイルから deploy するアプリを判定する (pkg/void-config/src/deploy-targets.ts)。両方のときは web → admin の順
 #   差分は、このブランチで最後に成功した deploy のコミットから取る。concurrency で待機中の実行が新しい push に置き換えられても、
-#   置き換えられた push の変更を取りこぼさないため (直前の push との差分だけでは取りこぼす)
+#   置き換えられた push の変更を取りこぼさないため (直前の push との差分だけでは取りこぼす)。
+#   最後に完了した実行が失敗・中止なら、一部だけ deploy された可能性があるため両方を deploy する
 # - 手動実行 (workflow_dispatch) では、実行したブランチの環境に両方を deploy する
 # - secret は GitHub の Environment (dev / production) ごとに登録する: CLOUDFLARE_API_TOKEN / CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET
 name: deploy
@@ -48,17 +49,26 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
-      # NOTE: 手動実行と、成功した deploy がまだないときは起点を空にして両方を deploy する
-      - name: 最後に成功した deploy のコミットを調べる
+      # NOTE: 差分の起点は、このブランチで最後に完了した deploy の実行で決める
+      #       - 成功していれば、その時点で web / admin の両方がそのコミットになっているため、そのコミットを起点にする
+      #       - 失敗・中止で終わっていれば、どちらかだけが deploy された (web は成功して admin は失敗した等) 可能性があるため、起点を空にして両方を deploy する
+      #       - 手動実行と、完了した実行がまだないときも起点を空にして両方を deploy する
+      - name: 差分の起点を調べる
         id: base
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # NOTE: --workflow で絞り込むと、ワークフローがデフォルトブランチ (main) にないうちは 404 になるため、実行の path で絞り込む
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=success&per_page=100" \
-            --jq '[.workflow_runs[] | select(.path | startswith(".github/workflows/deploy.yml"))][0].head_sha // ""')
-          echo "最後に成功した deploy: ${sha:-なし}"
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&per_page=100" \
+            --jq '[.workflow_runs[] | select(.path | startswith(".github/workflows/deploy.yml")) | select(.id != '"$GITHUB_RUN_ID"')][0] // {} | "\(.conclusion // "") \(.head_sha // "")"')
+          read -r conclusion sha <<< "$last"
+          if [ "$conclusion" != success ]; then
+            echo "最後に完了した deploy: ${conclusion:-なし} のため、両方を deploy します"
+            sha=
+          else
+            echo "最後に成功した deploy: $sha"
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: deploy するアプリを判定する

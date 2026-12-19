@@ -50,6 +50,13 @@ describe("detectTargets", () => {
     });
   });
 
+  test("app/web から app/admin へ移したファイル (git diff --no-renames で両方のパスが出る) は両方", () => {
+    expect(detectTargets(["app/admin/pages/a.server.ts", "app/web/pages/a.server.ts"])).toEqual({
+      web: true,
+      admin: true,
+    });
+  });
+
   test("パッケージ名の前方一致で別のディレクトリを拾わない", () => {
     expect(detectTargets(["app/web-old/index.ts", "pkg/dbx/a.ts"])).toEqual({
       web: false,

@@ -35,12 +35,14 @@ export const detectTargets = (files: string[]): Record<App, boolean> => {
 const ALL: Record<App, boolean> = { web: true, admin: true };
 
 /**
- * base..head の差分から判定する。起点がないとき (手動実行・まだ成功した deploy がないとき) と、
+ * base..head の差分から判定する。起点がないとき (手動実行・最後に完了した deploy が成功していないとき) と、
  * 差分を取れないとき (force push で起点のコミットが消えたとき) は両方を deploy する
  */
 const detectFromGit = (base: string | undefined, head: string): Record<App, boolean> => {
   if (!base || /^0+$/.test(base)) return ALL;
-  const diff = Bun.spawnSync(["git", "diff", "--name-only", base, head]);
+  // NOTE: リネームは移動先しか出ないため、--no-renames で移動元 (削除) と移動先 (追加) の両方を出す。
+  //       app/web から app/admin へ移したときに、web から消えた変更も deploy するため
+  const diff = Bun.spawnSync(["git", "diff", "--name-only", "--no-renames", base, head]);
   if (diff.exitCode !== 0) {
     console.warn(`git diff ${base} ${head} に失敗したため、両方を deploy します`);
     return ALL;
