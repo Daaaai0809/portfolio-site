@@ -1,21 +1,21 @@
-import type { JSX } from "hono/jsx";
+import type { ComponentProps } from "react";
 import { control } from "./form.css";
 
-type InputProps = Omit<JSX.IntrinsicElements["input"], "class"> & { class?: string };
-type TextareaProps = Omit<JSX.IntrinsicElements["textarea"], "class"> & { class?: string };
+type InputProps = ComponentProps<"input">;
+type TextareaProps = ComponentProps<"textarea">;
 
 const join = (...classes: (string | undefined)[]) => classes.filter(Boolean).join(" ");
 
 /** テキスト入力の部品 (ラベル等なし)。aria-invalid="true" でエラーの見た目になる */
-export const Input = ({ class: className, type = "text", ...props }: InputProps) => (
+export const Input = ({ className, type = "text", ...props }: InputProps) => (
   <input
     {...props}
     type={type}
-    class={join(control({ kind: type === "file" ? "file" : "input" }), className)}
+    className={join(control({ kind: type === "file" ? "file" : "input" }), className)}
   />
 );
 
 /** テキストエリアの部品 (ラベル等なし)。aria-invalid="true" でエラーの見た目になる */
-export const Textarea = ({ class: className, ...props }: TextareaProps) => (
-  <textarea {...props} class={join(control({ kind: "textarea" }), className)} />
+export const Textarea = ({ className, ...props }: TextareaProps) => (
+  <textarea {...props} className={join(control({ kind: "textarea" }), className)} />
 );

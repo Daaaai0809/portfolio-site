@@ -63,6 +63,10 @@ const content = style({
 // NOTE: 「URL だけの行」から作るリンクカード (@portfolio/ui の LinkCard)。段落と同じ間隔を空ける
 const linkCard = style({ marginBlock: "16px" });
 
+// NOTE: React では HTML の文字列を要素で包んで描画する (dangerouslySetInnerHTML)。
+//       包んだ要素は display: contents にし、本文の要素が content の直下にあるのと同じ見た目にする
+const html = style({ display: "contents" });
+
 const scoped = (selectors: string) =>
   selectors
     .split(",")
@@ -72,8 +76,12 @@ const scoped = (selectors: string) =>
 // --- ブロック要素 ---
 // NOTE: @portfolio/ui のリセットで見出し・リスト等の既定スタイルが消えるため、本文用に付け直す
 
-globalStyle(`${content} > :first-child`, { marginTop: 0 });
-globalStyle(`${content} > :last-child`, { marginBottom: 0 });
+globalStyle(`${content} > :first-child, ${content} > ${html}:first-child > :first-child`, {
+  marginTop: 0,
+});
+globalStyle(`${content} > :last-child, ${content} > ${html}:last-child > :last-child`, {
+  marginBottom: 0,
+});
 
 globalStyle(scoped("p, ul, ol, blockquote, pre, table, details, hr, .katex-display"), {
   margin: "16px 0",
@@ -233,4 +241,4 @@ globalStyle(scoped(".hljs-deletion"), {
   backgroundColor: highlightVars.deletionBackground,
 });
 
-export const markdownStyles = { content, linkCard };
+export const markdownStyles = { content, linkCard, html };

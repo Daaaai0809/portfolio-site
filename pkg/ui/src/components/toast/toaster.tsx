@@ -1,5 +1,5 @@
-import type { Child } from "hono/jsx";
-import { useEffect, useRef, useSyncExternalStore } from "hono/jsx";
+import type { FocusEvent, ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { visuallyHidden } from "../../styles/utilities.css";
 import * as styles from "./toast.css";
 import {
@@ -20,39 +20,39 @@ const toneLabel: Record<ToastTone, string> = {
 };
 
 const ToneIcon = ({ tone }: { tone: ToastTone }) => (
-  <svg class={styles.icon({ tone })} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+  <svg className={styles.icon({ tone })} viewBox="0 0 20 20" fill="none" aria-hidden="true">
     {tone === "caution" ? (
       <path
         d="M10 3l7.5 13h-15L10 3zM10 8.5v3.5M10 14.3v.2"
         stroke="currentColor"
-        stroke-width="1.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     ) : (
       <>
-        <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6" />
+        <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.6" />
         {tone === "success" ? (
           <path
             d="M6.5 10.2l2.4 2.4 4.6-4.8"
             stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
         ) : tone === "danger" ? (
           <path
             d="M7.5 7.5l5 5M12.5 7.5l-5 5"
             stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
+            strokeWidth="1.6"
+            strokeLinecap="round"
           />
         ) : (
           <path
             d="M10 9v4.5M10 6.3v.2"
             stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
+            strokeWidth="1.6"
+            strokeLinecap="round"
           />
         )}
       </>
@@ -81,9 +81,10 @@ const ToastItem = ({ item }: { item: Toast }) => {
   };
 
   // NOTE: 表示されたら自動で消えるまでの時間を数え始め、消えた (アンマウント) ときは止める
+  //       StrictMode では setup → cleanup → setup と再実行されるため、cleanup では ref も戻して (stop) 数え直せるようにする
   useEffect(() => {
     start();
-    return () => clearTimeout(timer.current);
+    return stop;
   }, []);
 
   // NOTE: マウスが乗っている間・フォーカスがある間は、読み終える前に消えないよう止める (WCAG 2.2.1)
@@ -93,7 +94,7 @@ const ToastItem = ({ item }: { item: Toast }) => {
 
   return (
     <div
-      class={styles.toast({ tone: item.tone })}
+      className={styles.toast({ tone: item.tone })}
       role={item.tone === "danger" ? "alert" : undefined}
       onMouseEnter={() => {
         hovered.current = true;
@@ -103,33 +104,33 @@ const ToastItem = ({ item }: { item: Toast }) => {
         hovered.current = false;
         resumeIfIdle();
       }}
-      onFocusIn={() => {
+      // NOTE: React の onFocus / onBlur は focusin / focusout と同じく子要素のフォーカスでも発火する
+      onFocus={() => {
         focused.current = true;
         stop();
       }}
-      onFocusOut={(event: FocusEvent) => {
-        if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null))
-          return;
+      onBlur={(event: FocusEvent<HTMLDivElement>) => {
+        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
         focused.current = false;
         resumeIfIdle();
       }}
     >
       <ToneIcon tone={item.tone} />
-      <div class={styles.body}>
+      <div className={styles.body}>
         {item.title ? (
-          <p class={styles.title}>
-            <span class={visuallyHidden}>{toneLabel[item.tone]}: </span>
+          <p className={styles.title}>
+            <span className={visuallyHidden}>{toneLabel[item.tone]}: </span>
             {item.title}
           </p>
         ) : null}
-        <p class={styles.message}>
-          {item.title ? null : <span class={visuallyHidden}>{toneLabel[item.tone]}: </span>}
+        <p className={styles.message}>
+          {item.title ? null : <span className={visuallyHidden}>{toneLabel[item.tone]}: </span>}
           {item.message}
         </p>
       </div>
       <button
         type="button"
-        class={styles.close}
+        className={styles.close}
         aria-label="通知を閉じる"
         onClick={() => dismissToast(item.id)}
       >
@@ -137,8 +138,8 @@ const ToastItem = ({ item }: { item: Toast }) => {
           <path
             d="M4 4l8 8M12 4l-8 8"
             stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
+            strokeWidth="1.6"
+            strokeLinecap="round"
           />
         </svg>
       </button>
@@ -148,7 +149,7 @@ const ToastItem = ({ item }: { item: Toast }) => {
 
 export type ToasterProps = {
   /** 最初から出す通知 (例: フォーム送信後のリダイレクト先で、サーバーから渡す「保存しました」) */
-  initial?: readonly ({ message: Child } & ToastOptions)[];
+  initial?: readonly ({ message: ReactNode } & ToastOptions)[];
   /** 同時に出す最大の件数。超えた分は古いものから閉じる (既定: 5) */
   max?: number;
 };
@@ -162,9 +163,18 @@ export type ToasterProps = {
  * - 自動で消える (既定 5 秒。danger は消さない)。マウスが乗っている間・フォーカスがある間は止まる。閉じるボタンでも閉じる
  */
 export const Toaster = ({ initial, max = 5 }: ToasterProps) => {
-  const toasts = useSyncExternalStore(toastStore.subscribe, toastStore.getSnapshot);
+  // NOTE: SSR では通知を出さない (サーバーの snapshot は空)
+  const toasts = useSyncExternalStore(
+    toastStore.subscribe,
+    toastStore.getSnapshot,
+    toastStore.getServerSnapshot,
+  );
 
+  // NOTE: StrictMode では effect が再実行されるため、最初の通知は ref で 1 度だけ出す (重複して積まれないようにする)
+  const initialShown = useRef(false);
   useEffect(() => {
+    if (initialShown.current) return;
+    initialShown.current = true;
     for (const { message, ...options } of initial ?? []) showToast(message, options);
   }, []);
 
@@ -175,7 +185,7 @@ export const Toaster = ({ initial, max = 5 }: ToasterProps) => {
   }, [toasts, max]);
 
   return (
-    <section class={styles.region} aria-label="通知" aria-live="polite">
+    <section className={styles.region} aria-label="通知" aria-live="polite">
       {toasts.slice(-max).map((item) => (
         <ToastItem key={item.id} item={item} />
       ))}
