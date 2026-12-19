@@ -201,6 +201,7 @@ cd app/admin && bun run deploy:dev
   - 最後に完了した deploy が失敗・中止のとき (web だけ deploy されて admin が失敗した等、一部だけ deploy された可能性がある)・完了した deploy がまだないとき・差分を取れないとき (force push)・手動実行 (`workflow_dispatch`) は両方を deploy する
   - ファイルの移動は、移動元と移動先の両方を変更として扱う (`git diff --no-renames`)
 - void deploy は Node で動かすため、`actions/setup-node` で Node 26 (最新) を入れる
+- web の deploy には `CLOUDFLARE_WORKERS_SUBDOMAIN` (workers.dev のアカウントのサブドメイン) を渡す。void deploy はアップロードしたバージョンの起動を workers.dev の URL で確認し、プレビュー用 URL がないときはサブドメインから URL を組み立てるが、サブドメインはローカルにしか保存されないため (admin は `workers_dev: false` のため不要)
 - secret は GitHub の Environment (`dev` / `production`) ごとに登録する
 
   | secret                                            | 内容                                                                                                                      |
