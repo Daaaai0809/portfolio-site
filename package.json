@@ -31,7 +31,7 @@
     "start:admin": "wireit",
     "storybook": "wireit",
     "build:storybook": "wireit",
-    "db:generate": "wireit",
+    "db:generate": "bun run --cwd pkg/db generate",
     "db:migrate:local": "wireit"
   },
   "wireit": {
@@ -106,11 +106,6 @@
     "build:storybook": {
       "dependencies": [
         "./pkg/ui:build:storybook"
-      ]
-    },
-    "db:generate": {
-      "dependencies": [
-        "./pkg/db:generate"
       ]
     },
     "db:migrate:local": {
