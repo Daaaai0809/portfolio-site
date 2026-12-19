@@ -8,7 +8,9 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
   framework: {
     name: "@storybook/react-vite",
-    options: {},
+    options: {
+      builder: { viteConfigPath: ".storybook/vite.config.ts" },
+    },
   },
   core: {
     disableTelemetry: true,
