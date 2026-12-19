@@ -1,5 +1,5 @@
 import { Button, ConfirmDialog, Toaster, toast } from "@portfolio/ui/components";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as styles from "../../styles/tags.css";
 import { type ITagApiClient, TagApiClient } from "../../repositories/tag/tagApiClient";
 import type { TagOutput } from "../../usecase/tag/tagInteractor";
@@ -35,6 +35,13 @@ export const TagManager = ({ initialTags, api = defaultApi }: TagManagerProps) =
   const [deleting, setDeleting] = useState<TagOutput | null>(null);
   /** 削除の確認で、いまのブログの件数を取得しているか */
   const [checkingCount, setCheckingCount] = useState(false);
+  /**
+   * いまのブログの件数を取得できなかった理由。取得できるまで削除させない
+   * (一覧の件数は古い場合があり、使われていないと思って削除すると、ブログからタグが外れてしまうため)
+   */
+  const [countError, setCountError] = useState<string | null>(null);
+  /** 削除の確認を開いているタグの ID (閉じた後・別のタグを開いた後に届いた応答を捨てるため) */
+  const deletingId = useRef<string | null>(null);
   /** 削除の失敗。トーストはモーダルの後ろに隠れるため、確認のモーダル内に表示する */
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -52,20 +59,35 @@ export const TagManager = ({ initialTags, api = defaultApi }: TagManagerProps) =
     setEditing(null);
   };
 
-  /** 削除の確認を開き、一覧を表示した後に変わっているかもしれないブログの件数を取り直す */
-  const openDelete = async (tag: TagOutput) => {
-    setDeleteError(null);
-    setDeleting(tag);
+  /** 一覧を表示した後に変わっているかもしれないブログの件数を取り直す */
+  const fetchCount = async (tag: TagOutput) => {
+    setCountError(null);
     setCheckingCount(true);
     try {
       const result = await api.get(tag.id);
+      if (deletingId.current !== tag.id) return;
       if (result.ok) {
         replace(result.data);
-        setDeleting((current) => (current?.id === tag.id ? result.data : current));
+        setDeleting(result.data);
+      } else {
+        setCountError(result.error.message);
       }
     } finally {
-      setCheckingCount(false);
+      if (deletingId.current === tag.id) setCheckingCount(false);
     }
+  };
+
+  /** 削除の確認を開き、いまのブログの件数を取り直す */
+  const openDelete = (tag: TagOutput) => {
+    deletingId.current = tag.id;
+    setDeleteError(null);
+    setDeleting(tag);
+    void fetchCount(tag);
+  };
+
+  const closeDelete = () => {
+    deletingId.current = null;
+    setDeleting(null);
   };
 
   const confirmDelete = async () => {
@@ -131,7 +153,7 @@ export const TagManager = ({ initialTags, api = defaultApi }: TagManagerProps) =
                         size="sm"
                         variant="danger"
                         aria-label={`${tag.name} を削除`}
-                        onClick={() => void openDelete(tag)}
+                        onClick={() => openDelete(tag)}
                       >
                         削除
                       </Button>
@@ -156,16 +178,23 @@ export const TagManager = ({ initialTags, api = defaultApi }: TagManagerProps) =
       <ConfirmDialog
         id="tag-delete-dialog"
         open={deleting !== null}
-        onClose={() => setDeleting(null)}
+        onClose={closeDelete}
         onConfirm={confirmDelete}
         title="タグを削除しますか?"
         description={deleting ? `「${deleting.name}」を削除します。元に戻せません。` : undefined}
         confirmLabel="削除する"
         tone="danger"
         // NOTE: いまのブログの件数を確かめてから削除させる
-        confirmDisabled={checkingCount}
+        confirmDisabled={checkingCount || countError !== null}
       >
-        {deleting ? (
+        {deleting && countError !== null && !checkingCount ? (
+          <div className={styles.dialogError} role="alert">
+            <p>紐づいているブログの件数を確認できなかったため、削除できません: {countError}</p>
+            <Button size="sm" variant="secondary" onClick={() => void fetchCount(deleting)}>
+              もう一度確認する
+            </Button>
+          </div>
+        ) : deleting ? (
           <p className={styles.dialogText} aria-live="polite">
             {checkingCount
               ? "紐づいているブログの件数を確認しています…"

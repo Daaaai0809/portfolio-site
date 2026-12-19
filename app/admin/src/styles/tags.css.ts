@@ -24,6 +24,10 @@ export const dialogError = style({
   border: `1px solid ${vars.color.dangerText}`,
   borderRadius: vars.radius.md,
   fontSize: vars.fontSize.sm,
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "flex-start",
+  gap: space(2),
 });
 
 export const empty = style({
