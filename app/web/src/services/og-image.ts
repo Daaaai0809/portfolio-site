@@ -32,7 +32,7 @@ export type BlogOgImageInput = z.input<typeof blogOgImageInputSchema>;
 const cacheKey = (id: string, updatedAt: Date) =>
   new Request(`https://og-image.cache${blogOgImagePath(id, updatedAt)}`);
 
-/** Cache API (Workers の caches.default)。Vite の dev サーバー (Node) にはないため、そのときはキャッシュしない */
+/** Cache API (Workers の caches.default)。Workers 以外 (bun test など) にはないため、そのときはキャッシュしない */
 const cacheStorage = (): Cache | undefined =>
   typeof caches !== "undefined" && "default" in caches
     ? (caches as unknown as { default: Cache }).default

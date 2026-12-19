@@ -1,10 +1,10 @@
-import { html } from "hono/html";
+import { html } from "void/html";
 
-// NOTE: OGP 画像の確認用のページ (Vite の dev サーバーでのみ使う。server.ts を参照)
+// NOTE: OGP 画像の確認用のページ (Vite の dev サーバーでのみ使う。routes/dev/og.dev.ts を参照)
 
 const SAMPLE_TITLES = [
   "Hello, World!",
-  "HonoX と vanilla-extract でポートフォリオを作った",
+  "Void と vanilla-extract でポートフォリオを作った",
   "Cloudflare Workers で OGP 画像を生成する: satori と wasm のラスタライザを Vite でビルドするまで",
   "とても長いタイトルの記事。".repeat(8),
   "鬱蒼とした森で麒麟を見た 🦒 (JIS 第 2 水準・絵文字)",

@@ -3,7 +3,7 @@ import { primary } from "@portfolio/ui/vars";
 
 // NOTE: OGP 画像 (1200×630 の PNG) の生成。satori (HTML/CSS → SVG) と wasm のラスタライザ (SVG → PNG) を
 //       @cf-wasm/og 経由で使う。Workers では実行時に wasm をコンパイルできないため、wasm は Worker のモジュールとして
-//       アップロードする (vite.config.ts の workerWasmModules)
+//       アップロードする。Void (@cloudflare/vite-plugin) が .wasm の import を dev・ビルドともにモジュールとして扱う
 
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
@@ -21,7 +21,7 @@ const TITLE_MAX_LINES = 3;
 
 /**
  * satori に渡す要素 (React の要素と同じ形のプレーンなオブジェクト)
- * NOTE: hono/jsx の要素は satori が読めないため、JSX ではなくこの形で組み立てる
+ * NOTE: アプリの JSX (React) に依存させないため、JSX ではなくこの形で組み立てる
  */
 export type OgNode = {
   type: string;
