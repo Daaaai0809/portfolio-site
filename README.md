@@ -59,7 +59,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 
 ## セットアップ
 
-必要なランタイム: Bun 1.4.0 以上 (`packageManager` は `bun@1.4.5`)。Void の CLI を Node.js で動かす場合は Node.js 24.22 以上 / 26.12 以上。
+必要なランタイム: Bun 1.4.0 以上 (`packageManager` は `bun@1.4.5`)。deploy などリモートを操作する Void の CLI は Node.js で動かすため、Node.js 24.22 以上 / 26.12 以上も必要。
 
 ```sh
 bun install
@@ -70,11 +70,12 @@ bun install
 公開サイト・管理画面を HonoX から [Void](https://void.cloud) に移行している。PoC の結果は #72 (ブランチ `poc/#72-void-migration` の `docs/poc-void-migration.md`)。
 
 - `void` / `@void/react` / `react` などのバージョンは、ルートの `package.json` の `workspaces.catalog` で固定する。アプリでは `"void": "catalog:"` のように指定する (Void はリリースが頻繁で、破壊的な変更を含むため)
-- Void の CLI は Bun のランタイムで動かす: `bun --bun void <command>` (例: `bun --bun void prepare`)
+- ローカルの Void の CLI は Bun のランタイムで動かす: `bun --bun void <command>` (例: `bun --bun void prepare`)
+- deploy などリモートを操作するコマンドは Node で動かす (`void-env.ts` が `bun void` で起動する)。Bun の `spawnSync` は fd 3 の出力を受け取れず、deploy の Drizzle スキーマのチェック (子プロセスが fd 3 に結果を書く) が必ず失敗するため
 - Vite は Node で動かす (`bun --bun vite` だと miniflare に接続できず dev サーバーが起動しない)
 - Hono: Void のアプリでは `hono` を直接の依存にせず、Void が依存する Hono を使う (Void の `defineHandler` などの型と揃えるため)。(HonoX と hono 5 は削除済み)
 - `public/.assetsignore` で `.vite/` を除外しない (Void は本番で `/.vite/manifest.json` を ASSETS から読み、CSS / JS のタグを出力する。除外するとビルドしたページに CSS と island のスクリプトが付かない)
-- `.void/` / `.cloudflare/` / `.void-wrangler.jsonc` は自動生成されるため Git に含めない。`void.lock.json` (Cloudflare のリソース ID などの記録) はコミットする
+- `.void/` / `.cloudflare/` / `.void-wrangler.jsonc` は自動生成されるため Git に含めない。`void.lock.json` (Cloudflare のリソース ID などの記録) は環境ごとに `void.lock.<env>.json` としてコミットする ([デプロイ](#デプロイ) を参照)
 
 ### `@portfolio/void-config`
 
@@ -149,16 +150,47 @@ export default defineConfig({
 
 ## 環境
 
-| 環境                                    | Worker                                  | D1                | R2                       |
-| --------------------------------------- | --------------------------------------- | ----------------- | ------------------------ |
-| local                                   | portfolio-web / portfolio-admin         | portfolio (local) | portfolio-assets (local) |
-| dev (`PORTFOLIO_ENV=dev`)               | portfolio-web-dev / portfolio-admin-dev | portfolio-dev     | portfolio-assets-dev     |
-| production (`PORTFOLIO_ENV=production`) | portfolio-web / portfolio-admin         | portfolio         | portfolio-assets         |
+| 環境                                    | Worker                                  | D1                | R2                       | ドメイン                                                                       |
+| --------------------------------------- | --------------------------------------- | ----------------- | ------------------------ | ------------------------------------------------------------------------------ |
+| local                                   | portfolio-web / portfolio-admin         | portfolio (local) | portfolio-assets (local) | localhost:5173 / localhost:5174                                                |
+| dev (`PORTFOLIO_ENV=dev`)               | portfolio-web-dev / portfolio-admin-dev | portfolio-dev     | portfolio-assets-dev     | web: workers.dev / admin: dev-admin.kabos-dev.com / CDN: dev-cdn.kabos-dev.com |
+| production (`PORTFOLIO_ENV=production`) | portfolio-web / portfolio-admin         | portfolio         | portfolio-assets         | web: kabos-dev.com / admin: admin.kabos-dev.com / CDN: cdn.kabos-dev.com       |
 
-## デプロイ前に必要な作業
+## デプロイ
 
-- `wrangler d1 create portfolio-dev` / `wrangler d1 create portfolio` を実行し、`app/web/void.config.ts` の `databaseId` (dev / production) を置き換える
-- `wrangler r2 bucket create portfolio-assets-dev` / `wrangler r2 bucket create portfolio-assets` を実行する
-- R2 バケットにカスタムドメインを設定し、そのベース URL を `app/web/void.config.ts` の `assetsBaseUrl` (dev / production) に設定する (画像は CDN から配信する。ローカルは web の dev サーバーの `/assets` から配信する)
-- Zero Trust で GitHub を IdP に登録し、admin のドメインに Access Application を作成したうえで、`app/admin/void.config.ts` の `accessTeamDomain` / `accessAud` (dev / production) を設定する
-- 秘密情報は `env.ts` で宣言し、`bun --bun void secret put` で登録する。リポジトリには含めない (ローカルでは `.env` を使う。`.env` は git 管理外)
+各アプリのディレクトリで実行する。web の AdminService を admin が Service Binding で呼ぶため、web → admin の順に deploy する。
+
+```sh
+cd app/web && bun run deploy:dev     # production は deploy:prod
+cd app/admin && bun run deploy:dev
+```
+
+- `void deploy` はビルド・D1 のマイグレーション (`db/migrations`) の適用・Worker のアップロード・起動の確認 (readiness)・ルートの更新を行う
+- 初回はブラウザで Cloudflare にサインインする (`bun void cloudflare login`)。deploy 先のアカウントは `void.config.ts` の `account_id` で固定している
+- Void は wrangler の名前付き環境に対応しておらず、リソース ID などの記録 (`void.lock.json`) をアプリのディレクトリに 1 つしか持てない。dev と production の記録が混ざらないよう、`deploy:dev` / `deploy:prod` は `pkg/void-config/src/void-env.ts` を通して実行する
+  - 環境ごとの記録 `void.lock.<env>.json` を実行中だけ `void.lock.json` として置き、終わったら (失敗しても) 戻す。`void.lock.<env>.json` が作られたらコミットする
+  - 前回の実行が途中で止まって `void.lock.json` が残っていると実行しない。どの環境の記録かを確認して `void.lock.<env>.json` に移す
+  - D1 の ID などは `void.config.ts` に書いているため、現状では Void が記録するものはなく、`void.lock.<env>.json` は作られない
+  - `void secret put` などリモートを操作するほかのコマンドも同じ理由で `bun run void:dev <引数>` / `bun run void:prod <引数>` から実行する
+- admin は workers.dev / Preview URL を無効にしているため、readiness の確認も Access を通る。Access の Service Token (`portfolio-deploy`。admin の Access Application に Service Auth のポリシーで許可している) を環境変数で渡す
+
+  ```sh
+  cd app/admin && read -rs CF_ACCESS_CLIENT_ID && read -rs CF_ACCESS_CLIENT_SECRET && export CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET CF_ACCESS_READINESS_ORIGIN=https://dev-admin.kabos-dev.com && bun run deploy:dev
+  ```
+
+### CI から deploy する場合
+
+ワークフローはまだ作っていない。作るときは次を満たす。
+
+- Node.js 24.22 以上 / 26.12 以上を入れる (`actions/setup-node` で `node-version: lts/*`、`check-latest: true`)。Bun も入れて `bun install` する
+- `CLOUDFLARE_API_TOKEN` をリポジトリの secret に登録する。権限は Workers Scripts (初回の作成は Admin、以降は Edit)・Workers Routes (kabos-dev.com のゾーン)・D1・R2
+- admin の deploy には `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` (Service Token) も secret に登録し、`CF_ACCESS_READINESS_ORIGIN` に admin のドメインを渡す
+- 型チェックを先に行う場合は `bun --bun void prepare` で `.void/` の型を生成する
+
+### 作成済みの Cloudflare のリソース
+
+- D1: `portfolio-dev` / `portfolio` (ID は `app/web/void.config.ts`)
+- R2: `portfolio-assets-dev` (dev-cdn.kabos-dev.com) / `portfolio-assets` (cdn.kabos-dev.com)
+- Zero Trust: GitHub の IdP、Access Application `portfolio-admin-dev` (dev-admin.kabos-dev.com。ポリシー `portfolio-admin-owner` (メールアドレス + GitHub のログイン) / `portfolio-deploy` (Service Auth))、Service Token `portfolio-deploy`
+- production の Access Application (admin.kabos-dev.com) は未作成。作成したら `app/admin/void.config.ts` の production の `accessTeamDomain` / `accessAud` を設定する (ポリシーは dev と同じものを使う)
+- 秘密情報は `env.ts` で宣言し、`bun run void:dev secret put <NAME>` で登録する。リポジトリには含めない (ローカルでは `.env` を使う。`.env` は git 管理外)
