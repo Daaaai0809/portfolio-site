@@ -21,8 +21,7 @@ const targets = {
     // NOTE: dev は workers.dev の URL を使う
     domain: undefined,
     database: "portfolio-dev",
-    // TODO: `wrangler d1 create portfolio-dev` で作成後、発行された ID に置き換える
-    databaseId: "00000000-0000-0000-0000-000000000000",
+    databaseId: "77bfa934-37a7-49cc-9de9-71de0168b121",
     bucket: "portfolio-assets-dev",
     // NOTE: R2 (portfolio-assets-dev) のカスタムドメイン
     assetsBaseUrl: "https://dev-cdn.kabos-dev.com",
@@ -31,8 +30,7 @@ const targets = {
     name: "portfolio-web",
     domain: "kabos-dev.com",
     database: "portfolio",
-    // TODO: `wrangler d1 create portfolio` で作成後、発行された ID に置き換える
-    databaseId: "00000000-0000-0000-0000-000000000000",
+    databaseId: "8cfbc278-174e-4af9-ba10-a837b15dd897",
     bucket: "portfolio-assets",
     // NOTE: R2 (portfolio-assets) のカスタムドメイン
     assetsBaseUrl: "https://cdn.kabos-dev.com",

@@ -29,9 +29,9 @@ const targets = {
     name: "portfolio-admin-dev",
     domain: "dev-admin.kabos-dev.com",
     webService: "portfolio-web-dev",
-    // TODO: Zero Trust で Access Application を作成後に設定する
-    accessTeamDomain: "",
-    accessAud: "",
+    // NOTE: Zero Trust の Access Application (portfolio-admin-dev)
+    accessTeamDomain: "kabos-dev.cloudflareaccess.com",
+    accessAud: "104149127f0b24b148dbcd288f197802a1590fa87bcc64052774c1ae16754ece",
   },
   production: {
     name: "portfolio-admin",
