@@ -1,6 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/html-vite";
-import { useState } from "hono/jsx";
-import { renderJsx } from "../../render";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { visuallyHidden } from "../../styles/utilities.css";
 import { Menu, MenuItem, MenuSeparator } from "./menu";
 import * as s from "./menu.stories.css";
@@ -22,7 +21,7 @@ const BasicDemo = () => {
   const [result, setResult] = useState("");
   return (
     <>
-      <div class={s.row}>
+      <div className={s.row}>
         <Menu id="basic-menu" label="操作">
           <MenuItem onSelect={() => setResult("編集")}>編集</MenuItem>
           <MenuItem onSelect={() => setResult("複製")}>複製</MenuItem>
@@ -40,12 +39,12 @@ const BasicDemo = () => {
           <MenuItem href="#career">経歴</MenuItem>
         </Menu>
       </div>
-      <p class={s.result}>選んだ項目: {result || "(なし)"}</p>
+      <p className={s.result}>選んだ項目: {result || "(なし)"}</p>
     </>
   );
 };
 
-export const Basic: Story = { render: () => renderJsx(<BasicDemo />) };
+export const Basic: Story = { render: () => <BasicDemo /> };
 
 const rows = [
   { id: "a", title: "HonoX と vanilla-extract でポートフォリオを作る", status: "公開" },
@@ -57,22 +56,22 @@ const TableDemo = () => {
   const [result, setResult] = useState("");
   return (
     <>
-      <table class={s.table}>
+      <table className={s.table}>
         <thead>
           <tr>
-            <th class={s.cell}>タイトル</th>
-            <th class={s.cell}>状態</th>
-            <th class={s.actions}>
-              <span class={visuallyHidden}>操作</span>
+            <th className={s.cell}>タイトル</th>
+            <th className={s.cell}>状態</th>
+            <th className={s.actions}>
+              <span className={visuallyHidden}>操作</span>
             </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr>
-              <td class={s.cell}>{row.title}</td>
-              <td class={s.cell}>{row.status}</td>
-              <td class={s.actions}>
+            <tr key={row.id}>
+              <td className={s.cell}>{row.title}</td>
+              <td className={s.cell}>{row.status}</td>
+              <td className={s.actions}>
                 <Menu
                   id={`row-${row.id}-menu`}
                   label={`「${row.title}」の操作`}
@@ -94,27 +93,26 @@ const TableDemo = () => {
           ))}
         </tbody>
       </table>
-      <p class={s.result}>選んだ項目: {result || "(なし)"}</p>
+      <p className={s.result}>選んだ項目: {result || "(なし)"}</p>
     </>
   );
 };
 
 export const TableRowActions: Story = {
   name: "Table row actions (iconOnly / align=end)",
-  render: () => renderJsx(<TableDemo />),
+  render: () => <TableDemo />,
 };
 
 export const NearBottom: Story = {
   name: "Near bottom (上に開く)",
-  render: () =>
-    renderJsx(
-      <div class={s.bottom}>
-        <Menu id="bottom-menu" label="画面の下端のメニュー">
-          <MenuItem onSelect={() => {}}>項目 1</MenuItem>
-          <MenuItem onSelect={() => {}}>項目 2</MenuItem>
-          <MenuItem onSelect={() => {}}>項目 3</MenuItem>
-          <MenuItem onSelect={() => {}}>項目 4</MenuItem>
-        </Menu>
-      </div>,
-    ),
+  render: () => (
+    <div className={s.bottom}>
+      <Menu id="bottom-menu" label="画面の下端のメニュー">
+        <MenuItem onSelect={() => {}}>項目 1</MenuItem>
+        <MenuItem onSelect={() => {}}>項目 2</MenuItem>
+        <MenuItem onSelect={() => {}}>項目 3</MenuItem>
+        <MenuItem onSelect={() => {}}>項目 4</MenuItem>
+      </Menu>
+    </div>
+  ),
 };

@@ -5,7 +5,8 @@
   "exports": {
     "./styles": "./src/styles/index.ts",
     "./vars": "./src/styles/tokens.ts",
-    "./components": "./src/components/index.ts"
+    "./components": "./src/components/index.ts",
+    "./stylesheet": "./src/components/stylesheet.tsx"
   },
   "scripts": {
     "typecheck": "wireit",
@@ -25,7 +26,7 @@
       "output": []
     },
     "storybook": {
-      "command": "storybook dev --port 6006 --no-open",
+      "command": "storybook dev --port 6006",
       "service": {
         "readyWhen": {
           "lineMatches": "Local:"
@@ -52,13 +53,18 @@
   "devDependencies": {
     "@storybook/addon-a11y": "^11.0.6",
     "@storybook/addon-docs": "^11.0.6",
-    "@storybook/html-vite": "^11.0.6",
+    "@storybook/react-vite": "^11.0.6",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "@vanilla-extract/vite-plugin": "^5.2.6",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "storybook": "^11.0.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   },
   "peerDependencies": {
-    "hono": "^5.0.2"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

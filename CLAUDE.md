@@ -46,16 +46,17 @@ main
 一般的な Clean Architecture に従って実装する。
 
 ```
-app/<web|admin>/app/
+app/<web|admin>/src/
   domain/      … サービスドメインの定義 (エンティティ等) と、Infra の repository の抽象化 (interface)
   usecase/     … サービスロジック (<domain>Interactor.ts)
   infra/       … 外部サービスとの通信の実体 (d1/ r2/ github/ など連携するサービスごと)
   controller/  … Handler 等の入り口
+  repositories/ … フロント側 (ブラウザで動く island 等) から API を呼ぶ api client
 ```
 
 - 依存の向きは Infra → Controller → Usecase → Domain の順
   - ただし Infra の抽象化 (repository の interface) は Domain で行い、Usecase はその抽象を参照する (依存性逆転の原則 / DIP)。Usecase は Infra の実体に依存しない
-- 各レイヤーは HonoX の規約 (`routes/` はルート、`islands/` はアイランド) と衝突しないよう `app/` 直下に置く。HonoX の `routes/` や AdminService (RPC) は、Controller の処理を呼び出す薄い入り口にする
+- 各レイヤーは Void の規約のディレクトリ (`pages/` はページ、`routes/` は API などのルート、`middleware/`) と分け、`src/` 直下に置く。Void の `pages/*.server.ts` (loader / action)・`routes/` や AdminService (RPC) は、Controller の処理を呼び出す薄い入り口にする
 - Domain
   - サービスドメインの定義と、Infra の repository の抽象化を置く
   - エンティティは class で定義し、フィールドを private にして get / set アクセサでカプセル化する (変更させないフィールドは get のみ)
@@ -63,7 +64,7 @@ app/<web|admin>/app/
   - repository の抽象化は、特定の外部サービスに特化させず一般化した形で行う。GitHub・Discord・D1・R2 など特定の外部サービス名を命名に含めない (例: `ICareerRepository` / `IStorage`)。ファイルの種類 (画像・動画など) にも特化させない
 - Infra
   - 外部サービスとの通信の実体。連携するサービスごとにディレクトリを分ける (例: `infra/d1/` / `infra/r2/` / `infra/github/`)
-  - 同一サービスのディレクトリ内では、ドメインに応じてディレクトリを分ける (例: `infra/d1/career/`)
+  - 同一サービスのディレクトリ内では、ドメインに応じてディレクトリを分ける (例: `src/infra/d1/career/`)
   - Infra の Input / Output を定義する。これらは Infra の外へ出さない (Domain の型に変換して返す)
 - Usecase
   - サービスロジック (ビジネスロジック) のみを実装する。Infra 相当のロジック (SQL・外部 API の呼び出しなど) を Usecase に書かない
@@ -77,6 +78,11 @@ app/<web|admin>/app/
   - メソッドごとに呼び出せる呼び出し元の対応表を、継承した Controller の constructor で `BaseController` に渡す
   - 各メソッドの処理は `BaseController` の `protected valid(<メソッド名>, コールバック)` で包む。`valid` は権限の確認 (足りなければ `FORBIDDEN`) と想定外の例外の変換 (`INTERNAL_ERROR`) を共通で行う
   - admin でのみ提供する機能は、対応表で `admin` だけに許可する
+- repositories (フロント側の api client)
+  - ブラウザで動くコード (island・コンポーネント) から自アプリの API ルートを呼ぶ api client は、コンポーネント内に実装せず `repositories/` に置く
+  - ドメインごとにディレクトリを分ける (例: `src/repositories/career/careerApiClient.ts`)。ドメインをまたぐ共通の処理 (fetch と応答の変換など) は `repositories/` 直下に置く
+  - ファイル名は `<domain>ApiClient.ts` の camelCase。抽象化 (`I<Domain>ApiClient`) と実装 (`<Domain>ApiClient`) を定義する (サーバー側の Domain の `I<Domain>Repository` と名前を重ねない)
+  - コンポーネントは api client の抽象を props 等で受け取れるようにし、Storybook やテストではモックを渡す
 - DI コンテナには inversify を使う
   - トークン名は全大文字の snake case (例: `PRODUCT_REPOSITORY`)
 - 抽象化の interface の名前は、1 文字目に大文字の `I` を付ける (例: `IProductInteractor`)

@@ -20,7 +20,12 @@ export type LinkCardData = {
   description?: string;
   image?: string;
   siteName?: string;
-  favicon?: string;
+  /**
+   * ファビコンの URL
+   * - null: 読み込めるファビコンがない (サーバーで確認済み)。表示側は地球儀のアイコンを出す
+   * - 省略: 未確認。表示側はサイトの /favicon.ico を使う
+   */
+  favicon?: string | null;
 };
 
 /** URL ごとのリンクカードの情報 */

@@ -11,11 +11,18 @@ export type LinkCardProps = {
   image?: string;
   /** サイト名 (og:site_name)。ない場合はホスト名を表示する */
   siteName?: string;
-  /** ファビコンの URL。省略時はサイトの /favicon.ico。読み込めないときは地球儀のアイコンを出す */
-  favicon?: string;
+  /**
+   * ファビコンの URL。省略時はサイトの /favicon.ico。null のときは地球儀のアイコンを出す
+   * 読み込めないときも地球儀のアイコンを出す
+   *
+   * NOTE: 読み込めないときの切り替えは onError (ブラウザ上の JS) で行うため、サーバーだけで描画するページでは効かない。
+   *       そのため、サーバーで描画する側 (OGP を取得する web) では読み込めることを確認した URL を渡し、
+   *       読み込めるものがなければ null を渡すこと (省略すると、確認していない /favicon.ico を使ってしまう)
+   */
+  favicon?: string | null;
   /** 新しいタブで開く (既定: true) */
   newTab?: boolean;
-  class?: string;
+  className?: string;
 };
 
 const parseUrl = (url: string) => {
@@ -29,11 +36,11 @@ const parseUrl = (url: string) => {
 
 const GlobeIcon = () => (
   <svg
-    class={styles.fallbackIcon}
+    className={styles.fallbackIcon}
     viewBox="0 0 16 16"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.2"
+    strokeWidth="1.2"
     aria-hidden="true"
   >
     <circle cx="8" cy="8" r="6.5" />
@@ -55,40 +62,43 @@ export const LinkCard = ({
   siteName,
   favicon,
   newTab = true,
-  class: className,
+  className,
 }: LinkCardProps) => {
   const parsed = parseUrl(url);
   const host = parsed?.host ?? url;
-  const faviconSrc = favicon ?? (parsed ? new URL("/favicon.ico", parsed).href : undefined);
+  const faviconSrc =
+    favicon === null
+      ? undefined
+      : (favicon ?? (parsed ? new URL("/favicon.ico", parsed).href : undefined));
   return (
-    <div class={[styles.root, className].filter(Boolean).join(" ")}>
+    <div className={[styles.root, className].filter(Boolean).join(" ")}>
       <a
-        class={styles.link}
+        className={styles.link}
         href={url}
         target={newTab ? "_blank" : undefined}
         rel={newTab ? "noopener noreferrer" : undefined}
       >
-        <span class={styles.body}>
-          <span class={styles.title}>{title || url}</span>
-          {description ? <span class={styles.description}>{description}</span> : null}
-          <span class={styles.site}>
-            {/* NOTE: Markdown の本文 (サーバーで生成する HTML) でも使うため、JS を使わずに onerror の属性で切り替える */}
+        <span className={styles.body}>
+          <span className={styles.title}>{title || url}</span>
+          {description ? <span className={styles.description}>{description}</span> : null}
+          <span className={styles.site}>
+            {/* NOTE: 読み込めなかったときは data-failed を付け、CSS で地球儀のアイコンに切り替える */}
             {faviconSrc ? (
               <img
-                class={styles.favicon}
+                className={styles.favicon}
                 src={faviconSrc}
                 alt=""
                 loading="lazy"
-                onerror="this.setAttribute('data-failed','')"
+                onError={(event) => event.currentTarget.setAttribute("data-failed", "")}
               />
             ) : null}
             <GlobeIcon />
-            <span class={styles.siteName}>{siteName || host}</span>
+            <span className={styles.siteName}>{siteName || host}</span>
           </span>
-          {newTab ? <span class={visuallyHidden}>(新しいタブで開きます)</span> : null}
+          {newTab ? <span className={visuallyHidden}>(新しいタブで開きます)</span> : null}
         </span>
         {/* NOTE: タイトル等の文字で内容がわかるため、画像は装飾として扱う */}
-        {image ? <img class={styles.image} src={image} alt="" loading="lazy" /> : null}
+        {image ? <img className={styles.image} src={image} alt="" loading="lazy" /> : null}
       </a>
     </div>
   );

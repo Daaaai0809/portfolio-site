@@ -1,11 +1,20 @@
 {
-  "extends": "../../tsconfig.base.json",
+  // NOTE: .void/tsconfig.json は `bun --bun void prepare` か dev / build で生成される
+  "extends": ["@portfolio/void-config/tsconfig.json", "./.void/tsconfig.json"],
   "compilerOptions": {
-    "lib": ["ESNext", "DOM"],
-    "types": ["vite/client", "@cloudflare/workers-types"],
-    "jsx": "react-jsx",
-    "jsxImportSource": "hono/jsx"
+    // NOTE: DI (inversify) の @injectable / @inject は従来型 (TypeScript の experimentalDecorators) のデコレーターで動く。
+    //       bun test は extends (パッケージ経由の配列) をたどらないため、共通の設定ではなくここに書く
+    "experimentalDecorators": true
   },
-  "include": ["app/**/*.ts", "app/**/*.tsx", "vite.config.ts"],
-  "exclude": ["app/**/*.test.ts"]
+  "include": [
+    "src",
+    "pages",
+    "routes",
+    "db",
+    "middleware",
+    ".void/*.d.ts",
+    "vite.config.ts",
+    "void.config.ts"
+  ],
+  "exclude": ["src/**/*.test.ts"]
 }
