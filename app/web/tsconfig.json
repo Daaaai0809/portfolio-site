@@ -1,11 +1,15 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["ESNext", "DOM"],
-    "types": ["vite/client", "@cloudflare/workers-types"],
-    "jsx": "react-jsx",
-    "jsxImportSource": "hono/jsx"
-  },
-  "include": ["app/**/*.ts", "app/**/*.tsx", "vite.config.ts"],
-  "exclude": ["app/**/*.test.ts"]
+  // NOTE: .void/tsconfig.json は `bun --bun void prepare` か dev / build で生成される
+  "extends": ["@portfolio/void-config/tsconfig.json", "./.void/tsconfig.json"],
+  "include": [
+    "src",
+    "pages",
+    "routes",
+    "db",
+    "middleware",
+    ".void/*.d.ts",
+    "vite.config.ts",
+    "void.config.ts"
+  ],
+  "exclude": ["src/**/*.test.ts"]
 }

@@ -1,0 +1,43 @@
+{
+  "name": "@portfolio/void-config",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./vite": "./src/vite.ts",
+    "./tsconfig.json": "./tsconfig.app.json"
+  },
+  "scripts": {
+    "typecheck": "wireit",
+    "test": "wireit"
+  },
+  "wireit": {
+    "typecheck": {
+      "command": "tsc -p tsconfig.json",
+      "files": [
+        "src/**",
+        "tsconfig.json",
+        "../../tsconfig.base.json"
+      ],
+      "output": []
+    },
+    "test": {
+      "command": "bun test",
+      "files": [
+        "src/**",
+        "tsconfig.json"
+      ],
+      "output": []
+    }
+  },
+  "dependencies": {
+    "magic-string": "^0.30.21"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "peerDependencies": {
+    "vite": "^8.4.2"
+  }
+}
