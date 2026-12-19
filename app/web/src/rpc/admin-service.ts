@@ -1,6 +1,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { WebBindings } from "../bindings";
 import type { CareerController } from "../controller/career/careerController";
+import type { TagController } from "../controller/tag/tagController";
 import { createContainer } from "../di/container";
 import { TOKENS } from "../di/tokens";
 import {
@@ -11,7 +12,12 @@ import {
   uploadImage,
   type ServiceContext,
 } from "../services";
-import type { CareerInput, CareerReorderInput, ImageUploadInput } from "@portfolio/schema";
+import type {
+  CareerInput,
+  CareerReorderInput,
+  ImageUploadInput,
+  TagInput,
+} from "@portfolio/schema";
 
 // NOTE: Admin Worker 専用の RPC エントリポイント。Service Binding (PORTFOLIO_WEB) 経由でのみ呼び出され、公開ルートからは到達しない
 // 各メソッドはサービス層を audience: "admin" で呼び出し、例外を投げずに Result を返す
@@ -24,6 +30,10 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 
   #careers(): CareerController {
     return createContainer(this.env, "admin").get<CareerController>(TOKENS.CAREER_CONTROLLER);
+  }
+
+  #tags(): TagController {
+    return createContainer(this.env, "admin").get<TagController>(TOKENS.TAG_CONTROLLER);
   }
 
   /** 疎通確認 (D1 への接続も確認する) */
@@ -75,8 +85,37 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   async reorderCareers(ids: CareerReorderInput) {
     return this.#careers().reorder(ids);
   }
+
+  /** タグの一覧 (タグ名の順) と、タグごとのブログの件数 (下書きを含む) */
+  async listTags() {
+    return this.#tags().list();
+  }
+
+  /** タグの詳細と、紐づくブログの件数 (下書きを含む)。削除の確認に使う */
+  async getTag(id: string) {
+    return this.#tags().get(id);
+  }
+
+  /** タグを作成する。タグ名が重複したら CONFLICT */
+  async createTag(input: TagInput) {
+    return this.#tags().create(input);
+  }
+
+  /** タグ名を変更する。ほかのタグと重複したら CONFLICT */
+  async updateTag(id: string, input: TagInput) {
+    return this.#tags().update(id, input);
+  }
+
+  /** タグを物理削除する (ブログとの紐づけも消える。ブログは残る) */
+  async deleteTag(id: string) {
+    return this.#tags().delete(id);
+  }
 }
 
 export type { CareerOutput as Career } from "../usecase/career/careerInteractor";
+export type {
+  TagOutput as Tag,
+  TagWithBlogCountOutput as TagWithBlogCount,
+} from "../usecase/tag/tagInteractor";
 export type { HealthStatus } from "../services/health";
 export type { UploadedImage } from "../services/image";
