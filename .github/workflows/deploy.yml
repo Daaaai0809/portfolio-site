@@ -102,7 +102,7 @@ jobs:
           # NOTE: void deploy はアップロードしたバージョンの起動を workers.dev の URL で確認する。プレビュー用 URL がないときは
           #       アカウントのサブドメインから URL を組み立てるが、サブドメインはローカルにしか保存されないため CI では渡す (#97)
           #       (portfolio-web-dev.<サブドメイン>.workers.dev のサブドメイン。秘密情報ではない)
-          CLOUDFLARE_WORKERS_SUBDOMAIN: dai-tsuruga
+          CLOUDFLARE_WORKERS_SUBDOMAIN: daaaai0809
           SCRIPT: ${{ needs.changes.outputs.target == 'production' && 'deploy:prod' || 'deploy:dev' }}
         run: bun run "$SCRIPT"
 
