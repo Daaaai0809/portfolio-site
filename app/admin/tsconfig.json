@@ -7,6 +7,15 @@
     //       たどらないため、共通の設定ではなくここに書く
     "experimentalDecorators": true
   },
-  "include": ["src", "pages", "middleware", ".void/*.d.ts", "vite.config.ts", "void.config.ts"],
+  "include": [
+    "src",
+    "pages",
+    "routes",
+    "middleware",
+    ".storybook",
+    ".void/*.d.ts",
+    "vite.config.ts",
+    "void.config.ts"
+  ],
   "exclude": ["src/**/*.test.ts"]
 }

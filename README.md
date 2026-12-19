@@ -124,6 +124,9 @@ export default defineConfig({
 - 401 / 403 は `HttpError` (`src/lib/http-error.ts`) を投げて `pages/_error.tsx` で表示する (Void は `status` と `getResponse()` を持つ例外で `_error` を描画する。`hono` に直接依存しないため `HTTPException` の代わりに使う)
 - Void は静的アセットも Worker を通す (`run_worker_first`) ため、Vite のビルド成果物 (`/assets/*`) と `/favicon.ico` は middleware の検証から外している (401 / 403 の画面の CSS を読めるようにするため。データは含まず、本番ではエッジの Access も保護している)
 - `PORTFOLIO_ENV` で Worker 名・Service Binding の接続先・Access の設定を切り替える。`workers_dev` / `preview_urls` は無効にしている
+- 管理画面はダッシュボードとして状態を持つため、island ではなく通常のページ (全体をハイドレーションし、Void Router で遷移する) にする。全ページ共通のサイドバーは `pages/layout.tsx` (ログイン中のアカウントは Access の middleware が `shared` に入れる)
+- ブラウザからの保存は `routes/api/` の API ルート (`src/repositories/` の api client から呼ぶ) で受ける。状態を変えるリクエストは `routes/api/_middleware.ts` で同じオリジンからのものか確かめる (CSRF 対策。`hono/csrf` の代わり)
+- admin 特有のコンポーネント (`src/components/`) の Storybook は `bun run --cwd app/admin storybook` (http://localhost:6008)
 
 ## スクリプト
 

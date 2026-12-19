@@ -13,6 +13,8 @@ declare module "void" {
   interface CloudContextVariables {
     /** Access でログインしたユーザー (Void の内部エンドポイント以外のすべてのリクエストで設定される) */
     accessUser: AccessUser;
+    /** ページ (レイアウト) に渡すデータ (useShared で読む)。ログインを確認できたときだけ設定する */
+    shared: { login: string } | undefined;
   }
 }
 
@@ -45,6 +47,7 @@ export default defineMiddleware(async (c, next) => {
 
   if (import.meta.env.DEV) {
     c.set("accessUser", { login: c.env.ALLOWED_GITHUB_LOGIN, email: "dev@localhost" });
+    c.set("shared", { login: c.env.ALLOWED_GITHUB_LOGIN });
     await next();
     return;
   }
@@ -52,6 +55,7 @@ export default defineMiddleware(async (c, next) => {
   try {
     const user = await authenticate(c.req.header(ACCESS_JWT_HEADER), readAccessConfig(c.env));
     c.set("accessUser", user);
+    c.set("shared", { login: user.login });
   } catch (e) {
     if (e instanceof AccessUnauthorizedError) {
       console.warn(e.message);

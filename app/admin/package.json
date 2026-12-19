@@ -12,7 +12,9 @@
     "deploy:dev": "wireit",
     "deploy:prod": "wireit",
     "void:dev": "bun ../../pkg/void-config/src/void-env.ts dev",
-    "void:prod": "bun ../../pkg/void-config/src/void-env.ts production"
+    "void:prod": "bun ../../pkg/void-config/src/void-env.ts production",
+    "storybook": "wireit",
+    "build:storybook": "wireit"
   },
   "wireit": {
     "dev": {
@@ -35,6 +37,7 @@
       "files": [
         "src/**",
         "pages/**",
+        "routes/**",
         "middleware/**",
         "public/**",
         "vite.config.ts",
@@ -69,6 +72,7 @@
       "command": "bun --bun void prepare",
       "files": [
         "pages/**",
+        "routes/**",
         "middleware/**",
         "void.config.ts"
       ],
@@ -82,13 +86,15 @@
       "files": [
         "src/**",
         "pages/**",
+        "routes/**",
         "middleware/**",
         "vite.config.ts",
         "void.config.ts",
         "tsconfig.json",
         "../web/src/**",
         "../../pkg/*/src/**",
-        "../../pkg/void-config/tsconfig.app.json"
+        "../../pkg/void-config/tsconfig.app.json",
+        ".storybook/**"
       ],
       "output": [],
       "dependencies": [
@@ -109,6 +115,26 @@
     },
     "deploy:prod": {
       "command": "bun ../../pkg/void-config/src/void-env.ts production deploy --platform cloudflare"
+    },
+    "storybook": {
+      "command": "storybook dev --port 6008 --no-open",
+      "service": {
+        "readyWhen": {
+          "lineMatches": "Local:"
+        }
+      }
+    },
+    "build:storybook": {
+      "command": "storybook build --output-dir storybook-static",
+      "files": [
+        "src/**",
+        ".storybook/**",
+        "tsconfig.json",
+        "../../pkg/*/src/**"
+      ],
+      "output": [
+        "storybook-static/**"
+      ]
     }
   },
   "dependencies": {
@@ -116,18 +142,24 @@
     "@portfolio/ui": "workspace:*",
     "@vanilla-extract/css": "^1.21.3",
     "@void/react": "catalog:",
+    "inversify": "^8.3.1",
     "jose": "^6.3.1",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "reflect-metadata": "^0.2.2",
     "void": "catalog:"
   },
   "devDependencies": {
     "@portfolio/void-config": "workspace:*",
     "@portfolio/web": "workspace:*",
+    "@storybook/addon-a11y": "^11.0.6",
+    "@storybook/addon-docs": "^11.0.6",
+    "@storybook/react-vite": "^11.0.6",
     "@types/bun": "^1.4.5",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vanilla-extract/vite-plugin": "^5.2.6",
+    "storybook": "^11.0.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   }
