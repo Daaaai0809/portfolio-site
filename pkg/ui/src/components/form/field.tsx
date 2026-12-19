@@ -1,5 +1,5 @@
 import type { FieldErrors } from "@portfolio/schema";
-import type { Child } from "hono/jsx";
+import type { ReactNode } from "react";
 import * as styles from "./form.css";
 
 /** フィールドのエラー。pkg/schema の FieldErrors (name で引く) か、メッセージの配列をそのまま渡せる */
@@ -22,7 +22,7 @@ export const fieldControlProps = ({
   required,
 }: {
   id: string;
-  description?: Child;
+  description?: ReactNode;
   errors: readonly string[];
   required?: boolean;
 }) => {
@@ -42,14 +42,14 @@ export const fieldControlProps = ({
 export type FieldProps = {
   /** 入力欄の id。ラベル・補足・エラーの id はこれを元に決める */
   id: string;
-  label: Child;
+  label: ReactNode;
   /** 必須表示 (「必須」のバッジ) を出す。入力欄の required は fieldControlProps で付ける */
   required?: boolean;
   /** 入力欄の下に出す補足テキスト */
-  description?: Child;
+  description?: ReactNode;
   errors?: readonly string[];
-  children: Child;
-  class?: string;
+  children: ReactNode;
+  className?: string;
 };
 
 /**
@@ -64,30 +64,30 @@ export const Field = ({
   description,
   errors = [],
   children,
-  class: className,
+  className,
 }: FieldProps) => (
-  <div class={[styles.field, className].filter(Boolean).join(" ")}>
-    <div class={styles.labelRow}>
-      <label class={styles.label} for={id}>
+  <div className={[styles.field, className].filter(Boolean).join(" ")}>
+    <div className={styles.labelRow}>
+      <label className={styles.label} htmlFor={id}>
         {label}
       </label>
       {/* NOTE: 入力欄の required / aria-required で必須は読み上げられるため、バッジは読み上げない */}
       {required ? (
-        <span class={styles.requiredBadge} aria-hidden="true">
+        <span className={styles.requiredBadge} aria-hidden="true">
           必須
         </span>
       ) : null}
     </div>
     {children}
     {description ? (
-      <p class={styles.description} id={`${id}-description`}>
+      <p className={styles.description} id={`${id}-description`}>
         {description}
       </p>
     ) : null}
     {errors.length > 0 ? (
-      <ul class={styles.errorList} id={`${id}-error`}>
+      <ul className={styles.errorList} id={`${id}-error`}>
         {errors.map((message) => (
-          <li>{message}</li>
+          <li key={message}>{message}</li>
         ))}
       </ul>
     ) : null}
