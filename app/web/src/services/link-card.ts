@@ -21,8 +21,9 @@ const USER_AGENT = "Mozilla/5.0 (compatible; PortfolioLinkCard/1.0)";
 
 type CachedOgp = { ok: true; data: LinkCardData } | { ok: false };
 
+// NOTE: 保存する内容の形を変えたら v を上げる (古い形のキャッシュを読まないため)。v2: 読み込めない favicon を null にする
 const cacheKey = (url: string) =>
-  new Request(`https://link-card.cache/ogp?url=${encodeURIComponent(url)}`);
+  new Request(`https://link-card.cache/ogp?v=2&url=${encodeURIComponent(url)}`);
 
 /** Cache API (Workers の caches.default)。ない実行環境 (bun test など) ではキャッシュしない */
 const cacheStorage = (): Cache | undefined =>
@@ -118,11 +119,13 @@ const isLoadableFavicon = async (url: string): Promise<boolean> => {
   }
 };
 
-/** favicon を読み込めなければ省く */
-const withLoadableFavicon = async (data: LinkCardData): Promise<LinkCardData> => {
-  if (!data.favicon || (await isLoadableFavicon(data.favicon))) return data;
-  const { favicon: _, ...rest } = data;
-  return rest;
+/**
+ * 読み込める favicon を決める。<link rel="icon"> がなければサイトの /favicon.ico を確認する
+ * どちらも読み込めなければ null にする (LinkCard は favicon を省略すると確認していない /favicon.ico を使うため)
+ */
+const withLoadableFavicon = async (data: LinkCardData, pageUrl: string): Promise<LinkCardData> => {
+  const candidate = data.favicon ?? new URL("/favicon.ico", pageUrl).href;
+  return { ...data, favicon: (await isLoadableFavicon(candidate)) ? candidate : null };
 };
 
 const fetchOgp = async (url: string): Promise<CachedOgp> => {
@@ -137,7 +140,7 @@ const fetchOgp = async (url: string): Promise<CachedOgp> => {
     const html = await readHtml(fetched.response);
     // NOTE: カードのリンク先は、リダイレクト後ではなく本文に書かれた URL にする
     // NOTE: favicon の確認の結果も OGP と一緒にキャッシュする
-    const data = await withLoadableFavicon(parseOgp(html, fetched.url));
+    const data = await withLoadableFavicon(parseOgp(html, fetched.url), fetched.url);
     return { ok: true, data: { ...data, url } };
   } catch (e) {
     console.warn("OGP の取得に失敗しました", url, e instanceof Error ? e.message : e);
@@ -150,13 +153,14 @@ const getOgp = async (url: string): Promise<LinkCardData> => {
   const result = cached ?? (await fetchOgp(url));
   if (!cached) await writeCache(url, result).catch(() => {});
   // NOTE: 取得できなかったときも URL だけのカードとして表示できるよう、URL だけを返す
-  return result.ok ? result.data : { url };
+  //       favicon は確認していないため null にする (サーバーで描画するため、読み込めない画像を出さない)
+  return result.ok ? result.data : { url, favicon: null };
 };
 
 /**
  * Markdown の「URL だけの行」の URL (@portfolio/markdown の extractLinkCardUrls) の OGP を取得する
  *
- * 結果は Cache API に保存する (成功: 7 日 / 失敗: 1 時間)。取得できなかった URL は { url } だけを返す
+ * 結果は Cache API に保存する (成功: 7 日 / 失敗: 1 時間)。取得できなかった URL は { url, favicon: null } だけを返す
  */
 export const getLinkCards = (_ctx: ServiceContext, urls: string[]): Promise<Result<LinkCards>> =>
   withInput(linkCardUrlsSchema, urls, async (input) => {

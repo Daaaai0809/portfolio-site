@@ -74,8 +74,17 @@ export const Variations: Story = {
         description="Web framework built on Web Standards"
         siteName="GitHub"
       />
-      <p className={s.caption}>favicon を読み込めない (地球儀のアイコン)</p>
-      <LinkCard url={args.url} title={args.title} description={args.description} />
+      <p className={s.caption}>favicon を読み込めない (地球儀のアイコン。ブラウザ上で切り替える)</p>
+      <LinkCard
+        url="https://example.com/"
+        title={args.title}
+        description={args.description}
+        favicon="https://example.com/missing-favicon.ico"
+      />
+      <p className={s.caption}>
+        favicon なし (null。サーバーで確認済み。JS なしでも地球儀のアイコン)
+      </p>
+      <LinkCard url={args.url} title={args.title} description={args.description} favicon={null} />
       <p className={s.caption}>OGP を取得できなかった (URL だけ)</p>
       <LinkCard url="https://example.com/very/long/path/that/has/no/ogp/information/at/all?query=string" />
       <p className={s.caption}>幅が狭い (画像を出さない)</p>

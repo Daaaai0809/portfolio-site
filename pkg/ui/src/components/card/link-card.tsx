@@ -12,12 +12,14 @@ export type LinkCardProps = {
   /** サイト名 (og:site_name)。ない場合はホスト名を表示する */
   siteName?: string;
   /**
-   * ファビコンの URL。省略時はサイトの /favicon.ico。読み込めないときは地球儀のアイコンを出す
+   * ファビコンの URL。省略時はサイトの /favicon.ico。null のときは地球儀のアイコンを出す
+   * 読み込めないときも地球儀のアイコンを出す
    *
    * NOTE: 読み込めないときの切り替えは onError (ブラウザ上の JS) で行うため、サーバーだけで描画するページでは効かない。
-   *       そのため、サーバーで描画する側 (OGP を取得する web) で、取得できたファビコンだけを渡すこと
+   *       そのため、サーバーで描画する側 (OGP を取得する web) では読み込めることを確認した URL を渡し、
+   *       読み込めるものがなければ null を渡すこと (省略すると、確認していない /favicon.ico を使ってしまう)
    */
-  favicon?: string;
+  favicon?: string | null;
   /** 新しいタブで開く (既定: true) */
   newTab?: boolean;
   className?: string;
@@ -64,7 +66,10 @@ export const LinkCard = ({
 }: LinkCardProps) => {
   const parsed = parseUrl(url);
   const host = parsed?.host ?? url;
-  const faviconSrc = favicon ?? (parsed ? new URL("/favicon.ico", parsed).href : undefined);
+  const faviconSrc =
+    favicon === null
+      ? undefined
+      : (favicon ?? (parsed ? new URL("/favicon.ico", parsed).href : undefined));
   return (
     <div className={[styles.root, className].filter(Boolean).join(" ")}>
       <a
