@@ -53,7 +53,8 @@ const target: TargetConfig = targets[targetName as Target];
 
 export default defineConfig({
   head: {
-    htmlAttrs: { lang: "en" },
+    // NOTE: 管理画面は日本語
+    htmlAttrs: { lang: "ja" },
     meta: [
       { charset: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1.0" },
