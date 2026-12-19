@@ -1,4 +1,4 @@
-import type { Child, JSX } from "hono/jsx";
+import type { ReactNode, JSX } from "react";
 import { errorsFor, Field, fieldControlProps, type FieldErrorsProp } from "./field";
 import { Input, Textarea } from "./input";
 
@@ -7,12 +7,12 @@ type FieldOwnProps = {
   name: string;
   /** 省略時は name */
   id?: string;
-  label: Child;
+  label: ReactNode;
   required?: boolean;
-  description?: Child;
+  description?: ReactNode;
   errors?: FieldErrorsProp;
   /** フィールド全体 (Field) に付けるクラス */
-  class?: string;
+  className?: string;
 };
 
 type Controlled<E extends keyof JSX.IntrinsicElements, K extends string = never> = FieldOwnProps &
@@ -20,11 +20,11 @@ type Controlled<E extends keyof JSX.IntrinsicElements, K extends string = never>
 
 /** props をフィールド (Field) 用と入力欄用に分け、入力欄に name・id・aria 属性を付ける */
 const splitFieldProps = <P extends FieldOwnProps>(props: P) => {
-  const { name, id, label, required, description, errors, class: className, ...rest } = props;
+  const { name, id, label, required, description, errors, className, ...rest } = props;
   const fieldId = id ?? name;
   const messages = errorsFor(errors, name);
   return {
-    field: { id: fieldId, label, required, description, errors: messages, class: className },
+    field: { id: fieldId, label, required, description, errors: messages, className },
     control: {
       ...rest,
       name,

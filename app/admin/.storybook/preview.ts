@@ -1,6 +1,6 @@
-import type { Preview } from "@storybook/html-vite";
-// NOTE: アプリと同じく、pkg/ui のスタイルと admin の *.css.ts をまとめて読み込む
-import "../app/style";
+import type { Preview } from "@storybook/react-vite";
+// NOTE: アプリのページと同じく、pkg/ui のスタイル (リセット・トークン・コンポーネント) を読み込む
+import "@portfolio/ui/styles";
 
 const preview: Preview = {
   parameters: {

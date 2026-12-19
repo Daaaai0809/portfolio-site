@@ -3,23 +3,28 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./rpc": "./app/rpc/admin-service.ts"
+    "./rpc": "./src/rpc/admin-service.ts"
   },
   "scripts": {
     "dev": "wireit",
     "build": "wireit",
     "preview": "wireit",
+    "prepare:void": "wireit",
     "typecheck": "wireit",
     "test": "wireit",
     "migrate:local": "wireit",
-    "migrate:dev": "wireit",
-    "migrate:prod": "wireit",
     "deploy:dev": "wireit",
-    "deploy:prod": "wireit"
+    "deploy:prod": "wireit",
+    "void:dev": "bun ../../pkg/void-config/src/void-env.ts dev",
+    "void:prod": "bun ../../pkg/void-config/src/void-env.ts production"
   },
   "wireit": {
     "dev": {
+      "#comment": "Vite は Node で動かす (bun --bun vite では miniflare に接続できない)。dev registry に登録されるため、admin から Service Binding (AdminService) で呼び出せる。dev registry は admin (wrangler) と同じ場所 (リポジトリの .wrangler/dev-registry) にする",
       "command": "vite --port 5173",
+      "env": {
+        "CLOUDFLARE_DEV_REGISTRY_PATH": "../../.wrangler/dev-registry"
+      },
       "service": {
         "readyWhen": {
           "lineMatches": "Local:"
@@ -30,24 +35,33 @@
       ]
     },
     "build": {
-      "command": "vite build --mode client && vite build",
+      "command": "vite build",
       "files": [
-        "app/**",
+        "src/**",
+        "pages/**",
+        "routes/**",
+        "db/**",
         "public/**",
         "vite.config.ts",
+        "void.config.ts",
         "tsconfig.json",
-        "../../pkg/*/src/**"
+        "../../pkg/*/src/**",
+        "../../pkg/void-config/tsconfig.app.json"
       ],
       "output": [
+        ".cloudflare/**",
         "dist/**"
       ]
     },
     "preview": {
-      "#comment": "ビルド済みの Worker を wrangler dev で起動する。dev registry に登録されるため、admin から Service Binding (AdminService) で呼び出せる",
-      "command": "wrangler dev --port 8800",
+      "#comment": "ビルド済みの Worker を vite preview (miniflare) で起動する。dev registry に登録されるため、admin から Service Binding (AdminService) で呼び出せる",
+      "command": "vite preview --port 8800",
+      "env": {
+        "CLOUDFLARE_DEV_REGISTRY_PATH": "../../.wrangler/dev-registry"
+      },
       "service": {
         "readyWhen": {
-          "lineMatches": "Ready on"
+          "lineMatches": "Local:"
         }
       },
       "dependencies": [
@@ -55,75 +69,88 @@
         "migrate:local"
       ]
     },
+    "prepare:void": {
+      "#comment": "Void の型 (.void/) を生成する。.void/ は Git に含めないため、型チェックの前に生成する",
+      "command": "bun --bun void prepare",
+      "files": [
+        "pages/**",
+        "routes/**",
+        "db/**",
+        "middleware/**",
+        "void.config.ts",
+        "../../pkg/db/src/**"
+      ],
+      "output": [
+        ".void/*.d.ts",
+        ".void/tsconfig.json"
+      ]
+    },
     "typecheck": {
       "command": "tsc -p tsconfig.json",
       "files": [
-        "app/**",
+        "src/**",
+        "pages/**",
+        "routes/**",
+        "db/**",
+        "public/**",
         "vite.config.ts",
+        "void.config.ts",
         "tsconfig.json",
-        "../../tsconfig.base.json",
-        "../../pkg/*/src/**"
+        "../../pkg/*/src/**",
+        "../../pkg/void-config/tsconfig.app.json"
       ],
-      "output": []
+      "output": [],
+      "dependencies": [
+        "prepare:void"
+      ]
     },
     "test": {
       "command": "bun test",
       "files": [
-        "app/**",
+        "src/**",
         "tsconfig.json"
       ],
       "output": []
     },
     "migrate:local": {
-      "command": "wrangler d1 migrations apply DB --local",
+      "#comment": "void db migrate は db/migrations (pkg/db/migrations へのシンボリックリンク) を読む",
+      "command": "bun --bun void db migrate",
       "files": [
         "../../pkg/db/migrations/**"
       ],
       "output": []
     },
-    "migrate:dev": {
-      "command": "wrangler d1 migrations apply DB --remote --env dev"
-    },
-    "migrate:prod": {
-      "command": "wrangler d1 migrations apply DB --remote --env production"
-    },
     "deploy:dev": {
-      "command": "wrangler deploy --env dev",
-      "dependencies": [
-        "build",
-        "migrate:dev"
-      ]
+      "#comment": "void deploy はマイグレーション (db/migrations) も適用する。void.lock.json は環境ごとに void.lock.<env>.json に分けて切り替える (pkg/void-config/src/void-env.ts)",
+      "command": "bun ../../pkg/void-config/src/void-env.ts dev deploy --platform cloudflare"
     },
     "deploy:prod": {
-      "command": "wrangler deploy --env production",
-      "dependencies": [
-        "build",
-        "migrate:prod"
-      ]
+      "command": "bun ../../pkg/void-config/src/void-env.ts production deploy --platform cloudflare"
     }
   },
   "dependencies": {
     "@portfolio/db": "workspace:*",
-    "@portfolio/markdown": "workspace:*",
     "@portfolio/schema": "workspace:*",
     "@portfolio/ui": "workspace:*",
     "@vanilla-extract/css": "^1.21.3",
+    "@void/react": "catalog:",
     "drizzle-orm": "^0.45.4",
     "entities": "^9.0.0",
-    "hono": "^5.0.2",
-    "honox": "^0.1.63",
     "inversify": "^8.3.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "reflect-metadata": "^0.2.2",
+    "void": "catalog:",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261210.1",
-    "@hono/vite-build": "^1.13.0",
-    "@hono/vite-dev-server": "^0.26.1",
+    "@portfolio/void-config": "workspace:*",
     "@types/bun": "^1.4.5",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "@vanilla-extract/vite-plugin": "^5.2.6",
+    "miniflare": "^5.20261208.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2",
-    "wrangler": "^4.173.1"
+    "vite": "^8.4.2"
   }
 }
