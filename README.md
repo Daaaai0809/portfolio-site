@@ -178,14 +178,29 @@ cd app/admin && bun run deploy:dev
   cd app/admin && read -rs CF_ACCESS_CLIENT_ID && read -rs CF_ACCESS_CLIENT_SECRET && export CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET CF_ACCESS_READINESS_ORIGIN=https://dev-admin.kabos-dev.com && bun run deploy:dev
   ```
 
-### CI から deploy する場合
+### 自動 deploy (GitHub Actions)
 
-ワークフローはまだ作っていない。作るときは次を満たす。
+`.github/workflows/deploy.yml` が push に応じて deploy する。
 
-- Node.js 24.22 以上 / 26.12 以上を入れる (`actions/setup-node` で `node-version: lts/*`、`check-latest: true`)。Bun も入れて `bun install` する
-- `CLOUDFLARE_API_TOKEN` をリポジトリの secret に登録する。権限は Workers Scripts (初回の作成は Admin、以降は Edit)・Workers Routes (kabos-dev.com のゾーン)・D1・R2
-- admin の deploy には `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` (Service Token) も secret に登録し、`CF_ACCESS_READINESS_ORIGIN` に admin のドメインを渡す
-- 型チェックを先に行う場合は `bun --bun void prepare` で `.void/` の型を生成する
+| ブランチ  | 環境       |
+| --------- | ---------- |
+| `develop` | dev        |
+| `main`    | production |
+
+- 変更されたファイルから deploy するアプリを判定する (`pkg/void-config/src/deploy-targets.ts`)。両方のときは web → admin の順に deploy する (admin が web の新しい RPC を呼ぶ変更のため)
+  - web: `app/web/`・`pkg/db/`・`pkg/schema/`・`pkg/ui/`・`pkg/markdown/`・`pkg/void-config/`
+  - admin: `app/admin/`・`pkg/schema/`・`pkg/ui/`・`pkg/void-config/` (web の `AdminService` は型しか使わないため `app/web/` は見ない)
+  - 両方: `package.json`・`bun.lock`・`.github/workflows/deploy.yml`
+  - Storybook (`*.stories.tsx`・`.storybook/`)・テスト (`*.test.ts`)・ドキュメント (`*.md`・`*.mdx`) だけの変更では deploy しない
+  - 差分を取れないとき (ブランチの初回の push・force push) と手動実行 (`workflow_dispatch`) は両方を deploy する
+- void deploy は Node で動かすため、`actions/setup-node` で Node 26 (最新) を入れる
+- production は Access の設定が済むまで deploy しない。リポジトリの変数 `PRODUCTION_DEPLOY_ENABLED` を `true` にすると有効になる
+- secret は GitHub の Environment (`dev` / `production`) ごとに登録する
+
+  | secret                                            | 内容                                                                                                                      |
+  | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | `CLOUDFLARE_API_TOKEN`                            | Workers Scripts (初回の作成は Admin、以降は Edit)・Workers Routes (kabos-dev.com のゾーン)・D1・R2 の権限を持つ API Token |
+  | `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | admin の readiness の確認に使う Access の Service Token (`portfolio-deploy`)                                              |
 
 ### 作成済みの Cloudflare のリソース
 
