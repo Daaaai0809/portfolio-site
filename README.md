@@ -129,24 +129,26 @@ export default defineConfig({
 
 ルートで実行する。依存するスクリプトは wireit が解決する。
 
-| コマンド                          | 内容                                                                                                                                                     |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run start`                   | web (http://localhost:5173) / admin (http://localhost:5174) を Vite で起動する。admin の Service Binding (AdminService) は web の dev サーバーにつながる |
-| `bun run start:web`               | web のみを Vite で起動する                                                                                                                               |
-| `bun run start:admin`             | admin を起動する (Service Binding の接続先・画像の配信元として web の dev サーバーも起動する)                                                            |
-| `bun run storybook`               | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                   |
-| `bun run build:storybook`         | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                         |
-| `bun run build`                   | web / admin をビルドする                                                                                                                                 |
-| `bun run typecheck`               | 全パッケージを型チェックする                                                                                                                             |
-| `bun run test`                    | テストを実行する (bun test)                                                                                                                              |
-| `bun run lint` / `lint:fix`       | oxlint                                                                                                                                                   |
-| `bun run format` / `format:check` | oxfmt                                                                                                                                                    |
-| `bun run db:generate`             | `pkg/db/src/schema` からマイグレーションを生成する                                                                                                       |
-| `bun run db:migrate:local`        | ローカルの D1 にマイグレーションを適用する (`void db migrate`)                                                                                           |
+| コマンド                              | 内容                                                                                                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run start`                       | web (http://localhost:5173) / admin (http://localhost:5174) を Vite で起動する。admin の Service Binding (AdminService) は web の dev サーバーにつながる                     |
+| `bun run start:web`                   | web のみを Vite で起動する                                                                                                                                                   |
+| `bun run start:admin`                 | admin を起動する (Service Binding の接続先・画像の配信元として web の dev サーバーも起動する)                                                                                |
+| `bun run storybook`                   | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                                       |
+| `bun run build:storybook`             | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                                             |
+| `bun run build`                       | web / admin をビルドする                                                                                                                                                     |
+| `bun run typecheck`                   | 全パッケージを型チェックする                                                                                                                                                 |
+| `bun run test`                        | テストを実行する (bun test)                                                                                                                                                  |
+| `bun run lint` / `lint:fix`           | oxlint                                                                                                                                                                       |
+| `bun run format` / `format:check`     | oxfmt                                                                                                                                                                        |
+| `bun run db:generate [--name <名前>]` | `pkg/db/src/schema` からマイグレーションを生成する。既存のマイグレーションとの差分だけを次の番号で生成する (差分がなければ何も生成しない)。`--name` でファイル名を指定できる |
+| `bun run db:migrate:local`            | ローカルの D1 にマイグレーションを適用する (`void db migrate`)                                                                                                               |
 
 ビルド済みの Worker を動かす場合は `bun run --cwd app/admin preview` (`vite preview`。web: 8800 / admin: 8801)。admin は Access の JWT を検証するため、Access の設定がないローカルでは 500 になる。ローカルでアップロードした画像は web の dev サーバー (`http://localhost:5173/assets`) から配信するため、preview では表示されない。
 
 > bun は wireit が公式に対応するパッケージマネージャーではないため、実行時に `Wireit could not identify the npm user agent` という警告が出るが、動作に問題はない。
+
+> `db:generate` は wireit を通さず drizzle-kit を直接実行する。wireit は `output` に指定したファイルを実行前に削除するため既存のマイグレーションが消えてしまうこと、また bun が `--` を落とすため `--name` などの引数を wireit 経由では drizzle-kit に渡せないことが理由。
 
 ## 環境
 
