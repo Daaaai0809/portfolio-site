@@ -6,7 +6,7 @@ export const NAV_ITEMS: readonly { label: string; href?: string }[] = [
   { label: "ホーム", href: "/" },
   { label: "経歴", href: "/careers" },
   { label: "ブログ" },
-  { label: "タグ" },
+  { label: "タグ", href: "/tags" },
   { label: "Product" },
   { label: "使用技術" },
 ];
