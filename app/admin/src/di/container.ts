@@ -2,12 +2,16 @@ import "reflect-metadata";
 import { Container } from "inversify";
 import type { Audience } from "../controller/baseController";
 import { CareerController } from "../controller/career/careerController";
+import { TagController } from "../controller/tag/tagController";
 import type { ICareerRepository } from "../domain/career/careerRepository";
 import type { IStorage } from "../domain/storage/storage";
+import type { ITagRepository } from "../domain/tag/tagRepository";
 import type { AdminServiceStub } from "../infra/portfolioWeb/adminService";
 import { CareerRepository } from "../infra/portfolioWeb/career/careerRepository";
 import { FileStorage } from "../infra/portfolioWeb/storage/fileStorage";
+import { TagRepository } from "../infra/portfolioWeb/tag/tagRepository";
 import { CareerInteractor, type ICareerInteractor } from "../usecase/career/careerInteractor";
+import { type ITagInteractor, TagInteractor } from "../usecase/tag/tagInteractor";
 import { TOKENS } from "./tokens";
 
 /**
@@ -26,12 +30,15 @@ export const createContainer = (env: AdminBindings, audience: Audience = "admin"
   // Infra
   container.bind<ICareerRepository>(TOKENS.CAREER_REPOSITORY).to(CareerRepository);
   container.bind<IStorage>(TOKENS.STORAGE).to(FileStorage);
+  container.bind<ITagRepository>(TOKENS.TAG_REPOSITORY).to(TagRepository);
 
   // Usecase
   container.bind<ICareerInteractor>(TOKENS.CAREER_INTERACTOR).to(CareerInteractor);
+  container.bind<ITagInteractor>(TOKENS.TAG_INTERACTOR).to(TagInteractor);
 
   // Controller
   container.bind<CareerController>(TOKENS.CAREER_CONTROLLER).to(CareerController);
+  container.bind<TagController>(TOKENS.TAG_CONTROLLER).to(TagController);
 
   return container;
 };
@@ -39,3 +46,7 @@ export const createContainer = (env: AdminBindings, audience: Audience = "admin"
 /** 経歴の Controller */
 export const careerController = (env: AdminBindings): CareerController =>
   createContainer(env).get<CareerController>(TOKENS.CAREER_CONTROLLER);
+
+/** タグの Controller */
+export const tagController = (env: AdminBindings): TagController =>
+  createContainer(env).get<TagController>(TOKENS.TAG_CONTROLLER);
