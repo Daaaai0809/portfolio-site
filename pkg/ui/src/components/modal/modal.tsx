@@ -1,6 +1,9 @@
-import type { Child } from "hono/jsx";
-import { useEffect, useRef } from "hono/jsx";
+import type { MouseEvent, PointerEvent, ReactNode, SyntheticEvent } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import * as styles from "./modal.css";
+
+const FOCUSABLE =
+  "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 export type ModalProps = {
   /** dialog の id。タイトル・説明の id (aria-labelledby / aria-describedby) はこれを元に決める */
@@ -8,12 +11,12 @@ export type ModalProps = {
   open: boolean;
   /** Esc・背景のクリック・閉じるボタンで呼ばれる。open を false にする */
   onClose: () => void;
-  title: Child;
+  title: ReactNode;
   /** タイトルの下の説明 (aria-describedby) */
-  description?: Child;
-  children?: Child;
+  description?: ReactNode;
+  children?: ReactNode;
   /** 下部のボタン等 */
-  footer?: Child;
+  footer?: ReactNode;
   size?: "sm" | "md" | "lg";
   /** 背景のクリックで閉じる (既定: true) */
   closeOnBackdrop?: boolean;
@@ -29,7 +32,7 @@ export type ModalProps = {
  * - open / onClose で開閉を制御する。ブラウザ上で動くため、アプリでは island (app/islands/) から使う
  * - showModal() により、開いている間は後ろのページが操作できなくなり (inert)、フォーカスはモーダル内に閉じ込められる。
  *   閉じるとフォーカスは開く前の要素に戻る
- * - 最初にフォーカスする要素には autofocus を付ける (付けなければ最初のフォーカスできる要素)
+ * - 最初にフォーカスする要素には autoFocus を付ける (付けなければ最初のフォーカスできる要素)
  * - Esc・背景のクリック・閉じるボタンで onClose を呼ぶ
  */
 export const Modal = ({
@@ -49,31 +52,53 @@ export const Modal = ({
   // NOTE: 背景を押したかどうか。モーダル内で押して背景の上で離した (文字の選択をはみ出させた等) ときは閉じない
   const pressedOnBackdrop = useRef(false);
 
-  useEffect(() => {
+  // NOTE: 中身は showModal() で dialog を開いてから描画する。React の autoFocus は属性を出さずに描画時に focus() を呼ぶため、
+  //       閉じている dialog の中に描画すると focus() が効かず、showModal() が最初の要素 (閉じるボタン) にフォーカスしてしまう
+  const [shown, setShown] = useState(false);
+
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
-      // NOTE: 描画直後でまだ document に追加されていないと showModal() が失敗するため、追加を待つ
-      //       待っている間に open が変わったら、予約した showModal() は取り消す (cleanup)
-      if (dialog.isConnected) {
-        dialog.showModal();
-      } else {
-        const frame = requestAnimationFrame(() => {
-          if (dialog.isConnected && !dialog.open) dialog.showModal();
-        });
-        return () => cancelAnimationFrame(frame);
-      }
-    } else if (!open && dialog.open) {
-      dialog.close();
+    if (!open) {
+      if (dialog.open) dialog.close();
+      setShown(false);
+      return;
+    }
+    if (dialog.open) return;
+    const show = () => {
+      dialog.showModal();
+      setShown(true);
+    };
+    // NOTE: 描画直後でまだ document に追加されていないと showModal() が失敗するため、追加を待つ
+    //       待っている間に open が変わったら、予約した showModal() は取り消す (cleanup)
+    if (dialog.isConnected) {
+      show();
+    } else {
+      const frame = requestAnimationFrame(() => {
+        if (dialog.isConnected && !dialog.open) show();
+      });
+      return () => cancelAnimationFrame(frame);
     }
   }, [open]);
+
+  // NOTE: autoFocus の要素がなかったときは、showModal() と同じく最初のフォーカスできる要素にフォーカスする
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (
+      !shown ||
+      !dialog ||
+      (dialog.contains(document.activeElement) && document.activeElement !== dialog)
+    )
+      return;
+    dialog.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+  }, [shown]);
 
   const requestClose = () => {
     if (!locked) onClose();
   };
 
   // NOTE: Esc は dialog を直接閉じるため止め、open の状態 (onClose) に任せる
-  const onCancel = (event: Event) => {
+  const onCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
     event.preventDefault();
     requestClose();
   };
@@ -83,12 +108,12 @@ export const Modal = ({
     if (open) onClose();
   };
 
-  const onPointerDown = (event: PointerEvent) => {
+  const onPointerDown = (event: PointerEvent<HTMLDialogElement>) => {
     pressedOnBackdrop.current = event.target === ref.current;
   };
 
   // NOTE: 押した位置と離した位置がどちらも背景 (= panel の外の dialog 自身) のときだけ閉じる
-  const onClick = (event: MouseEvent) => {
+  const onClick = (event: MouseEvent<HTMLDialogElement>) => {
     const pressed = pressedOnBackdrop.current;
     pressedOnBackdrop.current = false;
     if (closeOnBackdrop && pressed && event.target === ref.current) requestClose();
@@ -102,7 +127,7 @@ export const Modal = ({
       ref={ref}
       id={id}
       data-modal=""
-      class={styles.dialog({ size })}
+      className={styles.dialog({ size })}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onCancel={onCancel}
@@ -110,15 +135,15 @@ export const Modal = ({
       onPointerDown={onPointerDown}
       onClick={onClick}
     >
-      {open ? (
-        <div class={styles.panel}>
-          <div class={styles.header}>
+      {open && shown ? (
+        <div className={styles.panel}>
+          <div className={styles.header}>
             <div>
-              <h2 class={styles.title} id={titleId}>
+              <h2 className={styles.title} id={titleId}>
                 {title}
               </h2>
               {description ? (
-                <p class={styles.description} id={descriptionId}>
+                <p className={styles.description} id={descriptionId}>
                   {description}
                 </p>
               ) : null}
@@ -126,7 +151,7 @@ export const Modal = ({
             {closeButton ? (
               <button
                 type="button"
-                class={styles.close}
+                className={styles.close}
                 aria-label="閉じる"
                 onClick={requestClose}
                 disabled={locked}
@@ -135,15 +160,15 @@ export const Modal = ({
                   <path
                     d="M4 4l8 8M12 4l-8 8"
                     stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
                   />
                 </svg>
               </button>
             ) : null}
           </div>
-          {children ? <div class={styles.body}>{children}</div> : <div />}
-          {footer ? <div class={styles.footer}>{footer}</div> : null}
+          {children ? <div className={styles.body}>{children}</div> : <div />}
+          {footer ? <div className={styles.footer}>{footer}</div> : null}
         </div>
       ) : null}
     </dialog>
