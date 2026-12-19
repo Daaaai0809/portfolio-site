@@ -8,6 +8,8 @@ type Target = "local" | "dev" | "production";
 
 type TargetConfig = {
   name: string;
+  /** Access で保護するカスタムドメイン (local は使わない) */
+  domain?: string;
   /** AdminService を持つ web Worker の名前 */
   webService: string;
   /** Access の JWT (Cf-Access-Jwt-Assertion) 検証に使う。値は公開されても問題ない (例: <team-name>.cloudflareaccess.com) */
@@ -25,13 +27,15 @@ const targets = {
   },
   dev: {
     name: "portfolio-admin-dev",
+    domain: "dev-admin.kabos-dev.com",
     webService: "portfolio-web-dev",
-    // TODO: Zero Trust で Access Application を作成後に設定する
-    accessTeamDomain: "",
-    accessAud: "",
+    // NOTE: Zero Trust の Access Application (portfolio-admin-dev)
+    accessTeamDomain: "kabos-dev.cloudflareaccess.com",
+    accessAud: "104149127f0b24b148dbcd288f197802a1590fa87bcc64052774c1ae16754ece",
   },
   production: {
     name: "portfolio-admin",
+    domain: "admin.kabos-dev.com",
     webService: "portfolio-web",
     // TODO: Zero Trust で Access Application を作成後に設定する
     accessTeamDomain: "",
@@ -67,10 +71,13 @@ export default defineConfig({
     },
   },
   cloudflare: {
+    // NOTE: deploy 先のアカウント (ID は秘密情報ではない)。CI でアカウントを選ぶ確認を出さないために固定する
+    account_id: "86d8f545823c67dcd13d89657854d6ad",
     name: target.name,
     // NOTE: Access を経由しない経路を作らないため、workers.dev / Preview URL は無効にする
     workers_dev: false,
     preview_urls: false,
+    routes: target.domain ? [{ pattern: target.domain, custom_domain: true }] : [],
     observability: { enabled: true },
     services: [
       { binding: "PORTFOLIO_WEB", service: target.webService, entrypoint: "AdminService" },
