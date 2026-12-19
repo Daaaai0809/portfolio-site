@@ -8,6 +8,7 @@ type Target = "local" | "dev" | "production";
 const targets = {
   local: {
     name: "portfolio-web",
+    domain: undefined,
     database: "portfolio",
     // NOTE: ローカル用の識別子。実際の ID は dev / production に設定する
     databaseId: "portfolio-local",
@@ -17,21 +18,24 @@ const targets = {
   },
   dev: {
     name: "portfolio-web-dev",
+    // NOTE: dev は workers.dev の URL を使う
+    domain: undefined,
     database: "portfolio-dev",
     // TODO: `wrangler d1 create portfolio-dev` で作成後、発行された ID に置き換える
     databaseId: "00000000-0000-0000-0000-000000000000",
     bucket: "portfolio-assets-dev",
-    // TODO: R2 (portfolio-assets-dev) にカスタムドメインを設定後、そのベース URL を設定する
-    assetsBaseUrl: "",
+    // NOTE: R2 (portfolio-assets-dev) のカスタムドメイン
+    assetsBaseUrl: "https://dev-cdn.kabos-dev.com",
   },
   production: {
     name: "portfolio-web",
+    domain: "kabos-dev.com",
     database: "portfolio",
     // TODO: `wrangler d1 create portfolio` で作成後、発行された ID に置き換える
     databaseId: "00000000-0000-0000-0000-000000000000",
     bucket: "portfolio-assets",
-    // TODO: R2 (portfolio-assets) にカスタムドメインを設定後、そのベース URL を設定する
-    assetsBaseUrl: "",
+    // NOTE: R2 (portfolio-assets) のカスタムドメイン
+    assetsBaseUrl: "https://cdn.kabos-dev.com",
   },
 } satisfies Record<Target, unknown>;
 
@@ -67,6 +71,7 @@ export default defineConfig({
   cloudflare: {
     name: target.name,
     observability: { enabled: true },
+    routes: target.domain ? [{ pattern: target.domain, custom_domain: true }] : [],
     d1_databases: [
       {
         binding: "DB",

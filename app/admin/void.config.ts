@@ -8,6 +8,8 @@ type Target = "local" | "dev" | "production";
 
 type TargetConfig = {
   name: string;
+  /** Access で保護するカスタムドメイン (local は使わない) */
+  domain?: string;
   /** AdminService を持つ web Worker の名前 */
   webService: string;
   /** Access の JWT (Cf-Access-Jwt-Assertion) 検証に使う。値は公開されても問題ない (例: <team-name>.cloudflareaccess.com) */
@@ -25,6 +27,7 @@ const targets = {
   },
   dev: {
     name: "portfolio-admin-dev",
+    domain: "dev-admin.kabos-dev.com",
     webService: "portfolio-web-dev",
     // TODO: Zero Trust で Access Application を作成後に設定する
     accessTeamDomain: "",
@@ -32,6 +35,7 @@ const targets = {
   },
   production: {
     name: "portfolio-admin",
+    domain: "admin.kabos-dev.com",
     webService: "portfolio-web",
     // TODO: Zero Trust で Access Application を作成後に設定する
     accessTeamDomain: "",
@@ -71,6 +75,7 @@ export default defineConfig({
     // NOTE: Access を経由しない経路を作らないため、workers.dev / Preview URL は無効にする
     workers_dev: false,
     preview_urls: false,
+    routes: target.domain ? [{ pattern: target.domain, custom_domain: true }] : [],
     observability: { enabled: true },
     services: [
       { binding: "PORTFOLIO_WEB", service: target.webService, entrypoint: "AdminService" },

@@ -14,7 +14,9 @@
     "test": "wireit",
     "migrate:local": "wireit",
     "deploy:dev": "wireit",
-    "deploy:prod": "wireit"
+    "deploy:prod": "wireit",
+    "void:dev": "bun ../../pkg/void-config/src/void-env.ts dev",
+    "void:prod": "bun ../../pkg/void-config/src/void-env.ts production"
   },
   "wireit": {
     "dev": {
@@ -119,11 +121,11 @@
       "output": []
     },
     "deploy:dev": {
-      "#comment": "void deploy はマイグレーション (D1 binding の migrations_dir) も適用する。環境分けと deploy の確認は #77 で行う",
-      "command": "PORTFOLIO_ENV=dev bun --bun void deploy --platform cloudflare"
+      "#comment": "void deploy はマイグレーション (D1 binding の migrations_dir) も適用する。void.lock.json は環境ごとに void.lock.<env>.json に分けて切り替える (pkg/void-config/src/void-env.ts)",
+      "command": "bun ../../pkg/void-config/src/void-env.ts dev deploy --platform cloudflare"
     },
     "deploy:prod": {
-      "command": "PORTFOLIO_ENV=production bun --bun void deploy --platform cloudflare"
+      "command": "bun ../../pkg/void-config/src/void-env.ts production deploy --platform cloudflare"
     }
   },
   "dependencies": {
