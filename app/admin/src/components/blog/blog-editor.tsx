@@ -1,6 +1,6 @@
 import type { FieldErrors, PublishStatus } from "@portfolio/schema";
 import { Button, Textarea, TextField, Toaster, Toggle, toast } from "@portfolio/ui/components";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import type { BlogTag } from "../../domain/blog/blog";
 import { BlogApiClient, type IBlogApiClient } from "../../repositories/blog/blogApiClient";
 import { type ITagApiClient, TagApiClient } from "../../repositories/tag/tagApiClient";
@@ -12,6 +12,7 @@ import { formatDateTime, STATUS_LABEL } from "./format";
 import { BLOGS_PATH } from "./list-query";
 import { MarkdownToolbar } from "./markdown-toolbar";
 import { NewTagField } from "./new-tag-field";
+import { useLeaveGuard } from "./use-leave-guard";
 import { TagPicker } from "./tag-picker";
 
 export type BlogEditorProps = {
@@ -75,6 +76,8 @@ export const BlogEditor = ({
   const [form, setForm] = useState<BlogFormInput>(() => toForm(blog));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
+  /** エディタからタグを作っている途中か (作ったタグを選ぶ前に保存すると、そのタグが付かないため保存させない) */
+  const [tagPending, setTagPending] = useState(false);
   const [tab, setTab] = useState<Tab>("edit");
   /** 付けられるタグ (エディタから作ったタグを加える) */
   const [tags, setTags] = useState<readonly BlogTag[]>(initialTags);
@@ -82,17 +85,14 @@ export const BlogEditor = ({
 
   const dirty = !sameForm(form, toForm(saved));
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useLeaveGuard(dirty);
 
   const update = (next: Partial<BlogFormInput>) => setForm((current) => ({ ...current, ...next }));
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // NOTE: タイトル欄の Enter でも送信されるため、ボタンを押せなくするだけでなくここでも止める
+    if (tagPending) return;
     setPending(true);
     try {
       const result = saved ? await api.update(saved.id, form) : await api.create(form);
@@ -253,6 +253,7 @@ export const BlogEditor = ({
               setForm((current) => ({ ...current, tagIds: [...current.tagIds, tag.id] }));
               toast.success(`タグ「${tag.name}」を追加しました`);
             }}
+            onPendingChange={setTagPending}
             disabled={pending}
           />
         </div>
@@ -276,7 +277,7 @@ export const BlogEditor = ({
           />
           <div className={styles.editorActions}>
             {dirty ? <span className={styles.muted}>保存していない変更があります</span> : null}
-            <Button type="submit" loading={pending}>
+            <Button type="submit" loading={pending} disabled={tagPending}>
               {saved ? "保存" : "作成"}
             </Button>
           </div>

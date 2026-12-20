@@ -9,6 +9,8 @@ export type NewTagFieldProps = {
   api: Pick<ITagApiClient, "create">;
   /** 作成したとき (エディタは一覧に加えて選んだ状態にする) */
   onCreated: (tag: BlogTag) => void;
+  /** 作成の途中かが変わったとき (エディタは作成の途中は保存させない) */
+  onPendingChange?: (pending: boolean) => void;
   disabled?: boolean;
 };
 
@@ -18,13 +20,14 @@ const ID = "blog-new-tag";
  * エディタからタグを作る欄
  * NOTE: エディタの <form> の中に置くため、<form> を入れ子にせず、Enter はブログの保存ではなくタグの追加にする
  */
-export const NewTagField = ({ api, onCreated, disabled }: NewTagFieldProps) => {
+export const NewTagField = ({ api, onCreated, onPendingChange, disabled }: NewTagFieldProps) => {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const add = async () => {
     setPending(true);
+    onPendingChange?.(true);
     setError(null);
     try {
       const result = await api.create({ name });
@@ -36,6 +39,7 @@ export const NewTagField = ({ api, onCreated, disabled }: NewTagFieldProps) => {
       onCreated({ id: result.data.id, name: result.data.name });
     } finally {
       setPending(false);
+      onPendingChange?.(false);
     }
   };
 
