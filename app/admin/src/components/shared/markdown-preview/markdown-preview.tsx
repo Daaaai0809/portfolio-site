@@ -2,26 +2,36 @@ import { extractLinkCardUrls } from "@portfolio/markdown";
 import { Markdown } from "@portfolio/markdown/component";
 import type { LinkCards } from "@portfolio/schema";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { IBlogApiClient } from "../../../repositories/blog/blogApiClient";
-import * as styles from "../../../styles/blogs.css";
+import type { ILinkCardApiClient } from "../../../repositories/linkCardApiClient";
+import * as styles from "../../../styles/contents.css";
 import { chunkUrls } from "./link-card-urls";
 
-export type BlogPreviewProps = {
+export type MarkdownPreviewProps = {
   title: string;
   /** 本文 (Markdown) */
   body: string;
+  /** 読み上げ用の名前 */
+  label: string;
+  /** 本文が空のときの表示 */
+  emptyMessage: string;
   /** リンクカードの OGP の取得先 */
-  api: Pick<IBlogApiClient, "linkCards">;
+  api: ILinkCardApiClient;
 };
 
 /**
- * 本文のプレビュー (公開サイトと同じ Markdown コンポーネントで描画する)
+ * Markdown のプレビュー (公開サイトと同じ Markdown コンポーネントで描画する)
  *
  * 「URL だけの行」のリンクカードは OGP を取得して表示する。取得済みの URL は取り直さない。
  * API は 1 回に MAX_LINK_CARDS 件までのため、それを超える URL は分けて取得する (一部の失敗が残りに及ばない)。
  * 取得できなかった URL も、URL / ホスト名だけのリンクカードで表示する
  */
-export const BlogPreview = ({ title, body, api }: BlogPreviewProps) => {
+export const MarkdownPreview = ({
+  title,
+  body,
+  label,
+  emptyMessage,
+  api,
+}: MarkdownPreviewProps) => {
   const [linkCards, setLinkCards] = useState<LinkCards>({});
   const urls = useMemo(() => extractLinkCardUrls(body), [body]);
 
@@ -56,12 +66,12 @@ export const BlogPreview = ({ title, body, api }: BlogPreviewProps) => {
   }, [urls, api]);
 
   return (
-    <article className={styles.preview} aria-label="本文のプレビュー">
+    <article className={styles.preview} aria-label={label}>
       <h1 className={styles.previewTitle}>{title.trim() || "(タイトル未入力)"}</h1>
       {body.trim() ? (
         <Markdown source={body} linkCards={linkCards} />
       ) : (
-        <p className={styles.previewEmpty}>本文を入力するとここに表示します。</p>
+        <p className={styles.previewEmpty}>{emptyMessage}</p>
       )}
     </article>
   );

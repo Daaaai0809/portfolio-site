@@ -5,15 +5,14 @@ import type {
   BlogRequest,
   BlogResponse,
 } from "../../controller/blog/schema";
+import type { ILinkCardApiClient } from "../linkCardApiClient";
 import { requestJson } from "../request";
 
 /** 管理画面 (ブラウザ) から呼び出すブログの操作 */
-export interface IBlogApiClient {
+export interface IBlogApiClient extends ILinkCardApiClient {
   create(input: BlogRequest): Promise<Result<BlogResponse>>;
   update(id: string, input: BlogRequest): Promise<Result<BlogResponse>>;
   delete(id: string): Promise<Result<null>>;
-  /** 本文のプレビューに表示するリンクカードの OGP */
-  linkCards(urls: string[]): Promise<Result<LinkCards>>;
   /** 本文に挿入するメディア (画像・動画) をアップロードし、配信 URL を返す */
   uploadMedia(file: File): Promise<Result<BlogMediaResponse>>;
 }
