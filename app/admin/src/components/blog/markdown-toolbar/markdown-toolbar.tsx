@@ -297,8 +297,12 @@ export const MarkdownToolbar = ({
     textarea.focus();
     textarea.setSelectionRange(insertion.replaceStart, insertion.replaceEnd);
     // NOTE: execCommand("insertText") は非推奨だが、textarea の「元に戻す」の履歴に残せる唯一の方法。
-    //       使えないブラウザでは値を直接置き換える (その場合は「元に戻す」で戻せない)
-    const inserted = document.execCommand("insertText", false, insertion.text);
+    //       使えないブラウザでは値を直接置き換える (その場合は「元に戻す」で戻せない)。
+    //       execCommand はフォーカスのある要素に入力するため、本文にフォーカスできないとき
+    //       (アップロード中にプレビューへ切り替え、本文の欄が隠れているときなど) も値を直接置き換える
+    const inserted =
+      document.activeElement === textarea &&
+      document.execCommand("insertText", false, insertion.text);
     if (!inserted) {
       textarea.setRangeText(insertion.text, insertion.replaceStart, insertion.replaceEnd);
       onChange(textarea.value);
