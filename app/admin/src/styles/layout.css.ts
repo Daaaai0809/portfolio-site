@@ -12,7 +12,15 @@ export const layout = style({
   },
 });
 
+// NOTE: デスクトップ幅ではビューポートの高さに固定し、ページ (main) が長くても伸びずにスクロール中も画面内に留める。
+// 中身が画面より高いときはサイドバー内でスクロールする
 export const sidebar = style({
+  position: "sticky",
+  top: 0,
+  alignSelf: "start",
+  height: "100dvh",
+  overflowY: "auto",
+  boxSizing: "border-box",
   display: "flex",
   flexDirection: "column",
   gap: space(6),
@@ -20,7 +28,11 @@ export const sidebar = style({
   borderInlineEnd: `1px solid ${vars.color.border}`,
   background: vars.color.surface,
   "@media": {
+    // NOTE: モバイル幅ではページの上に積むため、固定せず中身の高さにする
     "(max-width: 48rem)": {
+      position: "static",
+      height: "auto",
+      overflowY: "visible",
       borderInlineEnd: "none",
       borderBlockEnd: `1px solid ${vars.color.border}`,
     },
