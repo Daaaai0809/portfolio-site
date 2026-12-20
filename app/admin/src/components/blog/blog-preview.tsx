@@ -4,6 +4,7 @@ import type { LinkCards } from "@portfolio/schema";
 import { useEffect, useMemo, useState } from "react";
 import type { IBlogApiClient } from "../../repositories/blog/blogApiClient";
 import * as styles from "../../styles/blogs.css";
+import { chunkUrls } from "./link-card-urls";
 
 export type BlogPreviewProps = {
   title: string;
@@ -17,6 +18,7 @@ export type BlogPreviewProps = {
  * 本文のプレビュー (公開サイトと同じ Markdown コンポーネントで描画する)
  *
  * 「URL だけの行」のリンクカードは OGP を取得して表示する。取得済みの URL は取り直さない。
+ * API は 1 回に MAX_LINK_CARDS 件までのため、それを超える URL は分けて取得する (一部の失敗が残りに及ばない)。
  * 取得できなかった URL も、URL / ホスト名だけのリンクカードで表示する
  */
 export const BlogPreview = ({ title, body, api }: BlogPreviewProps) => {
@@ -27,15 +29,17 @@ export const BlogPreview = ({ title, body, api }: BlogPreviewProps) => {
     const missing = urls.filter((url) => !(url in linkCards));
     if (missing.length === 0) return;
     let cancelled = false;
-    void api.linkCards(missing).then((result) => {
-      if (cancelled) return;
-      // NOTE: 取得できなかった URL も記録し、表示のたびに取り直さない (URL だけのリンクカードで表示する)
-      const fetched = result.ok ? result.data : {};
-      setLinkCards((current) => ({
-        ...current,
-        ...Object.fromEntries(missing.map((url) => [url, fetched[url] ?? { url }])),
-      }));
-    });
+    for (const chunk of chunkUrls(missing)) {
+      void api.linkCards(chunk).then((result) => {
+        if (cancelled) return;
+        // NOTE: 取得できなかった URL も記録し、表示のたびに取り直さない (URL だけのリンクカードで表示する)
+        const fetched = result.ok ? result.data : {};
+        setLinkCards((current) => ({
+          ...current,
+          ...Object.fromEntries(chunk.map((url) => [url, fetched[url] ?? { url }])),
+        }));
+      });
+    }
     return () => {
       cancelled = true;
     };
