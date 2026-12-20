@@ -1,9 +1,13 @@
 import "reflect-metadata";
 import { beforeEach, describe, expect, test } from "bun:test";
-import { Career, type CareerContent, type CareerProps } from "../../domain/career/career";
+import {
+  Career,
+  type CareerContent,
+  type CareerProps,
+  DEFAULT_IMAGE_PATH,
+} from "../../domain/career/career";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
 import type { IStorage } from "../../domain/storage/storage";
-import { DEFAULT_IMAGE_PATH } from "../../lib/image-url";
 import { CareerInteractor } from ".";
 
 // NOTE: Infra (repository / 画像の保存先) はメモリ上のモックに置き換え、ビジネスロジックだけを確かめる

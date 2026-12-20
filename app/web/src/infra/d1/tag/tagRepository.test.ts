@@ -8,7 +8,7 @@ import type { TagController } from "../../../controller/tag/tagController";
 import { createContainer } from "../../../di/container";
 import { TOKENS } from "../../../di/tokens";
 import { DuplicateTagNameError } from "../../../domain/tag/tag";
-import { createDb } from "../../../lib/db";
+import { createDb } from "../db";
 import { TagRepository } from "./tagRepository";
 
 // NOTE: miniflare でローカルの D1 (メモリ上で保存しない) を立ち上げ、実際の SQL で確かめる

@@ -13,7 +13,7 @@ import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
 import type { IStorage } from "../../domain/storage/storage";
-import { DEFAULT_IMAGE_PATH } from "../../lib/image-url";
+import { DEFAULT_IMAGE_PATH } from "../../domain/career/career";
 import type { CareerContentInput, CareerReorderIdsInput } from "./input";
 import { type CareerOutput, toOutput } from "./output";
 

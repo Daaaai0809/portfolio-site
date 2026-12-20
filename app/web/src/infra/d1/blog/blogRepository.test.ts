@@ -9,7 +9,7 @@ import { createContainer } from "../../../di/container";
 import { TOKENS } from "../../../di/tokens";
 import { type BlogContent, newBlog, UnknownTagError } from "../../../domain/blog/blog";
 import type { BlogSearchCondition } from "../../../domain/blog/blogRepository";
-import { createDb } from "../../../lib/db";
+import { createDb } from "../db";
 import { BlogRepository } from "./blogRepository";
 
 // NOTE: miniflare でローカルの D1 (メモリ上で保存しない) を立ち上げ、実際の SQL で確かめる

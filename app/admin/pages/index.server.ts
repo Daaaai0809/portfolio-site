@@ -1,8 +1,8 @@
 import { defineHandler, defineHead, type InferProps } from "void";
-import { callWeb } from "../src/lib/web-client";
+import { healthController } from "../src/di/container";
 
 export const loader = defineHandler(async (c) => {
-  const health = await callWeb(c.env, (web) => web.ping());
+  const health = await healthController(c.env).check();
   return { health };
 });
 

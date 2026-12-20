@@ -22,7 +22,7 @@ import {
   VIDEO_SIGNATURE_LENGTH,
 } from "../../domain/media/mediaContent";
 import { type IStorage, StoredSizeMismatchError } from "../../domain/storage/storage";
-import { prependHead, readAll, readHead } from "../../lib/stream";
+import { prependHead, readAll, readHead } from "./stream";
 import type { ImageUploadContentInput, MediaUploadContentInput } from "./input";
 import type { UploadedImageOutput, UploadedMediaOutput } from "./output";
 

@@ -8,7 +8,7 @@ type MarkdownProps = {
   /** 変換元の Markdown */
   source: string;
   /**
-   * 「URL だけの行」の URL ごとの OGP (extractLinkCardUrls で取り出した URL を、web のサービス層で取得したもの)
+   * 「URL だけの行」の URL ごとの OGP (extractLinkCardUrls で取り出した URL を、web の LinkCardController で取得したもの)
    * 渡さなかった URL も、URL / ホスト名だけのリンクカードで表示する
    */
   linkCards?: LinkCards;

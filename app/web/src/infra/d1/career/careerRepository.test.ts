@@ -8,7 +8,7 @@ import type { CareerController } from "../../../controller/career/careerControll
 import { createContainer } from "../../../di/container";
 import { TOKENS } from "../../../di/tokens";
 import { Career, type CareerContent } from "../../../domain/career/career";
-import { createDb } from "../../../lib/db";
+import { createDb } from "../db";
 import { CareerRepository } from "./careerRepository";
 
 // NOTE: miniflare でローカルの D1 / R2 (メモリ上で保存しない) を立ち上げ、実際の SQL で確かめる

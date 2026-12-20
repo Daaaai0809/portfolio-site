@@ -1,18 +1,13 @@
 import { defineMiddleware } from "void";
-import {
-  ACCESS_JWT_HEADER,
-  AccessForbiddenError,
-  AccessUnauthorizedError,
-  authenticate,
-  readAccessConfig,
-  type AccessUser,
-} from "../src/lib/access";
+import { AUTH_TOKEN_HEADER } from "../src/controller/auth/authController";
+import { authController } from "../src/di/container";
 import { HttpError } from "../src/lib/http-error";
+import type { AuthUserOutput } from "../src/usecase/auth";
 
 declare module "void" {
   interface CloudContextVariables {
     /** Access でログインしたユーザー (Void の内部エンドポイント以外のすべてのリクエストで設定される) */
-    accessUser: AccessUser;
+    accessUser: AuthUserOutput;
     /** ページ (レイアウト) に渡すデータ (useShared で読む)。ログインを確認できたときだけ設定する */
     shared: { login: string } | undefined;
   }
@@ -28,7 +23,7 @@ const isVoidInternalPath = (path: string) => path === "/__void" || path.startsWi
 const isPublicAssetPath = (path: string) => path.startsWith("/assets/") || path === "/favicon.ico";
 
 /**
- * admin の全リクエストで Cloudflare Access の JWT (Cf-Access-Jwt-Assertion) を検証する
+ * admin の全リクエストで Cloudflare Access の JWT (Cf-Access-Jwt-Assertion) を検証する (検証は AuthController に任せる)
  *
  * - ヘッダーがない・検証に失敗した: 401
  * - ALLOWED_GITHUB_LOGIN 以外のアカウント: 403
@@ -52,20 +47,21 @@ export default defineMiddleware(async (c, next) => {
     return;
   }
 
-  try {
-    const user = await authenticate(c.req.header(ACCESS_JWT_HEADER), readAccessConfig(c.env));
-    c.set("accessUser", user);
-    c.set("shared", { login: user.login });
-  } catch (e) {
-    if (e instanceof AccessUnauthorizedError) {
-      console.warn(e.message);
-      throw new HttpError(401, "ログインを確認できませんでした。もう一度ログインしてください。");
+  const result = await authController(c.env).authenticate(c.req.header(AUTH_TOKEN_HEADER));
+  if (!result.ok) {
+    switch (result.error.code) {
+      case "UNAUTHORIZED":
+        console.warn(result.error.message);
+        throw new HttpError(401, "ログインを確認できませんでした。もう一度ログインしてください。");
+      case "FORBIDDEN":
+        console.warn(result.error.message);
+        throw new HttpError(403, "このアカウントには管理画面へのアクセス権がありません。");
+      default:
+        // NOTE: 想定外のエラー (JWKS を取得できない等) は 500 にする (検証せずに通さない)
+        throw new Error(result.error.message);
     }
-    if (e instanceof AccessForbiddenError) {
-      console.warn(e.message);
-      throw new HttpError(403, "このアカウントには管理画面へのアクセス権がありません。");
-    }
-    throw e;
   }
+  c.set("accessUser", result.data);
+  c.set("shared", { login: result.data.login });
   await next();
 });

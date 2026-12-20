@@ -16,7 +16,7 @@ import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
 import { newBlog, UnknownTagError } from "../../domain/blog/blog";
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
-import { isBot } from "../../lib/bot";
+import { isBot } from "../../domain/blog/bot";
 import type { BlogContentInput, BlogListQuery, BlogListScope, BlogViewInput } from "./input";
 import { type BlogOutput, type BlogSummaryOutput, toOutput, toSummaryOutput } from "./output";
 

@@ -52,10 +52,10 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 - Void はページから import した CSS を配信する。各ページ (`pages/*.tsx`) で `@portfolio/ui/styles` (Markdown を表示するページは `@portfolio/markdown/styles` も) を import する
 - アプリのスタイルは `src/styles/*.css.ts` に置く
 - UI コンポーネントは `pkg/ui/src/components/<名前>/` に置き、`@portfolio/ui/components` から export する (例: `Button`)。バリエーションは vanilla-extract の recipe (`@vanilla-extract/recipes`) で定義する。コンポーネントのスタイル (`*.css.ts`、story 用の `*.stories.css.ts` を除く) は `@portfolio/ui/styles` に含まれるため、アプリ側で追加の設定は不要
-- Markdown の「URL だけの行」はリンクカード (`LinkCard`) になる。表示する前に `extractLinkCardUrls` (`@portfolio/markdown`) で URL を取り出し、web のサービス層 `getLinkCards` (admin は `AdminService.getLinkCards`) で OGP を取得して `<Markdown linkCards>` に渡す。OGP は Cache API に保存する (成功: 7 日 / 失敗: 1 時間)
+- Markdown の「URL だけの行」はリンクカード (`LinkCard`) になる。表示する前に `extractLinkCardUrls` (`@portfolio/markdown`) で URL を取り出し、web の `LinkCardController.getLinkCards` (admin は `AdminService.getLinkCards`) で OGP を取得して `<Markdown linkCards>` に渡す。OGP は Cache API に保存する (成功: 7 日 / 失敗: 1 時間)
 - Markdown のメディア: 画像の記法 `![説明](URL)` の URL が動画のファイル (`.mp4` / `.webm`) なら `<video>`、YouTube の動画の「URL だけの行」は youtube-nocookie.com の埋め込み (iframe) になる (`pkg/markdown/src/media.ts`)。画像は押すと拡大表示する (`<dialog>` を Invoker Commands (`commandfor` / `command`) で開閉するため、JavaScript を使わない)。本文の HTML に書いた `<video>` / `<iframe>` は sanitize で落とす
 - ブログの本文の画像・動画は、admin の `POST /api/blogs/media` (本文はファイルの中身そのもの) から web の `AdminService.uploadMedia` を通して R2 (`blogs/<UUID v7>.<拡張子>`) に保存する。画像は 5MB、動画 (MP4 / WebM) は 50MB まで。Workers RPC の 1 回の上限 (32 MiB) を超える動画も送れるよう、中身は ReadableStream のまま渡し、web は先頭のバイト列で形式を確かめてから `FixedLengthStream` で R2 に流し込む。web の画像・メディアの保存は、中身の検証のルールとキーを Domain (`domain/media/mediaContent.ts`)、保存を `IStorage` (Infra は `infra/r2/storage/objectStorage.ts`)、流れを `MediaInteractor` (`usecase/media/`) に置き、`MediaController` から呼ぶ
-- ブログ記事の OGP 画像 (1200×630 の PNG) は、表示時に web の Worker がタイトルから生成し、Cache API に保存する (`app/web/src/services/og-image.ts`)。URL は `blogOgImagePath` (`/blog/:id/og.png?v=<編集日>`) で組み立てる。生成には @cf-wasm/og (satori + wasm のラスタライザ) を使い、日本語のフォント (Noto Sans JP) は Google Fonts から画像に描く文字だけを取得する。wasm は Worker のモジュールとしてアップロードする (Void の Vite プラグインが `.wasm` の import をそのまま扱うため、追加の設定は不要)。Vite の dev サーバーでは `/dev/og` で画像を確認できる (`routes/dev/*.dev.ts`)
+- ブログ記事の OGP 画像 (1200×630 の PNG) は、表示時に web の Worker がタイトルから生成し、Cache API に保存する (`app/web/src/usecase/ogImage/ogImageInteractor.ts`。生成は `src/infra/og/`、保存は `src/infra/cache/`)。URL は `blogOgImagePath` (`src/domain/ogImage/ogImage.ts`) (`/blog/:id/og.png?v=<編集日>`) で組み立てる。生成には @cf-wasm/og (satori + wasm のラスタライザ) を使い、日本語のフォント (Noto Sans JP) は Google Fonts から画像に描く文字だけを取得する。wasm は Worker のモジュールとしてアップロードする (Void の Vite プラグインが `.wasm` の import をそのまま扱うため、追加の設定は不要)。Vite の dev サーバーでは `/dev/og` で画像を確認できる (`routes/dev/*.dev.ts`)
 - ブラウザ上の状態を持つコンポーネント (例: `ImageField` のプレビュー) は、web (island のページ) では island (`with { island: "load" }`) から使う。island 以外の部分は初期表示のまま動かない
 - コンポーネントは React で書く (props は React の命名に合わせる: `className`・`htmlFor`・`onChange` など)。Storybook は `@storybook/react-vite` で描画する。トークンの一覧は Storybook の `Tokens` で確認する (ツールバーの Theme でライト / ダークを切り替えられる)
 
@@ -111,7 +111,7 @@ export default defineConfig({
 
 ### web (`app/web`)
 
-- ページは `pages/` (React。データは同名の `.server.ts` の `loader`)、API は `routes/`。island は `with { island: "load" }` で import する。サービス層・AdminService などの共有コードは `src/` に置く
+- ページは `pages/` (React。データは同名の `.server.ts` の `loader`)、API は `routes/`。island は `with { island: "load" }` で import する。Clean Architecture の各層 (`domain/`・`usecase/`・`infra/`・`controller/`)・AdminService などの共有コードは `src/` に置く (CLAUDE.md の「API のアーキテクチャ」)
 - 設定は `void.config.ts`。Void は wrangler の名前付き環境に対応していないため、`PORTFOLIO_ENV` (`local` (既定) / `dev` / `production`) で Worker 名・D1・R2・`ASSETS_BASE_URL` を切り替える
 - D1: スキーマ (Drizzle) は `db/schema/` にテーブルごとに置き、`db/schema.ts` (Void の規約の barrel) で re-export する。マイグレーションは `db/migrations` に drizzle-kit (`bun run db:generate`。設定は `drizzle.config.ts`) で生成する。Void は `db/migrations` しか読まない (D1 binding の `migrations_dir` も `./db/migrations` 以外は deploy で拒否される)。`void db generate` は使わない
 - DB スキーマは web だけが使う (admin は D1 を持たず AdminService を呼ぶ・入出力の型は `pkg/schema` で共有する) ため、共通パッケージにしていない。web 以外の Worker が D1 を直接読むようになったら切り出す
@@ -122,8 +122,8 @@ export default defineConfig({
 ### admin (`app/admin`)
 
 - ページは `pages/` (React。データは同名の `.server.ts` の `loader`)、Access の middleware は `middleware/01.access.ts`、共有コードは `src/`
-- DB / R2 の binding は持たず、web の `AdminService` を Service Binding (`PORTFOLIO_WEB`) で呼ぶ (`void.config.ts` の `cloudflare.services`)。`void.config.ts` からは `Fetcher` の型しか付かないため、RPC の型と `worker.vars` (`CF_ACCESS_TEAM_DOMAIN` など) の型は `src/env.d.ts` で `CloudBindings` に宣言する。呼び出しは `callWeb` (`src/lib/web-client.ts`) を通す
-- Access: Void の `cloudflareAccess()` は使わない (Better Auth のために D1 が必要になり、GitHub のログイン名を確認できないため)。`middleware/01.access.ts` で JWT を検証し (`src/lib/access.ts`)、dev サーバーではスキップ、ビルドした Worker (preview / deploy) では必ず検証する。Void の内部エンドポイント (`/__void`) は Void の `basicAuth()` と同じく対象外にする
+- DB / R2 の binding は持たず、web の `AdminService` を Service Binding (`PORTFOLIO_WEB`) で呼ぶ (`void.config.ts` の `cloudflare.services`)。`void.config.ts` からは `Fetcher` の型しか付かないため、RPC の型と `worker.vars` (`CF_ACCESS_TEAM_DOMAIN` など) の型は `src/env.d.ts` で `CloudBindings` に宣言する。呼び出しは Infra (`src/infra/portfolioWeb/`) の repository で行い、RPC の失敗は `callAdminService` で `INTERNAL_ERROR` にする
+- Access: Void の `cloudflareAccess()` は使わない (Better Auth のために D1 が必要になり、GitHub のログイン名を確認できないため)。`middleware/01.access.ts` で JWT を検証し (`AuthController` → `AuthInteractor` → `src/infra/cloudflareAccess/auth/`。GitHub のログイン名は `src/infra/github/` で取得する)、dev サーバーではスキップ、ビルドした Worker (preview / deploy) では必ず検証する。Void の内部エンドポイント (`/__void`) は Void の `basicAuth()` と同じく対象外にする
 - 401 / 403 は `HttpError` (`src/lib/http-error.ts`) を投げて `pages/_error.tsx` で表示する (Void は `status` と `getResponse()` を持つ例外で `_error` を描画する。`hono` に直接依存しないため `HTTPException` の代わりに使う)
 - Void は静的アセットも Worker を通す (`run_worker_first`) ため、Vite のビルド成果物 (`/assets/*`) と `/favicon.ico` は middleware の検証から外している (401 / 403 の画面の CSS を読めるようにするため。データは含まず、本番ではエッジの Access も保護している)
 - `PORTFOLIO_ENV` で Worker 名・Service Binding の接続先・Access の設定を切り替える。`workers_dev` / `preview_urls` は無効にしている

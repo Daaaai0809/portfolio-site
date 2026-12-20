@@ -2,11 +2,12 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import type { WebBindings } from "../bindings";
 import type { BlogController } from "../controller/blog/blogController";
 import type { CareerController } from "../controller/career/careerController";
+import type { HealthController } from "../controller/health/healthController";
+import type { LinkCardController } from "../controller/linkCard/linkCardController";
 import type { MediaController } from "../controller/media/mediaController";
 import type { TagController } from "../controller/tag/tagController";
 import { createContainer } from "../di/container";
 import { TOKENS } from "../di/tokens";
-import { checkHealth, createServiceContext, getLinkCards, type ServiceContext } from "../services";
 import type {
   BlogInput,
   BlogListQueryInput,
@@ -18,14 +19,10 @@ import type {
 } from "@portfolio/schema";
 
 // NOTE: Admin Worker 専用の RPC エントリポイント。Service Binding (PORTFOLIO_WEB) 経由でのみ呼び出され、公開ルートからは到達しない
-// 各メソッドはサービス層を audience: "admin" で呼び出し、例外を投げずに Result を返す
+// 各メソッドは DI コンテナ (audience: "admin") の Controller を呼び出す薄い入り口。例外を投げずに Result を返す
 // Product などのメソッドをここに追加する
 export class AdminService extends WorkerEntrypoint<WebBindings> {
   // NOTE: # の private メソッドは RPC として公開されない。WorkerEntrypoint の ctx (ExecutionContext) と名前が衝突しないようにする
-  #service(): ServiceContext {
-    return createServiceContext(this.env, "admin");
-  }
-
   #careers(): CareerController {
     return createContainer(this.env, "admin").get<CareerController>(TOKENS.CAREER_CONTROLLER);
   }
@@ -42,9 +39,17 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
     return createContainer(this.env, "admin").get<MediaController>(TOKENS.MEDIA_CONTROLLER);
   }
 
+  #health(): HealthController {
+    return createContainer(this.env, "admin").get<HealthController>(TOKENS.HEALTH_CONTROLLER);
+  }
+
+  #linkCards(): LinkCardController {
+    return createContainer(this.env, "admin").get<LinkCardController>(TOKENS.LINK_CARD_CONTROLLER);
+  }
+
   /** 疎通確認 (D1 への接続も確認する) */
   async ping() {
-    return checkHealth(this.#service());
+    return this.#health().check();
   }
 
   /** 画像を R2 に保存し、キーと配信 URL を返す */
@@ -67,7 +72,7 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 
   /** Markdown のリンクカード (URL だけの行) の OGP を取得する (エディタのプレビュー用) */
   async getLinkCards(urls: string[]) {
-    return getLinkCards(this.#service(), urls);
+    return this.#linkCards().getLinkCards(urls);
   }
 
   /** 経歴の一覧 (表示順) */
@@ -154,7 +159,7 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 export type { BlogOutput as Blog, BlogSummaryOutput as BlogSummary } from "../usecase/blog";
 export type { CareerOutput as Career } from "../usecase/career";
 export type { TagOutput as Tag, TagWithBlogCountOutput as TagWithBlogCount } from "../usecase/tag";
-export type { HealthStatus } from "../services/health";
+export type { HealthOutput as HealthStatus } from "../usecase/health";
 export type {
   UploadedImageOutput as UploadedImage,
   UploadedMediaOutput as UploadedMedia,

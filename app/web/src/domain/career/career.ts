@@ -1,3 +1,6 @@
+/** アイコンが未設定のときに使うデフォルトアイコン (web の public/ に置いた静的アセット) */
+export const DEFAULT_IMAGE_PATH = "/images/default-icon.svg";
+
 /** 経歴の内容 (作成・編集で指定する項目) */
 export type CareerContent = {
   /** アイコンの画像のキー。未設定は null (デフォルトアイコンを表示する) */

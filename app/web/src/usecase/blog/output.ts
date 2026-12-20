@@ -1,6 +1,6 @@
 import type { PublishStatus } from "@portfolio/schema";
 import type { Blog, BlogTag } from "../../domain/blog/blog";
-import { blogOgImagePath } from "../../services/og-image";
+import { blogOgImagePath } from "../../domain/ogImage/ogImage";
 
 /** ブログの一覧の項目 (本文を含まない。RPC で返せるプレーンなオブジェクト) */
 export type BlogSummaryOutput = {
