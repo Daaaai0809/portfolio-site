@@ -1,5 +1,5 @@
 import "@portfolio/ui/styles";
-import { CareerManager } from "../src/components/career/career-manager";
+import { CareerManager } from "../src/components/career/career-manager/career-manager";
 import * as styles from "../src/styles/careers.css";
 import type { Props } from "./careers.server";
 

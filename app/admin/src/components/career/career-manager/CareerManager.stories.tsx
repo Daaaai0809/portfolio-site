@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CareerManager } from "./career-manager";
-import { createMockApi, sampleCareers } from "./fixtures";
+import { createMockApi, sampleCareers } from "../shared/fixtures";
 
 /**
  * 経歴の管理画面 (admin の /careers の本体。pages/careers.tsx から使う)

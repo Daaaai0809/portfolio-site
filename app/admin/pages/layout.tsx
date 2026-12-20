@@ -1,7 +1,7 @@
 import "@portfolio/ui/styles";
 import { Link, useRouter, useShared } from "@void/react";
 import type { ReactNode } from "react";
-import { Sidebar } from "../src/components/layout/sidebar";
+import { Sidebar } from "../src/components/layout/sidebar/sidebar";
 import * as styles from "../src/styles/layout.css";
 
 /**
