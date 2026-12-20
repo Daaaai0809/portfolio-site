@@ -2,8 +2,8 @@ import { extractLinkCardUrls } from "@portfolio/markdown";
 import { Markdown } from "@portfolio/markdown/component";
 import type { LinkCards } from "@portfolio/schema";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { IBlogApiClient } from "../../repositories/blog/blogApiClient";
-import * as styles from "../../styles/blogs.css";
+import type { IBlogApiClient } from "../../../repositories/blog/blogApiClient";
+import * as styles from "../../../styles/blogs.css";
 import { chunkUrls } from "./link-card-urls";
 
 export type BlogPreviewProps = {

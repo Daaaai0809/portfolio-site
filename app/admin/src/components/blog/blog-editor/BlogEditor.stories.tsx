@@ -1,9 +1,9 @@
 import "@portfolio/markdown/styles";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import type { BlogOutput } from "../../usecase/blog/blogInteractor";
+import type { BlogOutput } from "../../../usecase/blog/blogInteractor";
 import { BlogEditor } from "./blog-editor";
-import { createMockApi, createMockTagApi, sampleBlog, sampleTags } from "./fixtures";
+import { createMockApi, createMockTagApi, sampleBlog, sampleTags } from "../shared/fixtures";
 
 /**
  * ブログのエディタ (admin の /blogs/new・/blogs/:id の本体)

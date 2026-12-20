@@ -1,19 +1,19 @@
 import type { FieldErrors, PublishStatus } from "@portfolio/schema";
 import { Button, Textarea, TextField, Toaster, Toggle, toast } from "@portfolio/ui/components";
 import { type FormEvent, useRef, useState } from "react";
-import type { BlogTag } from "../../domain/blog/blog";
-import { BlogApiClient, type IBlogApiClient } from "../../repositories/blog/blogApiClient";
-import { type ITagApiClient, TagApiClient } from "../../repositories/tag/tagApiClient";
-import * as styles from "../../styles/blogs.css";
-import type { BlogFormInput, BlogOutput } from "../../usecase/blog/blogInteractor";
-import { type LinkComponent, PlainLink } from "../link";
-import { BlogPreview } from "./blog-preview";
-import { formatDateTime, STATUS_LABEL } from "./format";
-import { BLOGS_PATH } from "./list-query";
-import { MarkdownToolbar } from "./markdown-toolbar";
-import { NewTagField } from "./new-tag-field";
+import type { BlogTag } from "../../../domain/blog/blog";
+import { BlogApiClient, type IBlogApiClient } from "../../../repositories/blog/blogApiClient";
+import { type ITagApiClient, TagApiClient } from "../../../repositories/tag/tagApiClient";
+import * as styles from "../../../styles/blogs.css";
+import type { BlogFormInput, BlogOutput } from "../../../usecase/blog/blogInteractor";
+import { type LinkComponent, PlainLink } from "../../link";
+import { BlogPreview } from "../blog-preview/blog-preview";
+import { formatDateTime, STATUS_LABEL } from "../shared/format";
+import { BLOGS_PATH } from "../shared/list-query";
+import { MarkdownToolbar } from "../markdown-toolbar/markdown-toolbar";
+import { NewTagField } from "../new-tag-field/new-tag-field";
 import { useLeaveGuard } from "./use-leave-guard";
-import { TagPicker } from "./tag-picker";
+import { TagPicker } from "../tag-picker/tag-picker";
 
 export type BlogEditorProps = {
   /** 編集するブログ。未指定なら新規作成 */

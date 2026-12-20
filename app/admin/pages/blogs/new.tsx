@@ -1,8 +1,8 @@
 import "@portfolio/ui/styles";
 import "@portfolio/markdown/styles";
 import { Link, useRouter } from "@void/react";
-import { BlogEditor } from "../../src/components/blog/blog-editor";
-import { editHref } from "../../src/components/blog/list-query";
+import { BlogEditor } from "../../src/components/blog/blog-editor/blog-editor";
+import { editHref } from "../../src/components/blog/shared/list-query";
 import * as styles from "../../src/styles/blogs.css";
 import type { Props } from "./new.server";
 

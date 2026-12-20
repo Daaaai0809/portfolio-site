@@ -1,6 +1,6 @@
 import type { Paginated } from "@portfolio/schema";
-import { type LinkComponent, PlainLink } from "../link";
-import * as styles from "../../styles/blogs.css";
+import { type LinkComponent, PlainLink } from "../../link";
+import * as styles from "../../../styles/blogs.css";
 
 export type PaginationProps = {
   page: Pick<Paginated<unknown>, "page" | "perPage" | "total" | "totalPages">;

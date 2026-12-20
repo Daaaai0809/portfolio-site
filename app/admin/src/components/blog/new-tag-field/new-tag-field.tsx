@@ -1,8 +1,8 @@
 import { Button, Input } from "@portfolio/ui/components";
 import { type KeyboardEvent, useState } from "react";
-import type { BlogTag } from "../../domain/blog/blog";
-import type { ITagApiClient } from "../../repositories/tag/tagApiClient";
-import * as styles from "../../styles/blogs.css";
+import type { BlogTag } from "../../../domain/blog/blog";
+import type { ITagApiClient } from "../../../repositories/tag/tagApiClient";
+import * as styles from "../../../styles/blogs.css";
 
 export type NewTagFieldProps = {
   /** タグの保存先 */

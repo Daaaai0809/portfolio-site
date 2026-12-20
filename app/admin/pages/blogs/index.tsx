@@ -1,6 +1,6 @@
 import "@portfolio/ui/styles";
 import { Link, useRouter } from "@void/react";
-import { BlogList } from "../../src/components/blog/blog-list";
+import { BlogList } from "../../src/components/blog/blog-list/blog-list";
 import * as styles from "../../src/styles/blogs.css";
 import type { Props } from "./index.server";
 

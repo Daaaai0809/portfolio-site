@@ -5,7 +5,7 @@ import {
   DEFAULT_SORT,
   type BlogListQuery,
 } from "@portfolio/schema";
-import { BLOG_LIST_PARAMS } from "../../controller/blog/blogParams";
+import { BLOG_LIST_PARAMS } from "../../../controller/blog/blogParams";
 
 /** 一覧の検索条件 (既定値に丸めたもの) */
 export type BlogListState = BlogListQuery;

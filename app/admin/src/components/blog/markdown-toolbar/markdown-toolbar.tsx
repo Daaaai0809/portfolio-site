@@ -1,6 +1,6 @@
 import { Tooltip } from "@portfolio/ui/components";
 import type { ReactNode, RefObject } from "react";
-import * as styles from "../../styles/blogs.css";
+import * as styles from "../../../styles/blogs.css";
 import { insertMarkdown, type MarkdownSyntax } from "./markdown-insert";
 
 /** 16 × 16 の線のアイコン */

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { BlogList } from "./blog-list";
-import { createMockApi, samplePage, sampleState, sampleTags } from "./fixtures";
-import type { BlogListState } from "./list-query";
+import { createMockApi, samplePage, sampleState, sampleTags } from "../shared/fixtures";
+import type { BlogListState } from "../shared/list-query";
 
 /**
  * ブログの一覧 (admin の /blogs の本体。pages/blogs/index.tsx から使う)
