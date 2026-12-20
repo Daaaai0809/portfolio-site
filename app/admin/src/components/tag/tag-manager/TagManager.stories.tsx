@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TagManager } from "./tag-manager";
-import { createMockApi, sampleTags } from "./fixtures";
+import { createMockApi, sampleTags } from "../shared/fixtures";
 
 /**
  * タグの管理画面 (admin の /tags の本体。pages/tags.tsx から使う)

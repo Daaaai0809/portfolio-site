@@ -1,5 +1,5 @@
 import "@portfolio/ui/styles";
-import { TagManager } from "../src/components/tag/tag-manager";
+import { TagManager } from "../src/components/tag/tag-manager/tag-manager";
 import * as styles from "../src/styles/tags.css";
 import type { Props } from "./tags.server";
 

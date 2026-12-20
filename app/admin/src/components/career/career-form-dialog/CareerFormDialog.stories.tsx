@@ -1,9 +1,9 @@
 import { Button, Toaster } from "@portfolio/ui/components";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import type { CareerOutput } from "../../usecase/career/careerInteractor";
+import type { CareerOutput } from "../../../usecase/career/careerInteractor";
 import { CareerFormDialog } from "./career-form-dialog";
-import { createMockApi, sampleCareers } from "./fixtures";
+import { createMockApi, sampleCareers } from "../shared/fixtures";
 
 /**
  * 経歴の作成・編集のフォーム (モーダル)

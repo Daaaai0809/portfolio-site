@@ -1,6 +1,6 @@
 import { appError, err, ok, type Result } from "@portfolio/schema";
-import type { CareerOutput } from "../../usecase/career/careerInteractor";
-import type { ICareerApiClient } from "../../repositories/career/careerApiClient";
+import type { CareerOutput } from "../../../usecase/career/careerInteractor";
+import type { ICareerApiClient } from "../../../repositories/career/careerApiClient";
 
 // NOTE: Storybook 用のサンプルデータとモックの保存先
 

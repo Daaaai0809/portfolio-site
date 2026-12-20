@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import * as styles from "../../styles/layout.css";
+import * as styles from "../../../styles/layout.css";
 
 /** サイドバーに並べる管理項目。href が無い項目は未実装 (「準備中」として表示する) */
 export const NAV_ITEMS: readonly { label: string; href?: string }[] = [

@@ -1,8 +1,8 @@
 import { Button, Modal, TextField } from "@portfolio/ui/components";
 import type { FieldErrors, Result } from "@portfolio/schema";
 import { type FormEvent, useState } from "react";
-import * as styles from "../../styles/tags.css";
-import type { TagFormInput, TagOutput } from "../../usecase/tag/tagInteractor";
+import * as styles from "../../../styles/tags.css";
+import type { TagFormInput, TagOutput } from "../../../usecase/tag/tagInteractor";
 
 export type TagFormDialogProps = {
   open: boolean;
