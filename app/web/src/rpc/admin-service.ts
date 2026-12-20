@@ -6,6 +6,7 @@ import type { HealthController } from "../controller/health/healthController";
 import type { LinkCardController } from "../controller/linkCard/linkCardController";
 import type { MediaController } from "../controller/media/mediaController";
 import type { TagController } from "../controller/tag/tagController";
+import type { TechnologyController } from "../controller/technology/technologyController";
 import { createContainer } from "../di/container";
 import { TOKENS } from "../di/tokens";
 import type {
@@ -16,6 +17,7 @@ import type {
   ImageUploadInput,
   MediaUploadInput,
   TagInput,
+  TechnologyInput,
 } from "@portfolio/schema";
 
 // NOTE: Admin Worker 専用の RPC エントリポイント。Service Binding (PORTFOLIO_WEB) 経由でのみ呼び出され、公開ルートからは到達しない
@@ -33,6 +35,12 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 
   #tags(): TagController {
     return createContainer(this.env, "admin").get<TagController>(TOKENS.TAG_CONTROLLER);
+  }
+
+  #technologies(): TechnologyController {
+    return createContainer(this.env, "admin").get<TechnologyController>(
+      TOKENS.TECHNOLOGY_CONTROLLER,
+    );
   }
 
   #media(): MediaController {
@@ -130,6 +138,31 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
     return this.#tags().delete(id);
   }
 
+  /** 使用技術の一覧 (技術名の順) と、技術ごとの Product の件数 (下書きを含む)。アイコンの URL は解決済み */
+  async listTechnologies() {
+    return this.#technologies().list();
+  }
+
+  /** 使用技術の詳細と、紐づく Product の件数 (下書きを含む)。削除の確認に使う */
+  async getTechnology(id: string) {
+    return this.#technologies().get(id);
+  }
+
+  /** 使用技術を作成する。技術名が重複したら CONFLICT。アイコンは先に uploadImage (種別 technologies) で保存し、そのキーを渡す */
+  async createTechnology(input: TechnologyInput) {
+    return this.#technologies().create(input);
+  }
+
+  /** 使用技術を編集する (すべての項目を置き換える)。アイコンを差し替え・削除したら古い画像も R2 から削除する */
+  async updateTechnology(id: string, input: TechnologyInput) {
+    return this.#technologies().update(id, input);
+  }
+
+  /** 使用技術を物理削除する (Product との紐づけも消える。Product は残る)。アイコンも R2 から削除する */
+  async deleteTechnology(id: string) {
+    return this.#technologies().delete(id);
+  }
+
   /** ブログの一覧 (下書きを含む)。タイトルの部分一致・タグの AND・状態・ソート・ページネーション */
   async listBlogs(query: BlogListQueryInput = {}) {
     return this.#blogs().list(query);
@@ -159,6 +192,10 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 export type { BlogOutput as Blog, BlogSummaryOutput as BlogSummary } from "../usecase/blog";
 export type { CareerOutput as Career } from "../usecase/career";
 export type { TagOutput as Tag, TagWithBlogCountOutput as TagWithBlogCount } from "../usecase/tag";
+export type {
+  TechnologyOutput as Technology,
+  TechnologyWithProductCountOutput as TechnologyWithProductCount,
+} from "../usecase/technology";
 export type { HealthOutput as HealthStatus } from "../usecase/health";
 export type {
   UploadedImageOutput as UploadedImage,

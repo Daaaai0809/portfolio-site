@@ -11,3 +11,4 @@ export * from "./pagination";
 export * from "./sort";
 export * from "./status";
 export * from "./tag";
+export * from "./technology";
