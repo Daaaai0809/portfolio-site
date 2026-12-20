@@ -8,8 +8,8 @@ import {
 } from "@portfolio/ui/components";
 import type { FieldErrors, Result } from "@portfolio/schema";
 import { type FormEvent, useState } from "react";
-import * as styles from "../../styles/careers.css";
-import type { CareerOutput } from "../../usecase/career/careerInteractor";
+import * as styles from "../../../styles/careers.css";
+import type { CareerOutput } from "../../../usecase/career/careerInteractor";
 
 export type CareerFormDialogProps = {
   open: boolean;

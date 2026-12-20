@@ -1,9 +1,9 @@
 import { Button, ConfirmDialog, Toaster, toast } from "@portfolio/ui/components";
 import { useRef, useState } from "react";
-import * as styles from "../../styles/tags.css";
-import { type ITagApiClient, TagApiClient } from "../../repositories/tag/tagApiClient";
-import type { TagOutput } from "../../usecase/tag/tagInteractor";
-import { TagFormDialog } from "./tag-form-dialog";
+import * as styles from "../../../styles/tags.css";
+import { type ITagApiClient, TagApiClient } from "../../../repositories/tag/tagApiClient";
+import type { TagOutput } from "../../../usecase/tag/tagInteractor";
+import { TagFormDialog } from "../tag-form-dialog/tag-form-dialog";
 
 export type TagManagerProps = {
   /** タグ名の順に並べたタグ (ページの表示時に取得したもの) */
