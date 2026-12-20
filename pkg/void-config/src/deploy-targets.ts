@@ -13,7 +13,7 @@ const SHARED = ["package.json", "bun.lock", ".github/workflows/deploy.yml"];
 
 /** アプリごとに監視するディレクトリ。そのアプリと、依存する workspace のパッケージ */
 export const WATCH: Record<App, string[]> = {
-  web: ["app/web/", "pkg/db/", "pkg/schema/", "pkg/ui/", "pkg/markdown/", "pkg/void-config/"],
+  web: ["app/web/", "pkg/schema/", "pkg/ui/", "pkg/markdown/", "pkg/void-config/"],
   // NOTE: admin は web の AdminService を型としてしか import しないため、app/web/ は監視しない
   admin: ["app/admin/", "pkg/schema/", "pkg/ui/", "pkg/void-config/"],
 };

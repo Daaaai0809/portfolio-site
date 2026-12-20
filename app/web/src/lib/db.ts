@@ -1,4 +1,4 @@
-import * as schema from "@portfolio/db";
+import * as schema from "../../db/schema";
 import { drizzle } from "drizzle-orm/d1";
 
 /** D1 binding から Drizzle のクライアントを生成する */

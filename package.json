@@ -31,7 +31,7 @@
     "start:admin": "wireit",
     "storybook": "wireit",
     "build:storybook": "wireit",
-    "db:generate": "bun run --cwd pkg/db generate",
+    "db:generate": "bun run --cwd app/web generate",
     "db:migrate:local": "wireit"
   },
   "wireit": {
@@ -49,7 +49,6 @@
     },
     "typecheck": {
       "dependencies": [
-        "./pkg/db:typecheck",
         "./pkg/schema:typecheck",
         "./pkg/markdown:typecheck",
         "./pkg/ui:typecheck",

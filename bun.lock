@@ -45,7 +45,6 @@
       "name": "@portfolio/web",
       "dependencies": {
         "@cf-wasm/og": "^0.8.1",
-        "@portfolio/db": "workspace:*",
         "@portfolio/schema": "workspace:*",
         "@portfolio/ui": "workspace:*",
         "@vanilla-extract/css": "^1.21.3",
@@ -65,19 +64,10 @@
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@vanilla-extract/vite-plugin": "^5.2.6",
+        "drizzle-kit": "^0.31.11",
         "miniflare": "^5.20261208.1",
         "typescript": "^7.0.2",
         "vite": "^8.4.2",
-      },
-    },
-    "pkg/db": {
-      "name": "@portfolio/db",
-      "dependencies": {
-        "drizzle-orm": "^0.45.4",
-      },
-      "devDependencies": {
-        "drizzle-kit": "^0.31.11",
-        "typescript": "^7.0.2",
       },
     },
     "pkg/markdown": {
@@ -611,8 +601,6 @@
     "@poppinss/exception": ["@poppinss/exception@1.2.3", "", {}, "sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw=="],
 
     "@portfolio/admin": ["@portfolio/admin@workspace:app/admin"],
-
-    "@portfolio/db": ["@portfolio/db@workspace:pkg/db"],
 
     "@portfolio/markdown": ["@portfolio/markdown@workspace:pkg/markdown"],
 
