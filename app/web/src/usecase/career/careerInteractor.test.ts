@@ -68,6 +68,13 @@ class InMemoryStorage implements IStorage {
   async exists(key: string) {
     return this.keys.has(key);
   }
+  async put(key: string) {
+    this.keys.add(key);
+  }
+  async putStream(key: string, data: ReadableStream<Uint8Array>) {
+    await data.cancel();
+    this.keys.add(key);
+  }
   async delete(key: string) {
     if (this.failDelete) throw new Error("delete failed");
     this.keys.delete(key);

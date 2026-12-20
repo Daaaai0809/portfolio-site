@@ -8,6 +8,13 @@
       "when": 1797486814410,
       "tag": "0000_create_careers",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797695462169,
+      "tag": "0001_create_blogs",
+      "breakpoints": true
     }
   ]
 }

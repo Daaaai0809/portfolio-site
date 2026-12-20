@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** 画像の種別。R2 のオブジェクトキーの接頭辞になる */
-export const IMAGE_KINDS = ["careers", "technologies", "products"] as const;
+export const IMAGE_KINDS = ["careers", "technologies", "products", "blogs"] as const;
 export const imageKindSchema = z.enum(IMAGE_KINDS);
 export type ImageKind = z.infer<typeof imageKindSchema>;
 

@@ -138,6 +138,7 @@
     }
   },
   "dependencies": {
+    "@portfolio/markdown": "workspace:*",
     "@portfolio/schema": "workspace:*",
     "@portfolio/ui": "workspace:*",
     "@vanilla-extract/css": "^1.21.3",

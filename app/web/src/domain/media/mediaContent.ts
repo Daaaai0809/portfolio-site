@@ -1,33 +1,28 @@
 import {
-  appError,
-  err,
   generateId,
-  IMAGE_EXTENSIONS,
-  imageKeySchema,
-  imageUploadInputSchema,
-  ok,
   type ImageContentType,
-  type ImageKey,
-  type Result,
+  type ImageKind,
+  MEDIA_EXTENSIONS,
+  type MediaContentType,
+  type VideoContentType,
 } from "@portfolio/schema";
-import { imageUrl } from "../lib/image-url";
-import type { ServiceContext } from "./context";
-import { runService, withInput } from "./result";
 
-export type UploadedImage = {
-  /** R2 のオブジェクトキー。DB にはこの値を保存する */
-  key: ImageKey;
-  /** 配信 URL */
-  url: string;
-};
+/**
+ * メディア (画像・動画) の保存先のキー。`{種別}/{UUID v7}.{拡張子}`
+ * DB にはこの値を保存し、配信 URL は保存先 (IStorage.getUrl) から作る
+ */
+export const mediaKey = (kind: ImageKind, contentType: MediaContentType): string =>
+  `${kind}/${generateId()}.${MEDIA_EXTENSIONS[contentType]}`;
+
+// ---- 画像 ----
 
 const startsWith = (bytes: Uint8Array, signature: number[], offset = 0): boolean =>
   signature.every((byte, i) => bytes[offset + i] === byte);
 
 const ascii = (text: string): number[] => [...text].map((c) => c.charCodeAt(0));
 
-/** ファイルの先頭のバイト列が Content-Type と一致するか */
-const matchesSignature = (contentType: ImageContentType, bytes: Uint8Array): boolean => {
+/** 画像の先頭のバイト列が Content-Type と一致するか (SVG はテキストのため判定しない) */
+const matchesImageSignature = (contentType: ImageContentType, bytes: Uint8Array): boolean => {
   switch (contentType) {
     case "image/png":
       return startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -96,64 +91,44 @@ const findUnsafeSvg = (bytes: Uint8Array): string | null => {
 
   // NOTE: ブラウザは URL の空白・制御文字を無視するため (`java\tscript:` 等)、取り除いてから判定する
   // eslint-disable-next-line no-control-regex
-  const compact = decodeReferences(text).replace(/[\u0000-\u0020]/g, "");
+  const compact = decodeReferences(text).replace(/[\u0000- ]/g, "");
   return UNSAFE_URL_PATTERNS.find(({ pattern }) => pattern.test(compact))?.label ?? null;
 };
 
-/** ファイルの中身が Content-Type どおりの安全な画像か検証する */
-const validateImageContent = (contentType: ImageContentType, data: ArrayBuffer): Result<null> => {
-  const bytes = new Uint8Array(data);
-  if (!matchesSignature(contentType, bytes)) {
-    return err(
-      appError("VALIDATION_ERROR", "ファイルの中身が形式と一致しません", {
-        data: [`${contentType} の画像ではありません`],
-      }),
-    );
-  }
+/** ファイルの中身の問題 */
+export type MediaContentProblem =
+  /** 中身が Content-Type の形式と一致しない */
+  | { type: "format-mismatch" }
+  /** SVG に使用できない内容 (スクリプトなど) が含まれている */
+  | { type: "unsafe-svg"; detail: string };
+
+/** 画像の中身が Content-Type どおりの安全な画像か確かめる。問題がなければ null */
+export const findImageContentProblem = (
+  contentType: ImageContentType,
+  bytes: Uint8Array,
+): MediaContentProblem | null => {
+  if (!matchesImageSignature(contentType, bytes)) return { type: "format-mismatch" };
   if (contentType === "image/svg+xml") {
     const unsafe = findUnsafeSvg(bytes);
-    if (unsafe) {
-      return err(
-        appError("VALIDATION_ERROR", "SVG に使用できない内容が含まれています", {
-          data: [`使用できない内容: ${unsafe}`],
-        }),
-      );
-    }
+    if (unsafe) return { type: "unsafe-svg", detail: unsafe };
   }
-  return ok(null);
+  return null;
 };
 
-/**
- * 画像を検証して R2 に保存する。キーは `{種別}/{UUID v7}.{拡張子}`
- * 差し替え時は、新しい画像を保存 → DB のキーを更新 → deleteImage で古い画像を削除 の順に行う
- */
-export const uploadImage = (ctx: ServiceContext, input: unknown): Promise<Result<UploadedImage>> =>
-  withInput(imageUploadInputSchema, input, async ({ kind, contentType, data }) => {
-    const valid = validateImageContent(contentType, data);
-    if (!valid.ok) return valid;
+// ---- 動画 ----
 
-    const key: ImageKey = `${kind}/${generateId()}.${IMAGE_EXTENSIONS[contentType]}`;
-    await ctx.bucket.put(key, data, { httpMetadata: { contentType } });
-    return ok({ key, url: imageUrl(ctx.assetsBaseUrl, key) });
-  });
+/** 動画の形式を判定するのに読む先頭のバイト数 */
+export const VIDEO_SIGNATURE_LENGTH = 12;
 
-/** R2 から画像を削除する。キーが未設定 (null / undefined) なら何もしない */
-export const deleteImage = (
-  ctx: ServiceContext,
-  key: string | null | undefined,
-): Promise<Result<null>> =>
-  runService(async () => {
-    if (key == null) return ok(null);
-    const parsed = imageKeySchema.safeParse(key);
-    if (!parsed.success) {
-      return err(
-        appError("VALIDATION_ERROR", "画像のキーの形式が正しくありません", { key: [key] }),
-      );
-    }
-    await ctx.bucket.delete(parsed.data);
-    return ok(null);
-  });
-
-/** 画像の配信 URL (未設定ならデフォルトアイコン) */
-export const getImageUrl = (ctx: ServiceContext, key: string | null | undefined): string =>
-  imageUrl(ctx.assetsBaseUrl, key);
+/** 動画の先頭のバイト列が Content-Type と一致するか (mp4: 4 バイト目からの "ftyp" / webm: EBML のヘッダー) */
+export const matchesVideoSignature = (
+  contentType: VideoContentType,
+  bytes: Uint8Array,
+): boolean => {
+  switch (contentType) {
+    case "video/mp4":
+      return startsWith(bytes, ascii("ftyp"), 4);
+    case "video/webm":
+      return startsWith(bytes, [0x1a, 0x45, 0xdf, 0xa3]);
+  }
+};

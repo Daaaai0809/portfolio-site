@@ -20,6 +20,8 @@ export type ConfirmDialogProps = {
   cancelLabel?: string;
   /** danger: 削除など取り消せない操作。OK を danger にし、最初のフォーカスをキャンセルにする */
   tone?: "primary" | "danger";
+  /** OK を押せなくする (確認に必要な情報を読み込み中など) */
+  confirmDisabled?: boolean;
 };
 
 /** 確認用のモーダル (OK / キャンセル) */
@@ -34,6 +36,7 @@ export const ConfirmDialog = ({
   confirmLabel = "OK",
   cancelLabel = "キャンセル",
   tone = "primary",
+  confirmDisabled = false,
 }: ConfirmDialogProps) => {
   const [pending, setPending] = useState(false);
 
@@ -70,6 +73,7 @@ export const ConfirmDialog = ({
             variant={danger ? "danger" : "primary"}
             onClick={confirm}
             loading={pending}
+            disabled={confirmDisabled}
             autoFocus={!danger}
           >
             {confirmLabel}
