@@ -1,12 +1,12 @@
 import { appError, err, ok } from "@portfolio/schema";
 import type { ITagApiClient } from "../../../repositories/tag/tagApiClient";
-import type { TagOutput } from "../../../usecase/tag";
+import type { TagResponse } from "../../../controller/tag/schema";
 
 // NOTE: Storybook 用のサンプルデータとモックの保存先
 
 const at = "2026-12-01T00:00:00.000Z";
 
-const tag = (n: number, name: string, blogCount: number): TagOutput => ({
+const tag = (n: number, name: string, blogCount: number): TagResponse => ({
   id: `01a2830f-0bda-729e-85f7-00000000010${n}`,
   name,
   blogCount,
@@ -15,7 +15,7 @@ const tag = (n: number, name: string, blogCount: number): TagOutput => ({
 });
 
 /** タグ名の順 */
-export const sampleTags: TagOutput[] = [
+export const sampleTags: TagResponse[] = [
   tag(1, "Cloudflare", 4),
   tag(2, "React", 2),
   tag(3, "TypeScript", 7),
@@ -26,7 +26,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** メモリ上に保存するモック。fail を渡すと、その操作は失敗を返す */
 export const createMockApi = (
-  initial: TagOutput[],
+  initial: TagResponse[],
   { delay = 600, fail = [] }: { delay?: number; fail?: (keyof ITagApiClient)[] } = {},
 ): ITagApiClient => {
   let tags = [...initial];

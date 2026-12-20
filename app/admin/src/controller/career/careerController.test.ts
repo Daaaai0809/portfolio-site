@@ -1,12 +1,26 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { appError, err, ok } from "@portfolio/schema";
-import type { CareerFormInput, ICareerInteractor } from "../../usecase/career";
+import type { CareerFormInput, CareerOutput, ICareerInteractor } from "../../usecase/career";
 import { CareerController } from "./careerController";
 
 // NOTE: Usecase はモックにし、入力の変換と例外の扱いを確かめる
 
 const ID = "0193b2c4-0000-7000-8000-000000000001";
+
+const OUTPUT: CareerOutput = {
+  id: ID,
+  iconKey: null,
+  iconUrl: "/images/default.png",
+  organization: "Example Inc.",
+  department: "Engineering",
+  summary: null,
+  startDate: "2024-04-01",
+  endDate: null,
+  sortOrder: 0,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-02T00:00:00.000Z",
+};
 
 const setup = (overrides: Partial<ICareerInteractor> = {}) => {
   const inputs: CareerFormInput[] = [];
@@ -15,11 +29,11 @@ const setup = (overrides: Partial<ICareerInteractor> = {}) => {
     list: async () => ok([]),
     create: async (input) => {
       inputs.push(input);
-      return ok({} as never);
+      return ok(OUTPUT);
     },
     update: async (_id, input) => {
       inputs.push(input);
-      return ok({} as never);
+      return ok(OUTPUT);
     },
     delete: async () => ok(null),
     reorder: async (ids) => {
@@ -38,13 +52,17 @@ const formData = (entries: Record<string, string | File>) => {
 };
 
 describe("CareerController", () => {
-  test("admin はすべてのメソッドを呼べる", async () => {
-    const { controller } = setup();
-    expect(await controller.list()).toEqual(ok([]));
-    expect((await controller.create(new FormData())).ok).toBe(true);
-    expect((await controller.update(ID, new FormData())).ok).toBe(true);
+  test("Usecase の出力を API のレスポンスにして返す", async () => {
+    const { controller } = setup({
+      list: async () => ok([OUTPUT]),
+      reorder: async () => ok([OUTPUT]),
+    });
+    const response = { ...OUTPUT };
+    expect(await controller.list()).toEqual(ok([response]));
+    expect(await controller.create(new FormData())).toEqual(ok(response));
+    expect(await controller.update(ID, new FormData())).toEqual(ok(response));
     expect(await controller.delete(ID)).toEqual(ok(null));
-    expect(await controller.reorder({ ids: [ID] })).toEqual(ok([]));
+    expect(await controller.reorder({ ids: [ID] })).toEqual(ok([response]));
   });
 
   test("フォームを Usecase の入力にする (空のファイルはアイコン未選択、removeIcon は on のときだけ)", async () => {

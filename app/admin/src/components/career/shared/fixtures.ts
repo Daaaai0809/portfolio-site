@@ -1,5 +1,5 @@
 import { appError, err, ok, type Result } from "@portfolio/schema";
-import type { CareerOutput } from "../../../usecase/career";
+import type { CareerResponse } from "../../../controller/career/schema";
 import type { ICareerApiClient } from "../../../repositories/career/careerApiClient";
 
 // NOTE: Storybook 用のサンプルデータとモックの保存先
@@ -15,7 +15,7 @@ const DEFAULT_ICON = `data:image/svg+xml,${encodeURIComponent(
 
 const at = "2026-12-01T00:00:00.000Z";
 
-export const sampleCareers: CareerOutput[] = [
+export const sampleCareers: CareerResponse[] = [
   {
     id: "01a2830f-0bda-729e-85f7-000000000001",
     iconKey: "careers/01a2830f-0bda-729e-85f7-000000000001.png",
@@ -79,7 +79,7 @@ const validate = (form: FormData): Result<null> => {
     : ok(null);
 };
 
-const fromForm = (form: FormData, base?: CareerOutput): CareerOutput => {
+const fromForm = (form: FormData, base?: CareerResponse): CareerResponse => {
   const file = form.get("icon");
   const hasFile = typeof file === "object" && file !== null && file.size > 0;
   const removeIcon = form.get("removeIcon") === "on";
@@ -101,7 +101,7 @@ const fromForm = (form: FormData, base?: CareerOutput): CareerOutput => {
 
 /** メモリ上に保存するモック。fail を渡すと、その操作は失敗を返す */
 export const createMockApi = (
-  initial: CareerOutput[],
+  initial: CareerResponse[],
   { delay = 600, fail = [] }: { delay?: number; fail?: (keyof ICareerApiClient)[] } = {},
 ): ICareerApiClient => {
   let careers = [...initial];

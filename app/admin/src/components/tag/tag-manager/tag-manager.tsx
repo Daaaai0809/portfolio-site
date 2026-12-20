@@ -2,23 +2,23 @@ import { Button, ConfirmDialog, Toaster, toast } from "@portfolio/ui/components"
 import { useRef, useState } from "react";
 import * as styles from "../../../styles/tags.css";
 import { type ITagApiClient, TagApiClient } from "../../../repositories/tag/tagApiClient";
-import type { TagOutput } from "../../../usecase/tag";
+import type { TagResponse } from "../../../controller/tag/schema";
 import { TagFormDialog } from "../tag-form-dialog/tag-form-dialog";
 
 export type TagManagerProps = {
   /** タグ名の順に並べたタグ (ページの表示時に取得したもの) */
-  initialTags: TagOutput[];
+  initialTags: TagResponse[];
   /** 保存先。省略時は admin の API ルート (Storybook ではモックを渡す) */
   api?: ITagApiClient;
 };
 
-type Editing = { mode: "create" } | { mode: "edit"; tag: TagOutput };
+type Editing = { mode: "create" } | { mode: "edit"; tag: TagResponse };
 
 /** 保存先の既定 (admin の API ルート) */
 const defaultApi: ITagApiClient = new TagApiClient();
 
 /** 一覧と同じ順 (タグ名の順) に並べる */
-const byName = (a: TagOutput, b: TagOutput) =>
+const byName = (a: TagResponse, b: TagResponse) =>
   a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1;
 
 /**
@@ -32,7 +32,7 @@ const byName = (a: TagOutput, b: TagOutput) =>
 export const TagManager = ({ initialTags, api = defaultApi }: TagManagerProps) => {
   const [tags, setTags] = useState(initialTags);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [deleting, setDeleting] = useState<TagOutput | null>(null);
+  const [deleting, setDeleting] = useState<TagResponse | null>(null);
   /** 削除の確認で、いまのブログの件数を取得しているか */
   const [checkingCount, setCheckingCount] = useState(false);
   /**
@@ -45,10 +45,10 @@ export const TagManager = ({ initialTags, api = defaultApi }: TagManagerProps) =
   /** 削除の失敗。トーストはモーダルの後ろに隠れるため、確認のモーダル内に表示する */
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const replace = (tag: TagOutput) =>
+  const replace = (tag: TagResponse) =>
     setTags((list) => list.map((item) => (item.id === tag.id ? tag : item)).sort(byName));
 
-  const onSaved = (tag: TagOutput) => {
+  const onSaved = (tag: TagResponse) => {
     if (editing?.mode === "edit") {
       replace(tag);
       toast.success(`「${tag.name}」を保存しました`);
@@ -60,7 +60,7 @@ export const TagManager = ({ initialTags, api = defaultApi }: TagManagerProps) =
   };
 
   /** 一覧を表示した後に変わっているかもしれないブログの件数を取り直す */
-  const fetchCount = async (tag: TagOutput) => {
+  const fetchCount = async (tag: TagResponse) => {
     setCountError(null);
     setCheckingCount(true);
     try {
@@ -78,7 +78,7 @@ export const TagManager = ({ initialTags, api = defaultApi }: TagManagerProps) =
   };
 
   /** 削除の確認を開き、いまのブログの件数を取り直す */
-  const openDelete = (tag: TagOutput) => {
+  const openDelete = (tag: TagResponse) => {
     deletingId.current = tag.id;
     setDeleteError(null);
     setDeleting(tag);

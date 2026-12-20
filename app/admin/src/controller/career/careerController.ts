@@ -3,13 +3,15 @@ import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
 import type { CareerFormInput, CareerOutput, ICareerInteractor } from "../../usecase/career";
 import { BaseController } from "../baseController";
+import { mapOk } from "../response";
+import type { CareerFormField, CareerReorderRequest, CareerResponse } from "./schema";
 
-const text = (form: FormData, name: string): string => {
+const text = (form: FormData, name: CareerFormField): string => {
   const value = form.get(name);
   return typeof value === "string" ? value : "";
 };
 
-/** フォーム (multipart/form-data) を Usecase の入力にする。ファイルが選ばれていなければ icon は null */
+/** フォーム (multipart/form-data。項目は CareerFormField) を Usecase の入力にする。ファイルが選ばれていなければ icon は null */
 const toFormInput = async (form: FormData): Promise<CareerFormInput> => {
   const icon = form.get("icon");
   const hasIcon = typeof icon === "object" && icon !== null && icon.size > 0;
@@ -24,6 +26,23 @@ const toFormInput = async (form: FormData): Promise<CareerFormInput> => {
   };
 };
 
+/** Usecase の出力を API のレスポンスにする */
+const toResponse = (career: CareerOutput): CareerResponse => ({
+  id: career.id,
+  iconKey: career.iconKey,
+  iconUrl: career.iconUrl,
+  organization: career.organization,
+  department: career.department,
+  summary: career.summary,
+  startDate: career.startDate,
+  endDate: career.endDate,
+  sortOrder: career.sortOrder,
+  createdAt: career.createdAt,
+  updatedAt: career.updatedAt,
+});
+
+const toResponses = (careers: CareerOutput[]): CareerResponse[] => careers.map(toResponse);
+
 /** 経歴の管理画面の入り口。ページ (SSR) と API のルートから呼び出す */
 @injectable()
 export class CareerController extends BaseController {
@@ -31,30 +50,34 @@ export class CareerController extends BaseController {
     super();
   }
 
-  list(): Promise<Result<CareerOutput[]>> {
-    return this.valid(() => this.interactor.list());
+  list(): Promise<Result<CareerResponse[]>> {
+    return this.valid(async () => mapOk(await this.interactor.list(), toResponses));
   }
 
-  create(form: FormData): Promise<Result<CareerOutput>> {
-    return this.valid(async () => this.interactor.create(await toFormInput(form)));
+  create(form: FormData): Promise<Result<CareerResponse>> {
+    return this.valid(async () =>
+      mapOk(await this.interactor.create(await toFormInput(form)), toResponse),
+    );
   }
 
-  update(id: string, form: FormData): Promise<Result<CareerOutput>> {
-    return this.valid(async () => this.interactor.update(id, await toFormInput(form)));
+  update(id: string, form: FormData): Promise<Result<CareerResponse>> {
+    return this.valid(async () =>
+      mapOk(await this.interactor.update(id, await toFormInput(form)), toResponse),
+    );
   }
 
   delete(id: string): Promise<Result<null>> {
     return this.valid(() => this.interactor.delete(id));
   }
 
-  /** body: `{ "ids": string[] }` */
-  reorder(body: unknown): Promise<Result<CareerOutput[]>> {
+  /** body: CareerReorderRequest */
+  reorder(body: unknown): Promise<Result<CareerResponse[]>> {
     return this.valid(async () => {
-      const ids = (body as { ids?: unknown } | null)?.ids;
+      const ids = (body as Partial<Record<keyof CareerReorderRequest, unknown>> | null)?.ids;
       if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
         return err(appError("VALIDATION_ERROR", "並べ替える経歴の ID の一覧が正しくありません"));
       }
-      return this.interactor.reorder(ids);
+      return mapOk(await this.interactor.reorder(ids), toResponses);
     });
   }
 }

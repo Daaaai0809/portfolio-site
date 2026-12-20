@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { BlogTag } from "../../../domain/blog/blog";
 import { BlogApiClient, type IBlogApiClient } from "../../../repositories/blog/blogApiClient";
 import * as styles from "../../../styles/blogs.css";
-import type { BlogSummaryOutput } from "../../../usecase/blog";
+import type { BlogSummaryResponse } from "../../../controller/blog/schema";
 import { type LinkComponent, PlainLink } from "../../link";
 import { BlogFilters } from "../blog-filters/blog-filters";
 import { splitDateTime, STATUS_LABEL } from "../shared/format";
@@ -13,7 +13,7 @@ import { Pagination } from "../pagination/pagination";
 
 export type BlogListProps = {
   /** 検索結果 (ページの表示時に取得したもの) */
-  page: Paginated<BlogSummaryOutput>;
+  page: Paginated<BlogSummaryResponse>;
   /** 検索条件 (URL クエリを既定値に丸めたもの) */
   state: BlogListState;
   /** 絞り込みに使えるタグ (タグ名の順) */
@@ -56,7 +56,7 @@ export const BlogList = ({
   api = defaultApi,
   linkComponent: Link = PlainLink,
 }: BlogListProps) => {
-  const [deleting, setDeleting] = useState<BlogSummaryOutput | null>(null);
+  const [deleting, setDeleting] = useState<BlogSummaryResponse | null>(null);
   /** 削除の失敗。トーストはモーダルの後ろに隠れるため、確認のモーダル内に表示する */
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
