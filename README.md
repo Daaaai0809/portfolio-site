@@ -9,7 +9,6 @@ app/
   web/     @portfolio/web    公開サイト (Void + React) + Admin 向け RPC (AdminService)。D1 / R2 を持つ唯一の Worker
   admin/   @portfolio/admin  管理画面 (Void + React)。Cloudflare Zero Trust (Access + GitHub) で保護する
 pkg/
-  db/       @portfolio/db        Drizzle のスキーマ定義・マイグレーション
   schema/   @portfolio/schema    web / admin で共有する入出力の型・バリデーション (zod)
   markdown/ @portfolio/markdown  Markdown (GFM + 拡張記法) の変換
   ui/       @portfolio/ui        デザイントークン・リセット CSS (vanilla-extract)・UI コンポーネント・Storybook
@@ -114,7 +113,8 @@ export default defineConfig({
 
 - ページは `pages/` (React。データは同名の `.server.ts` の `loader`)、API は `routes/`。island は `with { island: "load" }` で import する。サービス層・AdminService などの共有コードは `src/` に置く
 - 設定は `void.config.ts`。Void は wrangler の名前付き環境に対応していないため、`PORTFOLIO_ENV` (`local` (既定) / `dev` / `production`) で Worker 名・D1・R2・`ASSETS_BASE_URL` を切り替える
-- D1: スキーマとマイグレーションの正は `pkg/db` (`bun run db:generate` = drizzle-kit)。`db/schema.ts` は `@portfolio/db` を re-export する。Void は `db/migrations` しか読まない (D1 binding の `migrations_dir` も `./db/migrations` 以外は deploy で拒否される) ため、`db/migrations` は `pkg/db/migrations` へのシンボリックリンクにしている。`void db generate` は使わない
+- D1: スキーマ (Drizzle) は `db/schema/` にテーブルごとに置き、`db/schema.ts` (Void の規約の barrel) で re-export する。マイグレーションは `db/migrations` に drizzle-kit (`bun run db:generate`。設定は `drizzle.config.ts`) で生成する。Void は `db/migrations` しか読まない (D1 binding の `migrations_dir` も `./db/migrations` 以外は deploy で拒否される)。`void db generate` は使わない
+- DB スキーマは web だけが使う (admin は D1 を持たず AdminService を呼ぶ・入出力の型は `pkg/schema` で共有する) ため、共通パッケージにしていない。web 以外の Worker が D1 を直接読むようになったら切り出す
 - binding 名は `DB` / `BUCKET` (`inference.bindings`)。`worker.vars` (`ASSETS_BASE_URL`) は `c.env` に型が付かないため `src/env.d.ts` で宣言する
 - ローカルの R2 の画像は dev サーバーの `routes/assets/[...key].dev.ts` (`.dev` は dev サーバーだけで有効) が配信する
 - dev registry: wireit の dev / preview で `CLOUDFLARE_DEV_REGISTRY_PATH` をリポジトリの `.wrangler/dev-registry` にしている (worktree ごとに分かれるため、他の worktree の dev サーバーと混ざらない。admin も同じ場所を使う)
@@ -147,7 +147,7 @@ export default defineConfig({
 | `bun run test`                        | テストを実行する (bun test)                                                                                                                                                  |
 | `bun run lint` / `lint:fix`           | oxlint                                                                                                                                                                       |
 | `bun run format` / `format:check`     | oxfmt                                                                                                                                                                        |
-| `bun run db:generate [--name <名前>]` | `pkg/db/src/schema` からマイグレーションを生成する。既存のマイグレーションとの差分だけを次の番号で生成する (差分がなければ何も生成しない)。`--name` でファイル名を指定できる |
+| `bun run db:generate [--name <名前>]` | `app/web/db/schema` からマイグレーションを生成する。既存のマイグレーションとの差分だけを次の番号で生成する (差分がなければ何も生成しない)。`--name` でファイル名を指定できる |
 | `bun run db:migrate:local`            | ローカルの D1 にマイグレーションを適用する (`void db migrate`)                                                                                                               |
 
 ビルド済みの Worker を動かす場合は `bun run --cwd app/admin preview` (`vite preview`。web: 8800 / admin: 8801)。admin は Access の JWT を検証するため、Access の設定がないローカルでは 500 になる。ローカルでアップロードした画像は web の dev サーバー (`http://localhost:5173/assets`) から配信するため、preview では表示されない。
@@ -196,7 +196,7 @@ cd app/admin && bun run deploy:dev
 | `main`    | production (未設定。production の Access を作成したら `on.push.branches` に `main` を足す) |
 
 - 変更されたファイルから deploy するアプリを判定する (`pkg/void-config/src/deploy-targets.ts`)。両方のときは web → admin の順に deploy する (admin が web の新しい RPC を呼ぶ変更のため)
-  - web: `app/web/`・`pkg/db/`・`pkg/schema/`・`pkg/ui/`・`pkg/markdown/`・`pkg/void-config/`
+  - web: `app/web/`・`pkg/schema/`・`pkg/ui/`・`pkg/markdown/`・`pkg/void-config/`
   - admin: `app/admin/`・`pkg/schema/`・`pkg/ui/`・`pkg/void-config/` (web の `AdminService` は型しか使わないため `app/web/` は見ない)
   - 両方: `package.json`・`bun.lock`・`.github/workflows/deploy.yml`
   - Storybook (`*.stories.tsx`・`.storybook/`)・テスト (`*.test.ts`)・ドキュメント (`*.md`・`*.mdx`) だけの変更では deploy しない

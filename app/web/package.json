@@ -12,6 +12,7 @@
     "prepare:void": "wireit",
     "typecheck": "wireit",
     "test": "wireit",
+    "generate": "drizzle-kit generate",
     "migrate:local": "wireit",
     "deploy:dev": "wireit",
     "deploy:prod": "wireit",
@@ -77,8 +78,7 @@
         "routes/**",
         "db/**",
         "middleware/**",
-        "void.config.ts",
-        "../../pkg/db/src/**"
+        "void.config.ts"
       ],
       "output": [
         ".void/*.d.ts",
@@ -95,6 +95,7 @@
         "public/**",
         "vite.config.ts",
         "void.config.ts",
+        "drizzle.config.ts",
         "tsconfig.json",
         "../../pkg/*/src/**",
         "../../pkg/void-config/tsconfig.app.json"
@@ -113,10 +114,10 @@
       "output": []
     },
     "migrate:local": {
-      "#comment": "void db migrate は db/migrations (pkg/db/migrations へのシンボリックリンク) を読む",
+      "#comment": "void db migrate は db/migrations を読む",
       "command": "bun --bun void db migrate",
       "files": [
-        "../../pkg/db/migrations/**"
+        "db/migrations/**"
       ],
       "output": []
     },
@@ -130,7 +131,6 @@
   },
   "dependencies": {
     "@cf-wasm/og": "^0.8.1",
-    "@portfolio/db": "workspace:*",
     "@portfolio/schema": "workspace:*",
     "@portfolio/ui": "workspace:*",
     "@vanilla-extract/css": "^1.21.3",
@@ -150,6 +150,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vanilla-extract/vite-plugin": "^5.2.6",
+    "drizzle-kit": "^0.31.11",
     "miniflare": "^5.20261208.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"

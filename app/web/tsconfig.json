@@ -14,7 +14,8 @@
     "middleware",
     ".void/*.d.ts",
     "vite.config.ts",
-    "void.config.ts"
+    "void.config.ts",
+    "drizzle.config.ts"
   ],
   "exclude": ["src/**/*.test.ts"]
 }
