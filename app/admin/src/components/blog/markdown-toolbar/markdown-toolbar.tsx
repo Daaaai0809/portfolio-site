@@ -1,7 +1,22 @@
-import { Tooltip } from "@portfolio/ui/components";
-import type { ReactNode, RefObject } from "react";
+import { parseYouTubeUrl } from "@portfolio/markdown";
+import {
+  IMAGE_CONTENT_TYPES,
+  MAX_IMAGE_SIZE,
+  MAX_VIDEO_SIZE,
+  type Result,
+  VIDEO_EXTENSIONS,
+} from "@portfolio/schema";
+import { Button, Input, Tooltip, toast } from "@portfolio/ui/components";
+import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import * as styles from "../../../styles/blogs.css";
-import { insertMarkdown, type MarkdownSyntax } from "./markdown-insert";
+import {
+  type EditorState,
+  type Insertion,
+  insertMarkdown,
+  insertMedia,
+  insertUrlLine,
+  type MarkdownSyntax,
+} from "./markdown-insert";
 
 /** 16 × 16 の線のアイコン */
 const Icon = ({ children }: { children: ReactNode }) => (
@@ -178,6 +193,62 @@ const GROUPS: readonly (readonly ToolbarItem[])[] = [
   ],
 ];
 
+/** メディアの種類 (ファイルを選んでアップロードする) */
+type MediaKind = "image" | "video";
+
+const MEDIA = {
+  image: {
+    label: "画像",
+    contentTypes: IMAGE_CONTENT_TYPES as readonly string[],
+    maxSize: MAX_IMAGE_SIZE,
+    formats: "PNG / JPEG / WebP / SVG",
+    icon: (
+      <Icon>
+        <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+        <circle cx="5.5" cy="6" r="1.2" />
+        <path d="m1.5 12 4-4 3 3 2-2 4 4" />
+      </Icon>
+    ),
+  },
+  video: {
+    label: "動画",
+    contentTypes: Object.keys(VIDEO_EXTENSIONS) as readonly string[],
+    maxSize: MAX_VIDEO_SIZE,
+    formats: "MP4 / WebM",
+    icon: (
+      <Icon>
+        <rect x="1.5" y="3" width="9" height="10" rx="1.5" />
+        <path d="m10.5 7 4-2.5v7l-4-2.5" />
+      </Icon>
+    ),
+  },
+} as const satisfies Record<MediaKind, unknown>;
+
+const YOUTUBE_ICON = (
+  <Icon>
+    <rect x="1" y="3" width="14" height="10" rx="3" />
+    <path d="m6.5 5.8 3.8 2.2-3.8 2.2Z" fill="currentColor" />
+  </Icon>
+);
+
+const megabytes = (bytes: number) => `${bytes / 1024 / 1024}MB`;
+
+/** 選んだファイルを送る前に確かめる (形式・サイズ)。問題があればその内容を返す */
+const checkFile = (kind: MediaKind, file: File): string | null => {
+  const media = MEDIA[kind];
+  if (!media.contentTypes.includes(file.type)) return `${media.formats} のファイルを選んでください`;
+  if (file.size === 0) return "ファイルが空です";
+  if (file.size > media.maxSize) {
+    return `ファイルサイズは ${megabytes(media.maxSize)} 以下にしてください`;
+  }
+  return null;
+};
+
+/** ファイル名から拡張子を除いた名前 (画像の記法の説明の初期値) */
+const baseName = (name: string) => name.replace(/\.[^.]+$/, "");
+
+const YOUTUBE_INPUT_ID = "markdown-toolbar-youtube";
+
 export type MarkdownToolbarProps = {
   /** 記法を挿入する本文の入力欄 */
   textareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -186,25 +257,43 @@ export type MarkdownToolbarProps = {
   /** 操作の対象の入力欄の id (aria-controls) */
   controls: string;
   disabled?: boolean;
+  /**
+   * 本文に挿入するメディア (画像・動画) の保存先。保存した配信 URL を画像の記法で挿入する
+   * 省略すると「画像」「動画」のボタンを出さない
+   */
+  uploadMedia?: (file: File) => Promise<Result<{ url: string }>>;
 };
 
 /**
- * 本文の記法の挿入ボタン (リスト・表・コード・数式・リンクカード・脚注・折りたたみ)
+ * 本文の記法の挿入ボタン (リスト・表・コード・数式・リンクカード・脚注・折りたたみ・画像・動画・YouTube)
  *
  * - カーソルの位置に挿入する。文字を選択していれば、その文字に記法を当てる
  * - 挿入はブラウザの入力として行い、「元に戻す」(Ctrl / ⌘ + Z) で戻せるようにする
+ * - 画像・動画はファイルを選んでアップロードし、終わった時点のカーソルの位置に画像の記法で挿入する
+ * - YouTube は URL を入力して、URL だけの行として挿入する (表示するときに埋め込みになる)
  */
 export const MarkdownToolbar = ({
   textareaRef,
   onChange,
   controls,
   disabled,
+  uploadMedia,
 }: MarkdownToolbarProps) => {
-  const insert = (syntax: MarkdownSyntax) => {
+  const [uploading, setUploading] = useState<MediaKind | null>(null);
+  const fileInputs = {
+    image: useRef<HTMLInputElement>(null),
+    video: useRef<HTMLInputElement>(null),
+  };
+  const [youTubeOpen, setYouTubeOpen] = useState(false);
+  const [youTubeUrl, setYouTubeUrl] = useState("");
+  const [youTubeError, setYouTubeError] = useState<string | null>(null);
+
+  /** 入力欄のいまの値と選択範囲から挿入する内容を決めて、挿入する */
+  const apply = (compute: (state: EditorState) => Insertion) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     const { value, selectionStart: start, selectionEnd: end } = textarea;
-    const insertion = insertMarkdown({ value, start, end }, syntax);
+    const insertion = compute({ value, start, end });
     textarea.focus();
     textarea.setSelectionRange(insertion.replaceStart, insertion.replaceEnd);
     // NOTE: execCommand("insertText") は非推奨だが、textarea の「元に戻す」の履歴に残せる唯一の方法。
@@ -220,28 +309,186 @@ export const MarkdownToolbar = ({
     );
   };
 
+  const insert = (syntax: MarkdownSyntax) => apply((state) => insertMarkdown(state, syntax));
+
+  const upload = async (kind: MediaKind, file: File) => {
+    if (!uploadMedia) return;
+    const problem = checkFile(kind, file);
+    if (problem) {
+      toast.danger(problem, { title: `${MEDIA[kind].label}をアップロードできません` });
+      return;
+    }
+    setUploading(kind);
+    try {
+      const result = await uploadMedia(file);
+      if (!result.ok) {
+        const detail = result.error.fieldErrors?.data?.join(" ");
+        toast.danger(detail ? `${result.error.message} (${detail})` : result.error.message, {
+          title: `${MEDIA[kind].label}をアップロードできませんでした`,
+        });
+        return;
+      }
+      apply((state) => insertMedia(state, result.data.url, baseName(file.name)));
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  const closeYouTube = () => {
+    setYouTubeOpen(false);
+    setYouTubeUrl("");
+    setYouTubeError(null);
+  };
+
+  const insertYouTube = () => {
+    const url = youTubeUrl.trim();
+    if (!parseYouTubeUrl(url)) {
+      setYouTubeError("YouTube の動画の URL を入力してください (例: https://youtu.be/...)");
+      return;
+    }
+    closeYouTube();
+    apply((state) => insertUrlLine(state, url));
+  };
+
+  const onYouTubeKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    // NOTE: エディタの <form> の中にあるため、Enter はブログの保存ではなく YouTube の挿入にする
+    if (event.key === "Enter") {
+      event.preventDefault();
+      insertYouTube();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeYouTube();
+      textareaRef.current?.focus();
+    }
+  };
+
+  const mediaButton = (kind: MediaKind) => (
+    <Tooltip
+      key={kind}
+      content={
+        uploading === kind
+          ? `${MEDIA[kind].label}をアップロード中…`
+          : `${MEDIA[kind].label} (${MEDIA[kind].formats}、${megabytes(MEDIA[kind].maxSize)} まで)`
+      }
+    >
+      <button
+        type="button"
+        className={styles.toolbarButton}
+        aria-label={MEDIA[kind].label}
+        aria-busy={uploading === kind || undefined}
+        disabled={disabled || uploading !== null}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => fileInputs[kind].current?.click()}
+      >
+        {uploading === kind ? (
+          <span className={styles.toolbarSpinner} aria-hidden="true" />
+        ) : (
+          MEDIA[kind].icon
+        )}
+      </button>
+    </Tooltip>
+  );
+
   return (
-    <div className={styles.toolbar} role="toolbar" aria-label="記法の挿入" aria-controls={controls}>
-      {GROUPS.map((group, index) => (
-        // NOTE: グループの並びは固定のため、index を key にする
-        <div key={index} className={styles.toolbarGroup}>
-          {group.map((item) => (
-            <Tooltip key={item.syntax} content={item.label}>
-              <button
-                type="button"
-                className={styles.toolbarButton}
-                aria-label={item.label}
-                disabled={disabled}
-                // NOTE: ボタンを押しても入力欄の選択範囲が消えないよう、フォーカスを移さない
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => insert(item.syntax)}
-              >
-                {item.icon}
-              </button>
-            </Tooltip>
-          ))}
+    <div className={styles.toolbarArea}>
+      <div
+        className={styles.toolbar}
+        role="toolbar"
+        aria-label="記法の挿入"
+        aria-controls={controls}
+      >
+        {GROUPS.map((group, index) => (
+          // NOTE: グループの並びは固定のため、index を key にする
+          <div key={index} className={styles.toolbarGroup}>
+            {group.map((item) => (
+              <Tooltip key={item.syntax} content={item.label}>
+                <button
+                  type="button"
+                  className={styles.toolbarButton}
+                  aria-label={item.label}
+                  disabled={disabled}
+                  // NOTE: ボタンを押しても入力欄の選択範囲が消えないよう、フォーカスを移さない
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => insert(item.syntax)}
+                >
+                  {item.icon}
+                </button>
+              </Tooltip>
+            ))}
+          </div>
+        ))}
+        <div className={styles.toolbarGroup}>
+          {uploadMedia ? (["image", "video"] as const).map(mediaButton) : null}
+          <Tooltip content="YouTube の動画">
+            <button
+              type="button"
+              className={styles.toolbarButton}
+              aria-label="YouTube の動画"
+              aria-expanded={youTubeOpen}
+              aria-controls={YOUTUBE_INPUT_ID}
+              disabled={disabled}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => (youTubeOpen ? closeYouTube() : setYouTubeOpen(true))}
+            >
+              {YOUTUBE_ICON}
+            </button>
+          </Tooltip>
         </div>
+        {uploading ? (
+          <span className={styles.toolbarStatus} role="status">
+            {MEDIA[uploading].label}をアップロードしています…
+          </span>
+        ) : null}
+      </div>
+      {(["image", "video"] as const).map((kind) => (
+        <input
+          key={kind}
+          ref={fileInputs[kind]}
+          type="file"
+          accept={MEDIA[kind].contentTypes.join(",")}
+          hidden
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            // NOTE: 同じファイルを選び直しても change が発火するよう、選択を空に戻す
+            event.currentTarget.value = "";
+            if (file) void upload(kind, file);
+          }}
+        />
       ))}
+      {youTubeOpen ? (
+        <div className={styles.youTubeForm}>
+          <div className={styles.keywordRow}>
+            <Input
+              id={YOUTUBE_INPUT_ID}
+              value={youTubeUrl}
+              placeholder="https://www.youtube.com/watch?v=..."
+              aria-label="YouTube の動画の URL"
+              aria-invalid={youTubeError ? "true" : undefined}
+              aria-describedby={youTubeError ? `${YOUTUBE_INPUT_ID}-error` : undefined}
+              onChange={(event) => {
+                setYouTubeUrl(event.currentTarget.value);
+                setYouTubeError(null);
+              }}
+              onKeyDown={onYouTubeKeyDown}
+              autoFocus
+            />
+            <Button variant="secondary" onClick={insertYouTube} disabled={!youTubeUrl.trim()}>
+              挿入
+            </Button>
+            <Button variant="ghost" onClick={closeYouTube}>
+              キャンセル
+            </Button>
+          </div>
+          {youTubeError ? (
+            <p id={`${YOUTUBE_INPUT_ID}-error`} className={styles.fieldError} role="alert">
+              {youTubeError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 };

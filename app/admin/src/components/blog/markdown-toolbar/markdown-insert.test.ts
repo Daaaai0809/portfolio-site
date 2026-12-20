@@ -3,6 +3,8 @@ import {
   type EditorState,
   type Insertion,
   insertMarkdown,
+  insertMedia,
+  insertUrlLine,
   type MarkdownSyntax,
 } from "./markdown-insert";
 
@@ -86,6 +88,42 @@ describe("insertMarkdown", () => {
     expect(apply(at("[詳細]"), "details")).toEqual({
       value: "<details>\n<summary>タイトル</summary>\n\n詳細\n\n</details>",
       selected: "タイトル",
+    });
+  });
+});
+
+describe("insertMedia / insertUrlLine", () => {
+  const applyInsertion = (state: EditorState, insertion: Insertion) => {
+    const value =
+      state.value.slice(0, insertion.replaceStart) +
+      insertion.text +
+      state.value.slice(insertion.replaceEnd);
+    const start = insertion.replaceStart + insertion.selectStart;
+    return { value, selected: value.slice(start, insertion.replaceStart + insertion.selectEnd) };
+  };
+
+  test("メディアは画像の記法の段落にし、説明を選択する (説明はファイル名から)", () => {
+    const state = at("前|後");
+    expect(
+      applyInsertion(state, insertMedia(state, "https://a.example/blogs/x.mp4", "demo")),
+    ).toEqual({
+      value: "前\n\n![demo](https://a.example/blogs/x.mp4)\n\n後",
+      selected: "demo",
+    });
+  });
+
+  test("選択していた文字を説明にし、[] は除く", () => {
+    const state: EditorState = { value: "図 [1]", start: 0, end: 6 };
+    expect(applyInsertion(state, insertMedia(state, "https://a.example/x.png", "file")).value).toBe(
+      "![図 1](https://a.example/x.png)",
+    );
+  });
+
+  test("URL だけの行を挿入する", () => {
+    const state = at("前|");
+    expect(applyInsertion(state, insertUrlLine(state, "https://youtu.be/dQw4w9WgXcQ"))).toEqual({
+      value: "前\n\nhttps://youtu.be/dQw4w9WgXcQ",
+      selected: "",
     });
   });
 });

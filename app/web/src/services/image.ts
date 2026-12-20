@@ -101,7 +101,10 @@ const findUnsafeSvg = (bytes: Uint8Array): string | null => {
 };
 
 /** ファイルの中身が Content-Type どおりの安全な画像か検証する */
-const validateImageContent = (contentType: ImageContentType, data: ArrayBuffer): Result<null> => {
+export const validateImageContent = (
+  contentType: ImageContentType,
+  data: ArrayBuffer,
+): Result<null> => {
   const bytes = new Uint8Array(data);
   if (!matchesSignature(contentType, bytes)) {
     return err(

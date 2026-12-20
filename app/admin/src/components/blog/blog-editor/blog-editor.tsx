@@ -202,6 +202,7 @@ export const BlogEditor = ({
               onChange={(body) => update({ body })}
               controls={BODY_ID}
               disabled={pending}
+              uploadMedia={(file) => api.uploadMedia(file)}
             />
             <Textarea
               ref={bodyRef}

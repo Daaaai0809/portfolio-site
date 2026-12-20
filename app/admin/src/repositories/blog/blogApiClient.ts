@@ -1,5 +1,5 @@
 import type { LinkCards, Result } from "@portfolio/schema";
-import type { BlogFormInput, BlogOutput } from "../../usecase/blog/blogInteractor";
+import type { BlogFormInput, BlogMediaOutput, BlogOutput } from "../../usecase/blog/blogInteractor";
 import { requestJson } from "../request";
 
 /** 管理画面 (ブラウザ) から呼び出すブログの操作 */
@@ -9,6 +9,8 @@ export interface IBlogApiClient {
   delete(id: string): Promise<Result<null>>;
   /** 本文のプレビューに表示するリンクカードの OGP */
   linkCards(urls: string[]): Promise<Result<LinkCards>>;
+  /** 本文に挿入するメディア (画像・動画) をアップロードし、配信 URL を返す */
+  uploadMedia(file: File): Promise<Result<BlogMediaOutput>>;
 }
 
 const path = (id: string) => `/api/blogs/${encodeURIComponent(id)}`;
@@ -34,5 +36,14 @@ export class BlogApiClient implements IBlogApiClient {
 
   linkCards(urls: string[]): Promise<Result<LinkCards>> {
     return requestJson("/api/blogs/link-cards", { method: "POST", ...json({ urls }) });
+  }
+
+  uploadMedia(file: File): Promise<Result<BlogMediaOutput>> {
+    // NOTE: 本文はファイルの中身そのもの (Content-Length はブラウザが付ける)。Content-Type にファイルの形式を送る
+    return requestJson("/api/blogs/media", {
+      method: "POST",
+      headers: { "content-type": file.type || "application/octet-stream" },
+      body: file,
+    });
   }
 }

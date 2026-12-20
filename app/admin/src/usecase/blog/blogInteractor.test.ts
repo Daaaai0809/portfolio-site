@@ -4,6 +4,7 @@ import { appError, err, ok, type Result } from "@portfolio/schema";
 import { Blog, type BlogContent, type BlogSummary } from "../../domain/blog/blog";
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
 import type { ILinkCardRepository } from "../../domain/linkCard/linkCardRepository";
+import type { IStorage, StreamedFile } from "../../domain/storage/storage";
 import { type BlogFormInput, BlogInteractor } from "./blogInteractor";
 
 // NOTE: Infra (web の AdminService を呼ぶ repository) はメモリ上のモックにする
@@ -35,7 +36,21 @@ const form = (input: Partial<BlogFormInput> = {}): BlogFormInput => ({
   ...input,
 });
 
-const setup = (overrides: Partial<IBlogRepository> = {}, linkCards?: ILinkCardRepository) => {
+const setup = (
+  overrides: Partial<IBlogRepository> = {},
+  linkCards?: ILinkCardRepository,
+  storageOverrides: Partial<IStorage> = {},
+) => {
+  const streamed: StreamedFile[] = [];
+  const storage: IStorage = {
+    save: async () => ok({ key: "", url: "" }),
+    saveStream: async (file) => {
+      streamed.push(file);
+      return ok({ key: "blogs/x.mp4", url: "https://assets.example.com/blogs/x.mp4" });
+    },
+    delete: async () => ok(null),
+    ...storageOverrides,
+  };
   const created: BlogContent[] = [];
   const updated: BlogContent[] = [];
   const repository: IBlogRepository = {
@@ -57,7 +72,7 @@ const setup = (overrides: Partial<IBlogRepository> = {}, linkCards?: ILinkCardRe
   const cards: ILinkCardRepository = linkCards ?? {
     findByUrls: async (urls) => ok(Object.fromEntries(urls.map((url) => [url, { url }]))),
   };
-  return { interactor: new BlogInteractor(repository, cards), created, updated };
+  return { interactor: new BlogInteractor(repository, cards, storage), created, updated, streamed };
 };
 
 describe("BlogInteractor", () => {
@@ -139,5 +154,40 @@ describe("BlogInteractor", () => {
     expect(await interactor.linkCards([])).toEqual(ok({}));
     await interactor.linkCards(["https://example.com/"]);
     expect(calls).toEqual([["https://example.com/"]]);
+  });
+
+  test("メディアはブログの種別で保存先に流し、配信 URL を返す", async () => {
+    const { interactor, streamed } = setup();
+    const data = new ReadableStream<Uint8Array>();
+    const result = await interactor.uploadMedia({ contentType: "video/mp4", size: 10, data });
+    expect(result).toEqual(ok({ url: "https://assets.example.com/blogs/x.mp4" }));
+    expect(streamed).toEqual([{ kind: "blogs", contentType: "video/mp4", size: 10, data }]);
+  });
+
+  test("形式・サイズの誤りは保存先を呼ばずに返し、受け取った中身は取り消す", async () => {
+    const { interactor, streamed } = setup();
+    let cancelled = 0;
+    const data = () =>
+      new ReadableStream<Uint8Array>({
+        cancel() {
+          cancelled += 1;
+        },
+      });
+    const pdf = await interactor.uploadMedia({
+      contentType: "application/pdf",
+      size: 10,
+      data: data(),
+    });
+    expect(!pdf.ok && pdf.error.code).toBe("VALIDATION_ERROR");
+    const large = await interactor.uploadMedia({
+      contentType: "image/png",
+      size: 6 * 1024 * 1024,
+      data: data(),
+    });
+    expect(!large.ok && large.error.fieldErrors?.data).toEqual([
+      "ファイルサイズは 5MB 以下にしてください",
+    ]);
+    expect(streamed).toEqual([]);
+    expect(cancelled).toBe(2);
   });
 });

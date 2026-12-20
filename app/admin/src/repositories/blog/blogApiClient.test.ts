@@ -38,4 +38,15 @@ describe("BlogApiClient", () => {
     expect(calls[0]?.init.body).toBe(JSON.stringify(input));
     expect(calls[3]?.init.body).toBe(JSON.stringify({ urls: ["https://example.com/"] }));
   });
+
+  test("メディアはファイルの中身をそのまま送り、形式を Content-Type にする", async () => {
+    const calls = mockFetch();
+    const file = new File([new Uint8Array([1, 2, 3])], "demo.mp4", { type: "video/mp4" });
+    await client.uploadMedia(file);
+    expect(calls[0]?.url).toBe("/api/blogs/media");
+    expect(calls[0]?.init.method).toBe("POST");
+    expect(calls[0]?.init.body).toBe(file);
+    const headers = calls[0]?.init.headers as Record<string, string> | undefined;
+    expect(headers?.["content-type"]).toBe("video/mp4");
+  });
 });

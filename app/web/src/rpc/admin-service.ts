@@ -11,6 +11,7 @@ import {
   deleteImage,
   getLinkCards,
   uploadImage,
+  uploadMedia,
   type ServiceContext,
 } from "../services";
 import type {
@@ -19,6 +20,7 @@ import type {
   CareerInput,
   CareerReorderInput,
   ImageUploadInput,
+  MediaUploadInput,
   TagInput,
 } from "@portfolio/schema";
 
@@ -51,6 +53,14 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   /** 画像を R2 に保存し、キーと配信 URL を返す */
   async uploadImage(input: ImageUploadInput) {
     return uploadImage(this.#service(), input);
+  }
+
+  /**
+   * メディア (画像・動画) を R2 に保存し、キーと配信 URL を返す (ブログの本文に挿入する画像・動画)
+   * NOTE: 中身は ReadableStream で受け取る (RPC の 1 回の上限 32 MiB を超える動画も送れるようにする)
+   */
+  async uploadMedia(input: MediaUploadInput) {
+    return uploadMedia(this.#service(), input);
   }
 
   /** R2 から画像を削除する (差し替え・削除時に古い画像を消す) */

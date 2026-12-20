@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
+import { parseYouTubeUrl, youTubeEmbed } from "./media";
 import { sanitizeSchema } from "./sanitize-schema";
 
 /** リンクカードの目印の属性。Markdown コンポーネントがこの要素を LinkCard に置き換える */
@@ -40,7 +41,7 @@ const textOf = (node: ElementContent): string =>
  *
  * 例: 段落に `https://example.com` / `<https://example.com>` だけを書いた行。文中のリンクや [文字](URL)、属性を持つ段落は対象外
  */
-const linkCardUrlOf = (node: ElementContent): string | undefined => {
+const urlOnlyLineOf = (node: ElementContent): string | undefined => {
   if (node.type !== "element" || node.tagName !== "p") return undefined;
   // NOTE: id 等の属性を持つ段落 (本文の HTML で <p id="..."> と書いたもの) は、ページ内リンクの行き先が消えないようリンクカードにしない
   if (Object.keys(node.properties).length > 0) return undefined;
@@ -59,8 +60,15 @@ const linkCardUrlOf = (node: ElementContent): string | undefined => {
   return href;
 };
 
+/** 「URL だけの行」のうちリンクカードにする URL (YouTube の動画は埋め込みにするため除く) */
+const linkCardUrlOf = (node: ElementContent): string | undefined => {
+  const url = urlOnlyLineOf(node);
+  return url && !parseYouTubeUrl(url) ? url : undefined;
+};
+
 /**
  * 「URL だけの行」をリンクカードの目印 (<div data-link-card="URL">) に置き換える rehype プラグイン
+ * YouTube の動画の URL だけの行は、動画の埋め込み (<div data-youtube><iframe></div>) に置き換える
  *
  * NOTE: rehype-sanitize の後に置く。sanitize で本文の HTML に書かれた data-link-card は落とされるため、目印はこのプラグインが付けたものだけになる。
  *       中のリンクは残すため、Markdown コンポーネントを使わずに HTML を表示しても通常のリンクになる
@@ -68,8 +76,11 @@ const linkCardUrlOf = (node: ElementContent): string | undefined => {
 export const rehypeLinkCard = () => (tree: Root) => {
   tree.children = tree.children.map((node) => {
     if (node.type !== "element") return node;
-    const url = linkCardUrlOf(node);
+    const url = urlOnlyLineOf(node);
     if (!url) return node;
+    // NOTE: YouTube の動画の URL だけの行は、リンクカードの代わりに動画を埋め込む
+    const video = parseYouTubeUrl(url);
+    if (video) return youTubeEmbed(video);
     const card: Element = {
       type: "element",
       tagName: "div",
