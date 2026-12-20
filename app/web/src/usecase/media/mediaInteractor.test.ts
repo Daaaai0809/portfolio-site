@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { MAX_IMAGE_SIZE, MAX_VIDEO_SIZE } from "@portfolio/schema";
 import { type IStorage, StoredSizeMismatchError } from "../../domain/storage/storage";
-import { MediaInteractor } from "./mediaInteractor";
+import { MediaInteractor } from ".";
 
 // NOTE: 保存先はメモリ上のモックに置き換え、検証と保存の流れだけを確かめる
 

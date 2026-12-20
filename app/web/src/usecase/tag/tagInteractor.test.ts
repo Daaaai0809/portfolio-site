@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { DuplicateTagNameError, Tag, type TagProps } from "../../domain/tag/tag";
 import type { BlogCountScope, ITagRepository } from "../../domain/tag/tagRepository";
-import { TagInteractor } from "./tagInteractor";
+import { TagInteractor } from ".";
 
 // NOTE: Infra (repository) はメモリ上のモックに置き換え、ビジネスロジックだけを確かめる
 

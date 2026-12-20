@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { ITagInteractor, TagListInput } from "../../usecase/tag/tagInteractor";
+import type { ITagInteractor, TagListInput } from "../../usecase/tag";
 import type { Audience } from "../baseController";
 import { TagController } from "./tagController";
 

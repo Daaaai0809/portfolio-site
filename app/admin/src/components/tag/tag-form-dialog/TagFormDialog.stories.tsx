@@ -1,7 +1,7 @@
 import { Button } from "@portfolio/ui/components";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import type { TagOutput } from "../../../usecase/tag/tagInteractor";
+import type { TagOutput } from "../../../usecase/tag";
 import { createMockApi, sampleTags } from "../shared/fixtures";
 import { TagFormDialog } from "./tag-form-dialog";
 

@@ -1,27 +1,9 @@
 import { ok, parseInput, type Result, tagInputSchema } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import type { Tag } from "../../domain/tag/tag";
 import type { ITagRepository } from "../../domain/tag/tagRepository";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** 管理画面のフォームの入力 */
-export type TagFormInput = {
-  name: string;
-};
-
-/** タグの出力 (ページ・API から JSON で返せるプレーンなオブジェクト) */
-export type TagOutput = {
-  id: string;
-  name: string;
-  /** タグが付いているブログの件数 (下書きを含む) */
-  blogCount: number;
-  /** ISO 8601 */
-  createdAt: string;
-  /** ISO 8601 */
-  updatedAt: string;
-};
+import type { TagFormInput } from "./input";
+import { type TagOutput, toOutput } from "./output";
 
 export interface ITagInteractor {
   /** タグの一覧 (タグ名の順) とブログの件数 */
@@ -73,11 +55,3 @@ export class TagInteractor implements ITagInteractor {
     return this.tags.delete(id);
   }
 }
-
-const toOutput = (tag: Tag): TagOutput => ({
-  id: tag.id,
-  name: tag.name,
-  blogCount: tag.blogCount,
-  createdAt: tag.createdAt.toISOString(),
-  updatedAt: tag.updatedAt.toISOString(),
-});

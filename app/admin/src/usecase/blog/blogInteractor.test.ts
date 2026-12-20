@@ -5,7 +5,7 @@ import { Blog, type BlogContent, type BlogSummary } from "../../domain/blog/blog
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
 import type { ILinkCardRepository } from "../../domain/linkCard/linkCardRepository";
 import type { IStorage, StreamedFile } from "../../domain/storage/storage";
-import { type BlogFormInput, BlogInteractor } from "./blogInteractor";
+import { type BlogFormInput, BlogInteractor } from ".";
 
 // NOTE: Infra (web の AdminService を呼ぶ repository) はメモリ上のモックにする
 

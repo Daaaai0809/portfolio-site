@@ -9,7 +9,7 @@ import {
 import type { FieldErrors, Result } from "@portfolio/schema";
 import { type FormEvent, useState } from "react";
 import * as styles from "../../../styles/careers.css";
-import type { CareerOutput } from "../../../usecase/career/careerInteractor";
+import type { CareerOutput } from "../../../usecase/career";
 
 export type CareerFormDialogProps = {
   open: boolean;

@@ -1,6 +1,6 @@
 import { appError, err, ok } from "@portfolio/schema";
 import type { ITagApiClient } from "../../../repositories/tag/tagApiClient";
-import type { TagOutput } from "../../../usecase/tag/tagInteractor";
+import type { TagOutput } from "../../../usecase/tag";
 
 // NOTE: Storybook 用のサンプルデータとモックの保存先
 

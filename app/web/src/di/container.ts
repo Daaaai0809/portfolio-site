@@ -15,10 +15,10 @@ import { CareerRepository } from "../infra/d1/career/careerRepository";
 import { TagRepository } from "../infra/d1/tag/tagRepository";
 import { ObjectStorage } from "../infra/r2/storage/objectStorage";
 import { createDb, type Database } from "../lib/db";
-import { BlogInteractor, type IBlogInteractor } from "../usecase/blog/blogInteractor";
-import { CareerInteractor, type ICareerInteractor } from "../usecase/career/careerInteractor";
-import { type IMediaInteractor, MediaInteractor } from "../usecase/media/mediaInteractor";
-import { type ITagInteractor, TagInteractor } from "../usecase/tag/tagInteractor";
+import { BlogInteractor, type IBlogInteractor } from "../usecase/blog";
+import { CareerInteractor, type ICareerInteractor } from "../usecase/career";
+import { type IMediaInteractor, MediaInteractor } from "../usecase/media";
+import { type ITagInteractor, TagInteractor } from "../usecase/tag";
 import { TOKENS } from "./tokens";
 
 /**

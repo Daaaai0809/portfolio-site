@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { IMediaInteractor } from "../../usecase/media/mediaInteractor";
+import type { IMediaInteractor } from "../../usecase/media";
 import type { Audience } from "../baseController";
 import { MediaController } from "./mediaController";
 

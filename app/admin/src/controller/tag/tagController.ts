@@ -1,7 +1,7 @@
 import type { Result } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import type { ITagInteractor, TagFormInput, TagOutput } from "../../usecase/tag/tagInteractor";
+import type { ITagInteractor, TagFormInput, TagOutput } from "../../usecase/tag";
 import { BaseController } from "../baseController";
 
 /** 本文 (JSON: `{ "name": string }`) を Usecase の入力にする。文字列でなければ空にする (必須のエラーになる) */
@@ -13,9 +13,7 @@ const toFormInput = (body: unknown): TagFormInput => {
 /** タグの管理画面の入り口。ページ (SSR) と API のルートから呼び出す */
 @injectable()
 export class TagController extends BaseController {
-  constructor(
-    @inject(TOKENS.TAG_INTERACTOR) private readonly interactor: ITagInteractor,
-  ) {
+  constructor(@inject(TOKENS.TAG_INTERACTOR) private readonly interactor: ITagInteractor) {
     super();
   }
 

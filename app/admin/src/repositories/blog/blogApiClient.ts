@@ -1,5 +1,5 @@
 import type { LinkCards, Result } from "@portfolio/schema";
-import type { BlogFormInput, BlogMediaOutput, BlogOutput } from "../../usecase/blog/blogInteractor";
+import type { BlogFormInput, BlogMediaOutput, BlogOutput } from "../../usecase/blog";
 import { requestJson } from "../request";
 
 /** 管理画面 (ブラウザ) から呼び出すブログの操作 */

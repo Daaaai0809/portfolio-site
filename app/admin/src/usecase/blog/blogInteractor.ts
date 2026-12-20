@@ -1,71 +1,26 @@
 import {
   blogInputSchema,
-  type BlogListQueryInput,
   type LinkCards,
   mediaUploadInputSchema,
   ok,
   type Paginated,
   parseInput,
-  type PublishStatus,
   type Result,
 } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import type { Blog, BlogContent, BlogSummary, BlogTag } from "../../domain/blog/blog";
+import type { BlogContent } from "../../domain/blog/blog";
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
 import type { ILinkCardRepository } from "../../domain/linkCard/linkCardRepository";
 import type { IStorage } from "../../domain/storage/storage";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** 本文に挿入するメディア (画像・動画) のファイル。中身はストリームで受け取る */
-export type BlogMediaInput = {
-  contentType: string;
-  /** 宣言したサイズ (Content-Length) */
-  size: number;
-  data: ReadableStream<Uint8Array>;
-};
-
-/** アップロードしたメディア */
-export type BlogMediaOutput = {
-  /** 配信 URL (本文に書く URL) */
-  url: string;
-};
-
-/** 管理画面のエディタの入力 */
-export type BlogFormInput = {
-  title: string;
-  /** 本文 (Markdown) */
-  body: string;
-  /** 公開 (published) / 下書き (draft) */
-  status: string;
-  tagIds: string[];
-};
-
-/** 一覧の検索条件 (URL クエリの値。不正な値は既定値に丸める) */
-export type BlogListQuery = BlogListQueryInput;
-
-/** 一覧の項目 (ページ・API から JSON で返せるプレーンなオブジェクト。本文を含まない) */
-export type BlogSummaryOutput = {
-  id: string;
-  title: string;
-  status: PublishStatus;
-  /** 投稿日 (ISO 8601)。null = 一度も公開していない */
-  publishedAt: string | null;
-  views: number;
-  /** 付いているタグ (タグ名の順) */
-  tags: BlogTag[];
-  /** ISO 8601 */
-  createdAt: string;
-  /** 編集日 (ISO 8601) */
-  updatedAt: string;
-};
-
-/** ブログの詳細 */
-export type BlogOutput = BlogSummaryOutput & {
-  /** 本文 (Markdown) */
-  body: string;
-};
+import type { BlogFormInput, BlogListQuery, BlogMediaInput } from "./input";
+import {
+  type BlogMediaOutput,
+  type BlogOutput,
+  type BlogSummaryOutput,
+  toOutput,
+  toSummaryOutput,
+} from "./output";
 
 export interface IBlogInteractor {
   /** ブログの一覧 (下書きを含む) */
@@ -145,16 +100,3 @@ export class BlogInteractor implements IBlogInteractor {
 
 const parseContent = (input: BlogFormInput): Result<BlogContent> =>
   parseInput(blogInputSchema, input);
-
-const toSummaryOutput = (blog: BlogSummary): BlogSummaryOutput => ({
-  id: blog.id,
-  title: blog.title,
-  status: blog.status,
-  publishedAt: blog.publishedAt?.toISOString() ?? null,
-  views: blog.views,
-  tags: blog.tags.map(({ id, name }) => ({ id, name })),
-  createdAt: blog.createdAt.toISOString(),
-  updatedAt: blog.updatedAt.toISOString(),
-});
-
-const toOutput = (blog: Blog): BlogOutput => ({ ...toSummaryOutput(blog), body: blog.body });
