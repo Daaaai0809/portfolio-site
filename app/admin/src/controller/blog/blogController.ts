@@ -8,20 +8,8 @@ import type {
   BlogSummaryOutput,
   IBlogInteractor,
 } from "../../usecase/blog/blogInteractor";
-import { type Audience, BaseController, type Permissions } from "../baseController";
+import { BaseController } from "../baseController";
 import { toListQuery } from "./blogParams";
-
-type BlogMethod = "list" | "get" | "create" | "update" | "delete" | "linkCards" | "uploadMedia";
-
-const PERMISSIONS: Permissions<BlogMethod> = {
-  list: ["admin"],
-  get: ["admin"],
-  create: ["admin"],
-  update: ["admin"],
-  delete: ["admin"],
-  linkCards: ["admin"],
-  uploadMedia: ["admin"],
-};
 
 const field = (body: unknown, name: string): unknown =>
   typeof body === "object" && body !== null ? (body as Record<string, unknown>)[name] : undefined;
@@ -50,40 +38,39 @@ export type MediaUploadRequest = {
 
 /** ブログの管理画面の入り口。ページ (SSR) と API のルートから呼び出す */
 @injectable()
-export class BlogController extends BaseController<BlogMethod> {
+export class BlogController extends BaseController {
   constructor(
     @inject(TOKENS.BLOG_INTERACTOR) private readonly interactor: IBlogInteractor,
-    @inject(TOKENS.AUDIENCE) audience: Audience,
   ) {
-    super(audience, PERMISSIONS);
+    super();
   }
 
   /** params: 一覧のページの URL クエリ */
   list(params: URLSearchParams): Promise<Result<Paginated<BlogSummaryOutput>>> {
-    return this.valid("list", () => this.interactor.list(toListQuery(params)));
+    return this.valid(() => this.interactor.list(toListQuery(params)));
   }
 
   get(id: string): Promise<Result<BlogOutput>> {
-    return this.valid("get", () => this.interactor.get(id));
+    return this.valid(() => this.interactor.get(id));
   }
 
   /** body: `{ title, body, status, tagIds }` */
   create(body: unknown): Promise<Result<BlogOutput>> {
-    return this.valid("create", () => this.interactor.create(toFormInput(body)));
+    return this.valid(() => this.interactor.create(toFormInput(body)));
   }
 
   /** body: `{ title, body, status, tagIds }` */
   update(id: string, body: unknown): Promise<Result<BlogOutput>> {
-    return this.valid("update", () => this.interactor.update(id, toFormInput(body)));
+    return this.valid(() => this.interactor.update(id, toFormInput(body)));
   }
 
   delete(id: string): Promise<Result<null>> {
-    return this.valid("delete", () => this.interactor.delete(id));
+    return this.valid(() => this.interactor.delete(id));
   }
 
   /** body: `{ "urls": string[] }` */
   linkCards(body: unknown): Promise<Result<LinkCards>> {
-    return this.valid("linkCards", () => this.interactor.linkCards(strings(field(body, "urls"))));
+    return this.valid(() => this.interactor.linkCards(strings(field(body, "urls"))));
   }
 
   /**
@@ -91,7 +78,7 @@ export class BlogController extends BaseController<BlogMethod> {
    * NOTE: 動画は大きいため、本文 (ファイルの中身) を multipart にせずそのまま受け取り、読み込まずに保存先へ流す
    */
   uploadMedia(request: MediaUploadRequest): Promise<Result<BlogMediaOutput>> {
-    return this.valid("uploadMedia", async () => {
+    return this.valid(async () => {
       const size = Number(request.contentLength);
       if (!request.body || !request.contentLength || !Number.isSafeInteger(size)) {
         await request.body?.cancel().catch(() => {});

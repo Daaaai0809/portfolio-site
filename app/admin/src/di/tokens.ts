@@ -1,7 +1,5 @@
 // NOTE: inversify のトークン (サービス識別子)。名前は全大文字の snake case にする
 export const TOKENS = {
-  /** Controller の呼び出し元 */
-  AUDIENCE: Symbol.for("AUDIENCE"),
   /** web Worker の AdminService (Service Binding) */
   PORTFOLIO_WEB: Symbol.for("PORTFOLIO_WEB"),
   CAREER_REPOSITORY: Symbol.for("CAREER_REPOSITORY"),

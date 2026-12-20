@@ -1,6 +1,5 @@
 import "reflect-metadata";
 import { Container } from "inversify";
-import type { Audience } from "../controller/baseController";
 import { BlogController } from "../controller/blog/blogController";
 import { CareerController } from "../controller/career/careerController";
 import { TagController } from "../controller/tag/tagController";
@@ -27,10 +26,9 @@ import { TOKENS } from "./tokens";
 /** DI コンテナが使う binding (web の AdminService への Service Binding) */
 export type AdminBindings = { PORTFOLIO_WEB: AdminServiceStub };
 
-export const createContainer = (env: AdminBindings, audience: Audience = "admin"): Container => {
+export const createContainer = (env: AdminBindings): Container => {
   const container = new Container({ defaultScope: "Singleton" });
 
-  container.bind<Audience>(TOKENS.AUDIENCE).toConstantValue(audience);
   container.bind<AdminServiceStub>(TOKENS.PORTFOLIO_WEB).toConstantValue(env.PORTFOLIO_WEB);
 
   // Infra

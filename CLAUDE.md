@@ -77,10 +77,13 @@ app/<web|admin>/src/
   - テストは Infra (repository の抽象) をモックして行う
 - Controller
   - Handler 等の入り口を実装する。入力を Usecase の Input にして Usecase を呼び出す
-  - Controller は `BaseController` を継承する。DI コンテナの作成時に呼び出し元 (`public`: 公開サイトのルート / `admin`: AdminService (RPC)) を渡し、Controller に注入する
-  - メソッドごとに呼び出せる呼び出し元の対応表を、継承した Controller の constructor で `BaseController` に渡す
-  - 各メソッドの処理は `BaseController` の `protected valid(<メソッド名>, コールバック)` で包む。`valid` は権限の確認 (足りなければ `FORBIDDEN`) と想定外の例外の変換 (`INTERNAL_ERROR`) を共通で行う
-  - admin でのみ提供する機能は、対応表で `admin` だけに許可する
+  - Controller は `BaseController` を継承する
+  - 権限の対応表 (呼び出し元ごとの権限の確認) は web の Controller でのみ設定する。admin の Controller では設定しない
+    - web: DI コンテナの作成時に呼び出し元 (`public`: 公開サイトのルート / `admin`: AdminService (RPC)) を渡し、Controller に注入する。メソッドごとに呼び出せる呼び出し元の対応表を、継承した Controller の constructor で `BaseController` に渡す。admin でのみ提供する機能は、対応表で `admin` だけに許可する
+    - admin: アクセス制御は Cloudflare Access と `middleware/01.access.ts` (Access の JWT の検証) で行うため、Controller では権限を確認しない
+  - 各メソッドの処理は `BaseController` の `protected valid` で包む
+    - web: `valid(<メソッド名>, コールバック)`。権限の確認 (足りなければ `FORBIDDEN`) と想定外の例外の変換 (`INTERNAL_ERROR`) を共通で行う
+    - admin: `valid(コールバック)`。想定外の例外の変換 (`INTERNAL_ERROR`) を共通で行う
 - repositories (フロント側の api client)
   - ブラウザで動くコード (island・コンポーネント) から自アプリの API ルートを呼ぶ api client は、コンポーネント内に実装せず `repositories/` に置く
   - ドメインごとにディレクトリを分ける (例: `src/repositories/career/careerApiClient.ts`)。ドメインをまたぐ共通の処理 (fetch と応答の変換など) は `repositories/` 直下に置く
