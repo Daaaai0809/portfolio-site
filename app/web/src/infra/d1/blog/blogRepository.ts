@@ -9,7 +9,7 @@ import type {
   BlogSearchResult,
   IBlogRepository,
 } from "../../../domain/blog/blogRepository";
-import type { Database } from "../../../lib/db";
+import type { Database } from "../db";
 
 // NOTE: Infra の Input / Output (D1 の行の型)。Infra の外へは出さず、Domain の型に変換して返す
 type BlogRecord = typeof blogs.$inferSelect;

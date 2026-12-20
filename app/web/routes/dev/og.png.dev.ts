@@ -1,5 +1,5 @@
 import { defineHandler } from "void";
-import { renderOgImage } from "../../src/lib/og-image";
+import { renderOgImage } from "../../src/infra/og/ogImage/ogImageRenderer";
 
 // NOTE: 任意のタイトルの OGP 画像を生成する (確認用。キャッシュしない)。.dev の接尾辞により Vite の dev サーバーでだけ有効になる
 export const GET = defineHandler(async (c) => {

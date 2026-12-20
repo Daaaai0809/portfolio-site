@@ -1,7 +1,6 @@
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
 import { type IStorage, StoredSizeMismatchError } from "../../../domain/storage/storage";
-import { imageUrl } from "../../../lib/image-url";
 
 /** R2 に保存したファイル。配信 URL は R2 のカスタムドメイン (CDN) から作る */
 @injectable()
@@ -46,7 +45,8 @@ export class ObjectStorage implements IStorage {
     await this.bucket.delete(key);
   }
 
+  /** R2 のカスタムドメイン (ASSETS_BASE_URL) の下の URL。キーの各セグメントは URL エンコードする */
   getUrl(key: string): string {
-    return imageUrl(this.assetsBaseUrl, key);
+    return `${this.assetsBaseUrl.replace(/\/+$/, "")}/${key.split("/").map(encodeURIComponent).join("/")}`;
   }
 }

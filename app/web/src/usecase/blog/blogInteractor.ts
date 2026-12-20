@@ -24,8 +24,8 @@ import {
   UnknownTagError,
 } from "../../domain/blog/blog";
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
-import { isBot } from "../../lib/bot";
-import { blogOgImagePath } from "../../services/og-image";
+import { isBot } from "../../domain/blog/bot";
+import { blogOgImagePath } from "../../domain/ogImage/ogImage";
 
 // ---- Input / Output (Controller から参照する) ----
 

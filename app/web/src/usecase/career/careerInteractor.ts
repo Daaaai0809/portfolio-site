@@ -13,10 +13,9 @@ import {
 } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import type { Career as CareerEntity } from "../../domain/career/career";
+import { type Career as CareerEntity, DEFAULT_IMAGE_PATH } from "../../domain/career/career";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
 import type { IStorage } from "../../domain/storage/storage";
-import { DEFAULT_IMAGE_PATH } from "../../lib/image-url";
 
 // ---- Input / Output (Controller から参照する) ----
 
