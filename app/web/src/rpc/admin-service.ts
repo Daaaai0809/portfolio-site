@@ -1,21 +1,25 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { WebBindings } from "../bindings";
+import type { BlogController } from "../controller/blog/blogController";
 import type { CareerController } from "../controller/career/careerController";
+import type { MediaController } from "../controller/media/mediaController";
+import type { TagController } from "../controller/tag/tagController";
 import { createContainer } from "../di/container";
 import { TOKENS } from "../di/tokens";
-import {
-  checkHealth,
-  createServiceContext,
-  deleteImage,
-  getLinkCards,
-  uploadImage,
-  type ServiceContext,
-} from "../services";
-import type { CareerInput, CareerReorderInput, ImageUploadInput } from "@portfolio/schema";
+import { checkHealth, createServiceContext, getLinkCards, type ServiceContext } from "../services";
+import type {
+  BlogInput,
+  BlogListQueryInput,
+  CareerInput,
+  CareerReorderInput,
+  ImageUploadInput,
+  MediaUploadInput,
+  TagInput,
+} from "@portfolio/schema";
 
 // NOTE: Admin Worker 専用の RPC エントリポイント。Service Binding (PORTFOLIO_WEB) 経由でのみ呼び出され、公開ルートからは到達しない
 // 各メソッドはサービス層を audience: "admin" で呼び出し、例外を投げずに Result を返す
-// Blog / Tag / Product の作成・更新・削除などのメソッドをここに追加する
+// Product などのメソッドをここに追加する
 export class AdminService extends WorkerEntrypoint<WebBindings> {
   // NOTE: # の private メソッドは RPC として公開されない。WorkerEntrypoint の ctx (ExecutionContext) と名前が衝突しないようにする
   #service(): ServiceContext {
@@ -26,6 +30,18 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
     return createContainer(this.env, "admin").get<CareerController>(TOKENS.CAREER_CONTROLLER);
   }
 
+  #blogs(): BlogController {
+    return createContainer(this.env, "admin").get<BlogController>(TOKENS.BLOG_CONTROLLER);
+  }
+
+  #tags(): TagController {
+    return createContainer(this.env, "admin").get<TagController>(TOKENS.TAG_CONTROLLER);
+  }
+
+  #media(): MediaController {
+    return createContainer(this.env, "admin").get<MediaController>(TOKENS.MEDIA_CONTROLLER);
+  }
+
   /** 疎通確認 (D1 への接続も確認する) */
   async ping() {
     return checkHealth(this.#service());
@@ -33,12 +49,20 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 
   /** 画像を R2 に保存し、キーと配信 URL を返す */
   async uploadImage(input: ImageUploadInput) {
-    return uploadImage(this.#service(), input);
+    return this.#media().uploadImage(input);
+  }
+
+  /**
+   * メディア (画像・動画) を R2 に保存し、キーと配信 URL を返す (ブログの本文に挿入する画像・動画)
+   * NOTE: 中身は ReadableStream で受け取る (RPC の 1 回の上限 32 MiB を超える動画も送れるようにする)
+   */
+  async uploadMedia(input: MediaUploadInput) {
+    return this.#media().uploadMedia(input);
   }
 
   /** R2 から画像を削除する (差し替え・削除時に古い画像を消す) */
   async deleteImage(key: string | null) {
-    return deleteImage(this.#service(), key);
+    return this.#media().deleteImage(key);
   }
 
   /** Markdown のリンクカード (URL だけの行) の OGP を取得する (エディタのプレビュー用) */
@@ -75,8 +99,69 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   async reorderCareers(ids: CareerReorderInput) {
     return this.#careers().reorder(ids);
   }
+
+  /** タグの一覧 (タグ名の順) と、タグごとのブログの件数 (下書きを含む) */
+  async listTags() {
+    return this.#tags().list();
+  }
+
+  /** タグの詳細と、紐づくブログの件数 (下書きを含む)。削除の確認に使う */
+  async getTag(id: string) {
+    return this.#tags().get(id);
+  }
+
+  /** タグを作成する。タグ名が重複したら CONFLICT */
+  async createTag(input: TagInput) {
+    return this.#tags().create(input);
+  }
+
+  /** タグ名を変更する。ほかのタグと重複したら CONFLICT */
+  async updateTag(id: string, input: TagInput) {
+    return this.#tags().update(id, input);
+  }
+
+  /** タグを物理削除する (ブログとの紐づけも消える。ブログは残る) */
+  async deleteTag(id: string) {
+    return this.#tags().delete(id);
+  }
+
+  /** ブログの一覧 (下書きを含む)。タイトルの部分一致・タグの AND・状態・ソート・ページネーション */
+  async listBlogs(query: BlogListQueryInput = {}) {
+    return this.#blogs().list(query);
+  }
+
+  /** ブログの詳細 (下書きを含む。閲覧数は増やさない) */
+  async getBlog(id: string) {
+    return this.#blogs().get(id);
+  }
+
+  /** ブログを作成する。公開状態で作るなら作成日時を投稿日にする */
+  async createBlog(input: BlogInput) {
+    return this.#blogs().create(input);
+  }
+
+  /** ブログを編集する (すべての項目とタグを置き換える)。初めて公開するときはその日時を投稿日にする */
+  async updateBlog(id: string, input: BlogInput) {
+    return this.#blogs().update(id, input);
+  }
+
+  /** ブログを物理削除する (タグとの紐づけも消える) */
+  async deleteBlog(id: string) {
+    return this.#blogs().delete(id);
+  }
 }
 
+export type {
+  BlogOutput as Blog,
+  BlogSummaryOutput as BlogSummary,
+} from "../usecase/blog/blogInteractor";
 export type { CareerOutput as Career } from "../usecase/career/careerInteractor";
+export type {
+  TagOutput as Tag,
+  TagWithBlogCountOutput as TagWithBlogCount,
+} from "../usecase/tag/tagInteractor";
 export type { HealthStatus } from "../services/health";
-export type { UploadedImage } from "../services/image";
+export type {
+  UploadedImageOutput as UploadedImage,
+  UploadedMediaOutput as UploadedMedia,
+} from "../usecase/media/mediaInteractor";

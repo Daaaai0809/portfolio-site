@@ -129,6 +129,7 @@
     }
   },
   "dependencies": {
+    "@cf-wasm/og": "^0.8.1",
     "@portfolio/db": "workspace:*",
     "@portfolio/schema": "workspace:*",
     "@portfolio/ui": "workspace:*",

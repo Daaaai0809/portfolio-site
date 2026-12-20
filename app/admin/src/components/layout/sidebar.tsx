@@ -5,8 +5,8 @@ import * as styles from "../../styles/layout.css";
 export const NAV_ITEMS: readonly { label: string; href?: string }[] = [
   { label: "ホーム", href: "/" },
   { label: "経歴", href: "/careers" },
-  { label: "ブログ" },
-  { label: "タグ" },
+  { label: "ブログ", href: "/blogs" },
+  { label: "タグ", href: "/tags" },
   { label: "Product" },
   { label: "使用技術" },
 ];

@@ -201,7 +201,9 @@ describe("XSS", () => {
   });
 
   test("イベントハンドラだけを落として img 自体は残す", () => {
-    expect(render('<img src="x.png" onerror="alert(1)">')).toBe('<img src="x.png">');
+    const html = render('<img src="x.png" onerror="alert(1)">');
+    expect(html).toContain('<img src="x.png">');
+    expect(html).not.toContain("onerror");
   });
 
   test("javascript: の href を持つリンクは href だけを落とす", () => {
