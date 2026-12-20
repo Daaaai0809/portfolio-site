@@ -1,6 +1,6 @@
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
-import type { IStorage } from "../../../domain/storage/storage";
+import { type IStorage, StoredSizeMismatchError } from "../../../domain/storage/storage";
 import { imageUrl } from "../../../lib/image-url";
 
 /** R2 に保存したファイル。配信 URL は R2 のカスタムドメイン (CDN) から作る */
@@ -13,6 +13,33 @@ export class ObjectStorage implements IStorage {
 
   async exists(key: string): Promise<boolean> {
     return (await this.bucket.head(key)) !== null;
+  }
+
+  async put(key: string, data: Uint8Array, contentType: string): Promise<void> {
+    await this.bucket.put(key, data, { httpMetadata: { contentType } });
+  }
+
+  /**
+   * NOTE: R2 はストリームの長さが分かっている必要があるため FixedLengthStream を通す。
+   *       実際のバイト数が size と違えば FixedLengthStream がエラーになり、保存されない
+   */
+  async putStream(
+    key: string,
+    data: ReadableStream<Uint8Array>,
+    size: number,
+    contentType: string,
+  ): Promise<void> {
+    const { readable, writable } = new FixedLengthStream(size);
+    const [put, piped] = await Promise.allSettled([
+      this.bucket.put(key, readable, { httpMetadata: { contentType } }),
+      data.pipeTo(writable),
+    ]);
+    if (put.status === "fulfilled" && piped.status === "fulfilled") return;
+    // NOTE: 書き込みの途中で失敗した場合に備えて、保存されかけたオブジェクトを消す
+    await this.bucket.delete(key).catch(() => {});
+    throw new StoredSizeMismatchError(key, {
+      cause: put.status === "rejected" ? put.reason : (piped as PromiseRejectedResult).reason,
+    });
   }
 
   async delete(key: string): Promise<void> {
