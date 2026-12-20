@@ -15,6 +15,13 @@
       "when": 1797695462169,
       "tag": "0001_create_blogs",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797788320576,
+      "tag": "0002_create_products",
+      "breakpoints": true
     }
   ]
 }
