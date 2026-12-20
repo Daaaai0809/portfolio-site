@@ -23,6 +23,9 @@ main
 - PR の向き先
   - 作業ブランチ → Epic 用ブランチ (`feature/#...`)
   - Epic の子 Issue がすべてマージされたら Epic 用ブランチ → `develop`
+- 親 Epic がない Issue は `develop` から作業ブランチを切り、PR も `develop` に向ける
+  - 命名は Epic の子 Issue と同じ (`<作業内容>/#<issue番号>-<概要>`)
+  - develop へのマージで `Closes #<番号>` により Issue が自動で close される
 - 依存する Issue (例: #7 は #6 に依存) は、依存先の作業ブランチが Epic 用ブランチにマージされた後に、最新の Epic 用ブランチから切って着手する
 - PR のマージは人が行う。エージェントはマージしない
 
