@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { IHealthInteractor } from "../../usecase/health/healthInteractor";
+import type { IHealthInteractor } from "../../usecase/health";
 import { HealthController } from "./healthController";
 
 describe("HealthController", () => {

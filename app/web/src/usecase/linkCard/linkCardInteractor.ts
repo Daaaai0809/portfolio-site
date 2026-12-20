@@ -1,23 +1,10 @@
-import {
-  type LinkCardData,
-  type LinkCards,
-  linkCardUrlsSchema,
-  ok,
-  parseInput,
-  type Result,
-} from "@portfolio/schema";
+import { linkCardUrlsSchema, ok, parseInput, type Result } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
 import { LinkCard } from "../../domain/linkCard/linkCard";
 import type { ILinkCardRepository } from "../../domain/linkCard/linkCardRepository";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** リンクカードを取得する URL の一覧 (Markdown の「URL だけの行」の URL。@portfolio/markdown の extractLinkCardUrls) */
-export type LinkCardUrlsInput = string[];
-
-/** URL ごとのリンクカード */
-export type LinkCardsOutput = LinkCards;
+import type { LinkCardUrlsInput } from "./input";
+import { type LinkCardsOutput, toOutput } from "./output";
 
 export interface ILinkCardInteractor {
   /**
@@ -46,14 +33,3 @@ export class LinkCardInteractor implements ILinkCardInteractor {
     return ok(Object.fromEntries(entries));
   }
 }
-
-/** リンクカードを Output (プレーンなオブジェクト) にする。取得できなかった項目は省略する */
-const toOutput = (card: LinkCard): LinkCardData => {
-  const data: LinkCardData = { url: card.url };
-  if (card.title !== undefined) data.title = card.title;
-  if (card.description !== undefined) data.description = card.description;
-  if (card.image !== undefined) data.image = card.image;
-  if (card.siteName !== undefined) data.siteName = card.siteName;
-  data.favicon = card.favicon;
-  return data;
-};

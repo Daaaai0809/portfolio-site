@@ -1,24 +1,11 @@
-import { idSchema, ok, parseInput, type Result } from "@portfolio/schema";
+import { ok, parseInput, type Result } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
-import { z } from "zod";
 import { TOKENS } from "../../di/tokens";
 import { blogOgImagePath } from "../../domain/ogImage/ogImage";
 import type { IOgImageCache } from "../../domain/ogImage/ogImageCache";
 import type { IOgImageRenderer } from "../../domain/ogImage/ogImageRenderer";
-
-// ---- Input / Output (Controller から参照する) ----
-
-const blogOgImageInputSchema = z.object({
-  id: idSchema,
-  title: z.string().trim().min(1),
-  updatedAt: z.date(),
-});
-
-/** ブログ記事の OGP 画像の入力 (記事 ID・タイトル・編集日) */
-export type BlogOgImageInput = z.input<typeof blogOgImageInputSchema>;
-
-/** OGP 画像 (1200×630 の PNG) */
-export type OgImageOutput = Uint8Array<ArrayBuffer>;
+import { type BlogOgImageInput, blogOgImageInputSchema } from "./input";
+import type { OgImageOutput } from "./output";
 
 export interface IOgImageInteractor {
   /**

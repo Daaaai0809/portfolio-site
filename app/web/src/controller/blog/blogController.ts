@@ -8,7 +8,7 @@ import type {
   BlogSummaryOutput,
   BlogViewInput,
   IBlogInteractor,
-} from "../../usecase/blog/blogInteractor";
+} from "../../usecase/blog";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 type BlogMethod = "list" | "get" | "create" | "update" | "delete";

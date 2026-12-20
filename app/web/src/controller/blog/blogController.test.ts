@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok, toPaginated } from "@portfolio/schema";
-import type { BlogListScope, IBlogInteractor } from "../../usecase/blog/blogInteractor";
+import type { BlogListScope, IBlogInteractor } from "../../usecase/blog";
 import type { Audience } from "../baseController";
 import { BlogController } from "./blogController";
 

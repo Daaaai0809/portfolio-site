@@ -6,7 +6,7 @@ import type {
   BlogSearchCondition,
   IBlogRepository,
 } from "../../domain/blog/blogRepository";
-import { BlogInteractor } from "./blogInteractor";
+import { BlogInteractor } from ".";
 
 // NOTE: Infra (repository) はメモリ上のモックに置き換え、ビジネスロジックだけを確かめる
 //       (検索の SQL は infra の repository のテストで確かめる)

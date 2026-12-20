@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { ILinkCardInteractor } from "../../usecase/linkCard/linkCardInteractor";
+import type { ILinkCardInteractor } from "../../usecase/linkCard";
 import { LinkCardController } from "./linkCardController";
 
 const interactor: ILinkCardInteractor = {

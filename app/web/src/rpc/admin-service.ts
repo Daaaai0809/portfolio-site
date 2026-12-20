@@ -156,17 +156,11 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   }
 }
 
-export type {
-  BlogOutput as Blog,
-  BlogSummaryOutput as BlogSummary,
-} from "../usecase/blog/blogInteractor";
-export type { CareerOutput as Career } from "../usecase/career/careerInteractor";
-export type {
-  TagOutput as Tag,
-  TagWithBlogCountOutput as TagWithBlogCount,
-} from "../usecase/tag/tagInteractor";
-export type { HealthOutput as HealthStatus } from "../usecase/health/healthInteractor";
+export type { BlogOutput as Blog, BlogSummaryOutput as BlogSummary } from "../usecase/blog";
+export type { CareerOutput as Career } from "../usecase/career";
+export type { TagOutput as Tag, TagWithBlogCountOutput as TagWithBlogCount } from "../usecase/tag";
+export type { HealthOutput as HealthStatus } from "../usecase/health";
 export type {
   UploadedImageOutput as UploadedImage,
   UploadedMediaOutput as UploadedMedia,
-} from "../usecase/media/mediaInteractor";
+} from "../usecase/media";

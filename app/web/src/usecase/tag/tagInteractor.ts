@@ -7,33 +7,13 @@ import {
   parseInput,
   tagInputSchema,
   type Result,
-  type TagInput,
 } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import { DuplicateTagNameError, type Tag as TagEntity } from "../../domain/tag/tag";
+import { DuplicateTagNameError } from "../../domain/tag/tag";
 import type { BlogCountScope, ITagRepository } from "../../domain/tag/tagRepository";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** タグの作成・編集の入力 */
-export type TagContentInput = TagInput;
-
-/** 一覧でブログの件数をどう数えるか */
-export type TagListInput = BlogCountScope;
-
-/** タグの出力 (RPC で返せるプレーンなオブジェクト) */
-export type TagOutput = {
-  id: string;
-  name: string;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-/** タグと、そのタグが付いたブログの件数 */
-export type TagWithBlogCountOutput = TagOutput & {
-  blogCount: number;
-};
+import type { TagContentInput, TagListInput } from "./input";
+import { type TagOutput, type TagWithBlogCountOutput, toOutput } from "./output";
 
 export interface ITagInteractor {
   /**
@@ -68,14 +48,14 @@ export class TagInteractor implements ITagInteractor {
 
   async list(input: TagListInput): Promise<Result<TagWithBlogCountOutput[]>> {
     const rows = await this.tags.findAllWithBlogCount({ includeDrafts: input.includeDrafts });
-    return ok(rows.map(({ tag, blogCount }) => ({ ...this.toOutput(tag), blogCount })));
+    return ok(rows.map(({ tag, blogCount }) => ({ ...toOutput(tag), blogCount })));
   }
 
   async get(id: string): Promise<Result<TagWithBlogCountOutput>> {
     const tag = isId(id) ? await this.tags.findById(id) : undefined;
     if (!tag) return notFound();
     const blogCount = await this.tags.countBlogs(tag.id, ALL_BLOGS);
-    return ok({ ...this.toOutput(tag), blogCount });
+    return ok({ ...toOutput(tag), blogCount });
   }
 
   async create(input: TagContentInput): Promise<Result<TagOutput>> {
@@ -83,7 +63,7 @@ export class TagInteractor implements ITagInteractor {
     if (!parsed.ok) return parsed;
     const { name } = parsed.data;
     try {
-      return ok(this.toOutput(await this.tags.create(generateId(), name)));
+      return ok(toOutput(await this.tags.create(generateId(), name)));
     } catch (e) {
       if (e instanceof DuplicateTagNameError) return duplicateName(name);
       throw e;
@@ -100,7 +80,7 @@ export class TagInteractor implements ITagInteractor {
     current.name = name;
     try {
       const tag = await this.tags.update(current);
-      return tag ? ok(this.toOutput(tag)) : notFound();
+      return tag ? ok(toOutput(tag)) : notFound();
     } catch (e) {
       if (e instanceof DuplicateTagNameError) return duplicateName(name);
       throw e;
@@ -110,9 +90,5 @@ export class TagInteractor implements ITagInteractor {
   async delete(id: string): Promise<Result<null>> {
     const tag = isId(id) ? await this.tags.delete(id) : undefined;
     return tag ? ok(null) : notFound();
-  }
-
-  private toOutput(tag: TagEntity): TagOutput {
-    return { id: tag.id, name: tag.name, createdAt: tag.createdAt, updatedAt: tag.updatedAt };
   }
 }

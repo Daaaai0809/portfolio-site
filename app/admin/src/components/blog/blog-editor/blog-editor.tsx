@@ -5,7 +5,7 @@ import type { BlogTag } from "../../../domain/blog/blog";
 import { BlogApiClient, type IBlogApiClient } from "../../../repositories/blog/blogApiClient";
 import { type ITagApiClient, TagApiClient } from "../../../repositories/tag/tagApiClient";
 import * as styles from "../../../styles/blogs.css";
-import type { BlogFormInput, BlogOutput } from "../../../usecase/blog/blogInteractor";
+import type { BlogFormInput, BlogOutput } from "../../../usecase/blog";
 import { type LinkComponent, PlainLink } from "../../link";
 import { BlogPreview } from "../blog-preview/blog-preview";
 import { formatDateTime, STATUS_LABEL } from "../shared/format";

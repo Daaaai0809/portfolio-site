@@ -2,7 +2,7 @@ import { defineMiddleware } from "void";
 import { AUTH_TOKEN_HEADER } from "../src/controller/auth/authController";
 import { authController } from "../src/di/container";
 import { HttpError } from "../src/lib/http-error";
-import type { AuthUserOutput } from "../src/usecase/auth/authInteractor";
+import type { AuthUserOutput } from "../src/usecase/auth";
 
 declare module "void" {
   interface CloudContextVariables {

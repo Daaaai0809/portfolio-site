@@ -7,41 +7,15 @@ import {
   isId,
   ok,
   parseInput,
-  type CareerInput,
-  type CareerReorderInput,
   type Result,
 } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import { type Career as CareerEntity, DEFAULT_IMAGE_PATH } from "../../domain/career/career";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
 import type { IStorage } from "../../domain/storage/storage";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** 経歴の作成・編集の入力。編集はすべての項目を置き換える */
-export type CareerContentInput = CareerInput;
-/** 並べ替えの入力。表示順に並べたすべての経歴の ID */
-export type CareerReorderIdsInput = CareerReorderInput;
-
-/** 経歴の出力 (RPC で返せるプレーンなオブジェクト) */
-export type CareerOutput = {
-  id: string;
-  /** アイコンの画像のキー。未設定は null */
-  iconKey: string | null;
-  /** アイコンの配信 URL (未設定ならデフォルトアイコン) */
-  iconUrl: string;
-  organization: string;
-  department: string | null;
-  summary: string | null;
-  /** YYYY-MM-DD */
-  startDate: string;
-  /** YYYY-MM-DD。null = 現在所属中 */
-  endDate: string | null;
-  sortOrder: number;
-  createdAt: Date;
-  updatedAt: Date;
-};
+import { DEFAULT_IMAGE_PATH } from "../../domain/career/career";
+import type { CareerContentInput, CareerReorderIdsInput } from "./input";
+import { type CareerOutput, toOutput } from "./output";
 
 export interface ICareerInteractor {
   /** 経歴の一覧 (表示順)。公開サイト (Home) と admin の一覧で使う */
@@ -82,12 +56,12 @@ export class CareerInteractor implements ICareerInteractor {
 
   async list(): Promise<Result<CareerOutput[]>> {
     const careers = await this.careers.findAll();
-    return ok(careers.map((career) => this.toOutput(career)));
+    return ok(careers.map((career) => toOutput(career, this.iconUrl(career.iconKey))));
   }
 
   async get(id: string): Promise<Result<CareerOutput>> {
     const career = isId(id) ? await this.careers.findById(id) : undefined;
-    return career ? ok(this.toOutput(career)) : notFound();
+    return career ? ok(toOutput(career, this.iconUrl(career.iconKey))) : notFound();
   }
 
   async create(input: CareerContentInput): Promise<Result<CareerOutput>> {
@@ -99,7 +73,7 @@ export class CareerInteractor implements ICareerInteractor {
     }
 
     const career = await this.careers.append(generateId(), content);
-    return ok(this.toOutput(career));
+    return ok(toOutput(career, this.iconUrl(career.iconKey)));
   }
 
   async update(id: string, input: CareerContentInput): Promise<Result<CareerOutput>> {
@@ -119,7 +93,7 @@ export class CareerInteractor implements ICareerInteractor {
     const career = await this.careers.update(current);
     if (!career) return notFound();
     if (iconChanged) await this.deleteUnusedIcon(previousIconKey);
-    return ok(this.toOutput(career));
+    return ok(toOutput(career, this.iconUrl(career.iconKey)));
   }
 
   async delete(id: string): Promise<Result<null>> {
@@ -134,22 +108,6 @@ export class CareerInteractor implements ICareerInteractor {
     if (!parsed.ok) return parsed;
     if (!(await this.careers.reorder(parsed.data))) return conflict();
     return this.list();
-  }
-
-  private toOutput(career: CareerEntity): CareerOutput {
-    return {
-      id: career.id,
-      iconKey: career.iconKey,
-      iconUrl: this.iconUrl(career.iconKey),
-      organization: career.organization,
-      department: career.department,
-      summary: career.summary,
-      startDate: career.startDate,
-      endDate: career.endDate,
-      sortOrder: career.sortOrder,
-      createdAt: career.createdAt,
-      updatedAt: career.updatedAt,
-    };
   }
 
   /** アイコンの配信 URL。未設定ならデフォルトアイコン */

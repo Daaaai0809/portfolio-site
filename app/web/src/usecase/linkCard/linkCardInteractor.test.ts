@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { MAX_LINK_CARDS } from "@portfolio/schema";
 import { LinkCard } from "../../domain/linkCard/linkCard";
 import type { ILinkCardRepository } from "../../domain/linkCard/linkCardRepository";
-import { LinkCardInteractor } from "./linkCardInteractor";
+import { LinkCardInteractor } from ".";
 
 // NOTE: OGP の取得元はモックにし、重複の除外・取得できなかった URL の扱い・入力の検証を確かめる
 const setup = (cards: Record<string, LinkCard>) => {

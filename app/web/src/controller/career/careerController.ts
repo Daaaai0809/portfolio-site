@@ -6,7 +6,7 @@ import type {
   CareerOutput,
   CareerReorderIdsInput,
   ICareerInteractor,
-} from "../../usecase/career/careerInteractor";
+} from "../../usecase/career";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 type CareerMethod = "list" | "get" | "create" | "update" | "delete" | "reorder";

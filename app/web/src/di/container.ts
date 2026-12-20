@@ -20,22 +20,19 @@ import type { ITagRepository } from "../domain/tag/tagRepository";
 import { OgImageCache } from "../infra/cache/ogImage/ogImageCache";
 import { BlogRepository } from "../infra/d1/blog/blogRepository";
 import { CareerRepository } from "../infra/d1/career/careerRepository";
-import { createDb, type Database } from "../infra/d1/db";
 import { HealthRepository } from "../infra/d1/health/healthRepository";
 import { TagRepository } from "../infra/d1/tag/tagRepository";
 import { OgImageRenderer } from "../infra/og/ogImage/ogImageRenderer";
 import { LinkCardRepository } from "../infra/ogp/linkCard/linkCardRepository";
 import { ObjectStorage } from "../infra/r2/storage/objectStorage";
-import { BlogInteractor, type IBlogInteractor } from "../usecase/blog/blogInteractor";
-import { CareerInteractor, type ICareerInteractor } from "../usecase/career/careerInteractor";
-import { HealthInteractor, type IHealthInteractor } from "../usecase/health/healthInteractor";
-import {
-  type ILinkCardInteractor,
-  LinkCardInteractor,
-} from "../usecase/linkCard/linkCardInteractor";
-import { type IMediaInteractor, MediaInteractor } from "../usecase/media/mediaInteractor";
-import { type IOgImageInteractor, OgImageInteractor } from "../usecase/ogImage/ogImageInteractor";
-import { type ITagInteractor, TagInteractor } from "../usecase/tag/tagInteractor";
+import { createDb, type Database } from "../infra/d1/db";
+import { BlogInteractor, type IBlogInteractor } from "../usecase/blog";
+import { CareerInteractor, type ICareerInteractor } from "../usecase/career";
+import { HealthInteractor, type IHealthInteractor } from "../usecase/health";
+import { type ILinkCardInteractor, LinkCardInteractor } from "../usecase/linkCard";
+import { type IMediaInteractor, MediaInteractor } from "../usecase/media";
+import { type IOgImageInteractor, OgImageInteractor } from "../usecase/ogImage";
+import { type ITagInteractor, TagInteractor } from "../usecase/tag";
 import { TOKENS } from "./tokens";
 
 /**

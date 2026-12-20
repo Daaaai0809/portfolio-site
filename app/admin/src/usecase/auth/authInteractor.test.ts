@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import type { IAuthenticator } from "../../domain/auth/authenticator";
 import { AccountNotAllowedError, AuthenticationError, AuthUser } from "../../domain/auth/authUser";
-import { AuthInteractor } from "./authInteractor";
+import { AuthInteractor } from ".";
 
 // NOTE: 認証の基盤 (Access の JWT・GitHub API) はモックにし、結果の振り分けと許可するアカウントの照合を確かめる
 const setup = (authenticate: IAuthenticator["authenticate"]) => {

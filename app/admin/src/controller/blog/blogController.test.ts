@@ -1,11 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type {
-  BlogFormInput,
-  BlogListQuery,
-  IBlogInteractor,
-} from "../../usecase/blog/blogInteractor";
+import type { BlogFormInput, BlogListQuery, IBlogInteractor } from "../../usecase/blog";
 import { BlogController } from "./blogController";
 import { parseListQuery, toListQuery } from "./blogParams";
 

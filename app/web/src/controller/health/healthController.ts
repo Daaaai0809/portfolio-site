@@ -1,7 +1,7 @@
 import type { Result } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import type { HealthOutput, IHealthInteractor } from "../../usecase/health/healthInteractor";
+import type { HealthOutput, IHealthInteractor } from "../../usecase/health";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 type HealthMethod = "check";

@@ -3,15 +3,7 @@ import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
 import type { IAuthenticator } from "../../domain/auth/authenticator";
 import { AccountNotAllowedError, AuthenticationError } from "../../domain/auth/authUser";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** ログインしたユーザー (middleware からページに渡すプレーンなオブジェクト) */
-export type AuthUserOutput = {
-  /** GitHub のログイン名 */
-  login: string;
-  email: string;
-};
+import { type AuthUserOutput, toOutput } from "./output";
 
 export interface IAuthInteractor {
   /**
@@ -46,6 +38,6 @@ export class AuthInteractor implements IAuthInteractor {
     if (!user.hasLogin(this.allowedLogin)) {
       return err(appError("FORBIDDEN", `許可されていない GitHub アカウントです: ${user.login}`));
     }
-    return ok({ login: user.login, email: user.email });
+    return ok(toOutput(user));
   }
 }

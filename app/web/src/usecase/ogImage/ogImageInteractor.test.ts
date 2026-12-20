@@ -3,7 +3,7 @@ import { describe, expect, mock, test } from "bun:test";
 import { blogOgImagePath } from "../../domain/ogImage/ogImage";
 import type { IOgImageCache } from "../../domain/ogImage/ogImageCache";
 import type { IOgImageRenderer } from "../../domain/ogImage/ogImageRenderer";
-import { OgImageInteractor } from "./ogImageInteractor";
+import { OgImageInteractor } from ".";
 
 // NOTE: 画像の生成 (wasm・Google Fonts) とキャッシュはモックにし、呼ばれた回数とタイトルだけを確かめる
 

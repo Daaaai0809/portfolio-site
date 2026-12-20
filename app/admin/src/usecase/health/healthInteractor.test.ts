@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { appError, err, ok } from "@portfolio/schema";
 import type { IHealthRepository } from "../../domain/health/healthRepository";
-import { HealthInteractor } from "./healthInteractor";
+import { HealthInteractor } from ".";
 
 describe("HealthInteractor", () => {
   test("web の応答を返す", async () => {

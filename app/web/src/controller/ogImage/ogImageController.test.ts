@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { IOgImageInteractor } from "../../usecase/ogImage/ogImageInteractor";
+import type { IOgImageInteractor } from "../../usecase/ogImage";
 import { OgImageController } from "./ogImageController";
 
 const input = {

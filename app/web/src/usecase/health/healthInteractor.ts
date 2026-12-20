@@ -2,17 +2,7 @@ import { ok, type Result } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
 import type { IHealthRepository } from "../../domain/health/healthRepository";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** 疎通確認の結果 */
-export type HealthOutput = {
-  message: "pong";
-  /** DB へのクエリが成功したか */
-  db: boolean;
-  /** 応答した日時 (ISO 8601) */
-  at: string;
-};
+import type { HealthOutput } from "./output";
 
 export interface IHealthInteractor {
   /** 疎通確認。DB に問い合わせて応答する (DB が応答しなければ例外になり、Controller で INTERNAL_ERROR になる) */

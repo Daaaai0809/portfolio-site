@@ -1,8 +1,11 @@
 import { Button, ConfirmDialog, Toaster, toast } from "@portfolio/ui/components";
 import { type DragEvent, useState } from "react";
 import * as styles from "../../../styles/careers.css";
-import { CareerApiClient, type ICareerApiClient } from "../../../repositories/career/careerApiClient";
-import type { CareerOutput } from "../../../usecase/career/careerInteractor";
+import {
+  CareerApiClient,
+  type ICareerApiClient,
+} from "../../../repositories/career/careerApiClient";
+import type { CareerOutput } from "../../../usecase/career";
 import { CareerFormDialog } from "../career-form-dialog/career-form-dialog";
 import { formatPeriod } from "./format";
 

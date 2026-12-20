@@ -1,11 +1,7 @@
 import type { Result } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import type {
-  BlogOgImageInput,
-  IOgImageInteractor,
-  OgImageOutput,
-} from "../../usecase/ogImage/ogImageInteractor";
+import type { BlogOgImageInput, IOgImageInteractor, OgImageOutput } from "../../usecase/ogImage";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 /** ブラウザ・CDN 向けの Cache-Control。URL に編集日を含むため、同じ URL の画像は変わらない */

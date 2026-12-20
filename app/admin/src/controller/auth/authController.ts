@@ -1,7 +1,7 @@
 import type { Result } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import type { AuthUserOutput, IAuthInteractor } from "../../usecase/auth/authInteractor";
+import type { AuthUserOutput, IAuthInteractor } from "../../usecase/auth";
 import { BaseController } from "../baseController";
 
 /** Cloudflare Access が admin へ付与する JWT のヘッダー */

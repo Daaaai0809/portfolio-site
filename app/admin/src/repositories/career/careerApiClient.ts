@@ -1,5 +1,5 @@
 import type { Result } from "@portfolio/schema";
-import type { CareerOutput } from "../../usecase/career/careerInteractor";
+import type { CareerOutput } from "../../usecase/career";
 import { requestJson } from "../request";
 
 /** 管理画面 (ブラウザ) から呼び出す経歴の操作 */

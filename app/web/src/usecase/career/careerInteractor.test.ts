@@ -8,7 +8,7 @@ import {
 } from "../../domain/career/career";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
 import type { IStorage } from "../../domain/storage/storage";
-import { CareerInteractor } from "./careerInteractor";
+import { CareerInteractor } from ".";
 
 // NOTE: Infra (repository / 画像の保存先) はメモリ上のモックに置き換え、ビジネスロジックだけを確かめる
 

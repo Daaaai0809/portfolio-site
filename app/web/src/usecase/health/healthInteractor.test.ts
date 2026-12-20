@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import type { IHealthRepository } from "../../domain/health/healthRepository";
-import { HealthInteractor } from "./healthInteractor";
+import { HealthInteractor } from ".";
 
 describe("HealthInteractor", () => {
   test("DB が応答すれば pong を返す", async () => {

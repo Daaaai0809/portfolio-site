@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { IAuthInteractor } from "../../usecase/auth/authInteractor";
+import type { IAuthInteractor } from "../../usecase/auth";
 import { AuthController } from "./authController";
 
 describe("AuthController", () => {

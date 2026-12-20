@@ -25,11 +25,11 @@ import { HealthRepository } from "../infra/portfolioWeb/health/healthRepository"
 import { LinkCardRepository } from "../infra/portfolioWeb/linkCard/linkCardRepository";
 import { FileStorage } from "../infra/portfolioWeb/storage/fileStorage";
 import { TagRepository } from "../infra/portfolioWeb/tag/tagRepository";
-import { AuthInteractor, type IAuthInteractor } from "../usecase/auth/authInteractor";
-import { BlogInteractor, type IBlogInteractor } from "../usecase/blog/blogInteractor";
-import { CareerInteractor, type ICareerInteractor } from "../usecase/career/careerInteractor";
-import { HealthInteractor, type IHealthInteractor } from "../usecase/health/healthInteractor";
-import { type ITagInteractor, TagInteractor } from "../usecase/tag/tagInteractor";
+import { AuthInteractor, type IAuthInteractor } from "../usecase/auth";
+import { BlogInteractor, type IBlogInteractor } from "../usecase/blog";
+import { CareerInteractor, type ICareerInteractor } from "../usecase/career";
+import { HealthInteractor, type IHealthInteractor } from "../usecase/health";
+import { type ITagInteractor, TagInteractor } from "../usecase/tag";
 import { TOKENS } from "./tokens";
 
 /** DI コンテナが使う binding (web の AdminService への Service Binding と、Access の検証の worker.vars) */

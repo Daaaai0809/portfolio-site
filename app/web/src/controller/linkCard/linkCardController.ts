@@ -5,7 +5,7 @@ import type {
   ILinkCardInteractor,
   LinkCardsOutput,
   LinkCardUrlsInput,
-} from "../../usecase/linkCard/linkCardInteractor";
+} from "../../usecase/linkCard";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 type LinkCardMethod = "getLinkCards";

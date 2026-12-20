@@ -1,5 +1,5 @@
 import type { Result } from "@portfolio/schema";
-import type { TagFormInput, TagOutput } from "../../usecase/tag/tagInteractor";
+import type { TagFormInput, TagOutput } from "../../usecase/tag";
 import { requestJson } from "../request";
 
 /** 管理画面 (ブラウザ) から呼び出すタグの操作 */
