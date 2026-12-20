@@ -2,7 +2,7 @@ import { appError, err, ok, type Paginated } from "@portfolio/schema";
 import type { BlogTag } from "../../../domain/blog/blog";
 import type { IBlogApiClient } from "../../../repositories/blog/blogApiClient";
 import type { ITagApiClient } from "../../../repositories/tag/tagApiClient";
-import type { BlogOutput, BlogSummaryOutput } from "../../../usecase/blog/blogInteractor";
+import type { BlogOutput, BlogSummaryOutput } from "../../../usecase/blog";
 import { type BlogListState, DEFAULT_LIST_STATE } from "./list-query";
 
 // NOTE: Storybook 用のサンプルデータとモックの保存先

@@ -7,7 +7,7 @@ import type {
   MediaUploadContentInput,
   UploadedImageOutput,
   UploadedMediaOutput,
-} from "../../usecase/media/mediaInteractor";
+} from "../../usecase/media";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 type MediaMethod = "uploadImage" | "uploadMedia" | "deleteImage";

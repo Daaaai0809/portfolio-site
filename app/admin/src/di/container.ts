@@ -14,9 +14,9 @@ import { CareerRepository } from "../infra/portfolioWeb/career/careerRepository"
 import { LinkCardRepository } from "../infra/portfolioWeb/linkCard/linkCardRepository";
 import { FileStorage } from "../infra/portfolioWeb/storage/fileStorage";
 import { TagRepository } from "../infra/portfolioWeb/tag/tagRepository";
-import { BlogInteractor, type IBlogInteractor } from "../usecase/blog/blogInteractor";
-import { CareerInteractor, type ICareerInteractor } from "../usecase/career/careerInteractor";
-import { type ITagInteractor, TagInteractor } from "../usecase/tag/tagInteractor";
+import { BlogInteractor, type IBlogInteractor } from "../usecase/blog";
+import { CareerInteractor, type ICareerInteractor } from "../usecase/career";
+import { type ITagInteractor, TagInteractor } from "../usecase/tag";
 import { TOKENS } from "./tokens";
 
 /**

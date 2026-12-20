@@ -7,7 +7,7 @@ import type {
   BlogOutput,
   BlogSummaryOutput,
   IBlogInteractor,
-} from "../../usecase/blog/blogInteractor";
+} from "../../usecase/blog";
 import { BaseController } from "../baseController";
 import { toListQuery } from "./blogParams";
 
@@ -39,9 +39,7 @@ export type MediaUploadRequest = {
 /** ブログの管理画面の入り口。ページ (SSR) と API のルートから呼び出す */
 @injectable()
 export class BlogController extends BaseController {
-  constructor(
-    @inject(TOKENS.BLOG_INTERACTOR) private readonly interactor: IBlogInteractor,
-  ) {
+  constructor(@inject(TOKENS.BLOG_INTERACTOR) private readonly interactor: IBlogInteractor) {
     super();
   }
 

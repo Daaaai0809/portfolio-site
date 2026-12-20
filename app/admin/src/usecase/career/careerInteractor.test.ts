@@ -4,7 +4,7 @@ import { appError, err, ok, type Result } from "@portfolio/schema";
 import { Career, type CareerContent } from "../../domain/career/career";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
 import type { IStorage, StoredFile } from "../../domain/storage/storage";
-import { type CareerFormInput, CareerInteractor } from "./careerInteractor";
+import { type CareerFormInput, CareerInteractor } from ".";
 
 // NOTE: Infra (web の AdminService を呼ぶ repository・storage) はメモリ上のモックにする
 

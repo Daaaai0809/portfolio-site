@@ -6,7 +6,7 @@ import type {
   TagContentInput,
   TagOutput,
   TagWithBlogCountOutput,
-} from "../../usecase/tag/tagInteractor";
+} from "../../usecase/tag";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 type TagMethod = "list" | "get" | "create" | "update" | "delete";

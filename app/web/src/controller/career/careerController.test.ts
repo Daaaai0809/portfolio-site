@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { ICareerInteractor } from "../../usecase/career/careerInteractor";
+import type { ICareerInteractor } from "../../usecase/career";
 import type { Audience } from "../baseController";
 import { CareerController } from "./careerController";
 

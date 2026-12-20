@@ -6,68 +6,19 @@ import {
   generateId,
   isId,
   ok,
-  type BlogInput,
-  type BlogListQueryInput,
   type Paginated,
   parseInput,
-  type PublishStatus,
   type Result,
   toOffset,
   toPaginated,
 } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import {
-  type Blog as BlogEntity,
-  type BlogTag,
-  newBlog,
-  UnknownTagError,
-} from "../../domain/blog/blog";
+import { newBlog, UnknownTagError } from "../../domain/blog/blog";
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
 import { isBot } from "../../lib/bot";
-import { blogOgImagePath } from "../../services/og-image";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** ブログの作成・編集の入力。編集はすべての項目を置き換える */
-export type BlogContentInput = BlogInput;
-/** ブログの一覧の検索条件 (URL クエリの文字列も受け付ける) */
-export type BlogListQuery = BlogListQueryInput;
-
-/** 一覧で扱うブログの範囲 */
-export type BlogListScope = {
-  /** 下書きを含めるか。false なら公開済みだけを返し、状態の絞り込みは無視する */
-  includeDrafts: boolean;
-};
-
-/** 公開サイトでの閲覧の情報 */
-export type BlogViewInput = {
-  /** 閲覧した User-Agent。bot なら閲覧数を加算しない */
-  userAgent?: string | null;
-};
-
-/** ブログの一覧の項目 (本文を含まない。RPC で返せるプレーンなオブジェクト) */
-export type BlogSummaryOutput = {
-  id: string;
-  title: string;
-  status: PublishStatus;
-  /** 投稿日 (初回の公開日時)。null = 一度も公開していない */
-  publishedAt: Date | null;
-  views: number;
-  /** 付いているタグ (タグ名の順) */
-  tags: BlogTag[];
-  createdAt: Date;
-  /** 編集日 */
-  updatedAt: Date;
-  /** OGP 画像のパス (`/blog/:id/og.png?v=<編集日>`) */
-  ogImagePath: string;
-};
-
-/** ブログの詳細 */
-export type BlogOutput = BlogSummaryOutput & {
-  /** 本文 (Markdown)。HTML への変換は表示側 (@portfolio/markdown の Markdown) で行う */
-  body: string;
-};
+import type { BlogContentInput, BlogListQuery, BlogListScope, BlogViewInput } from "./input";
+import { type BlogOutput, type BlogSummaryOutput, toOutput, toSummaryOutput } from "./output";
 
 export interface IBlogInteractor {
   /**
@@ -115,13 +66,7 @@ export class BlogInteractor implements IBlogInteractor {
       offset: toOffset({ page, perPage }),
       limit: perPage,
     });
-    return ok(
-      toPaginated(
-        blogs.map((blog) => this.toSummary(blog)),
-        total,
-        { page, perPage },
-      ),
-    );
+    return ok(toPaginated(blogs.map(toSummaryOutput), total, { page, perPage }));
   }
 
   async getPublished(id: string, view: BlogViewInput): Promise<Result<BlogOutput>> {
@@ -130,12 +75,12 @@ export class BlogInteractor implements IBlogInteractor {
     const blog = isBot(view.userAgent)
       ? await this.blogs.findById(id, filter)
       : await this.blogs.incrementViews(id, filter);
-    return blog ? ok(this.toOutput(blog)) : notFound();
+    return blog ? ok(toOutput(blog)) : notFound();
   }
 
   async get(id: string): Promise<Result<BlogOutput>> {
     const blog = isId(id) ? await this.blogs.findById(id) : undefined;
-    return blog ? ok(this.toOutput(blog)) : notFound();
+    return blog ? ok(toOutput(blog)) : notFound();
   }
 
   async create(input: BlogContentInput): Promise<Result<BlogOutput>> {
@@ -143,7 +88,7 @@ export class BlogInteractor implements IBlogInteractor {
     if (!parsed.ok) return parsed;
     try {
       const blog = await this.blogs.create(generateId(), newBlog(parsed.data, new Date()));
-      return ok(this.toOutput(blog));
+      return ok(toOutput(blog));
     } catch (e) {
       if (e instanceof UnknownTagError) return unknownTag();
       throw e;
@@ -159,7 +104,7 @@ export class BlogInteractor implements IBlogInteractor {
     current.content = parsed.data;
     try {
       const blog = await this.blogs.update(current);
-      return blog ? ok(this.toOutput(blog)) : notFound();
+      return blog ? ok(toOutput(blog)) : notFound();
     } catch (e) {
       if (e instanceof UnknownTagError) return unknownTag();
       throw e;
@@ -169,23 +114,5 @@ export class BlogInteractor implements IBlogInteractor {
   async delete(id: string): Promise<Result<null>> {
     const blog = isId(id) ? await this.blogs.delete(id) : undefined;
     return blog ? ok(null) : notFound();
-  }
-
-  private toSummary(blog: BlogEntity): BlogSummaryOutput {
-    return {
-      id: blog.id,
-      title: blog.title,
-      status: blog.status,
-      publishedAt: blog.publishedAt,
-      views: blog.views,
-      tags: blog.tags.map((tag) => ({ ...tag })),
-      createdAt: blog.createdAt,
-      updatedAt: blog.updatedAt,
-      ogImagePath: blogOgImagePath(blog.id, blog.updatedAt),
-    };
-  }
-
-  private toOutput(blog: BlogEntity): BlogOutput {
-    return { ...this.toSummary(blog), body: blog.body };
   }
 }

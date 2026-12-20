@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { appError, err, ok, type Result } from "@portfolio/schema";
 import { Tag } from "../../domain/tag/tag";
 import type { ITagRepository } from "../../domain/tag/tagRepository";
-import { TagInteractor } from "./tagInteractor";
+import { TagInteractor } from ".";
 
 // NOTE: Infra (web の AdminService を呼ぶ repository) はメモリ上のモックにする
 
