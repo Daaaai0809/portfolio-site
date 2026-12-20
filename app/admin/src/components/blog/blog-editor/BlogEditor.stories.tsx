@@ -1,7 +1,7 @@
 import "@portfolio/markdown/styles";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import type { BlogOutput } from "../../../usecase/blog";
+import type { BlogResponse } from "../../../controller/blog/schema";
 import { BlogEditor } from "./blog-editor";
 import { createMockApi, createMockTagApi, sampleBlog, sampleTags } from "../shared/fixtures";
 
@@ -30,7 +30,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const Demo = (args: Parameters<typeof BlogEditor>[0]) => {
-  const [created, setCreated] = useState<BlogOutput | null>(null);
+  const [created, setCreated] = useState<BlogResponse | null>(null);
   return (
     <>
       {created ? (

@@ -5,23 +5,23 @@ import {
   CareerApiClient,
   type ICareerApiClient,
 } from "../../../repositories/career/careerApiClient";
-import type { CareerOutput } from "../../../usecase/career";
+import type { CareerResponse } from "../../../controller/career/schema";
 import { CareerFormDialog } from "../career-form-dialog/career-form-dialog";
 import { formatPeriod } from "./format";
 
 export type CareerManagerProps = {
   /** 表示順に並べた経歴 (ページの表示時に取得したもの) */
-  initialCareers: CareerOutput[];
+  initialCareers: CareerResponse[];
   /** 保存先。省略時は admin の API ルート (Storybook ではモックを渡す) */
   api?: ICareerApiClient;
 };
 
-type Editing = { mode: "create" } | { mode: "edit"; career: CareerOutput };
+type Editing = { mode: "create" } | { mode: "edit"; career: CareerResponse };
 
 /** 保存先の既定 (admin の API ルート) */
 const defaultApi: ICareerApiClient = new CareerApiClient();
 
-const sameOrder = (a: CareerOutput[], b: CareerOutput[]) =>
+const sameOrder = (a: CareerResponse[], b: CareerResponse[]) =>
   a.length === b.length && a.every((career, i) => career.id === b[i]?.id);
 
 /** 配列の from 番目の要素を to 番目に移す */
@@ -45,7 +45,7 @@ export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManage
   /** 表示している並び順 (並べ替え中は saved と異なる) */
   const [careers, setCareers] = useState(initialCareers);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [deleting, setDeleting] = useState<CareerOutput | null>(null);
+  const [deleting, setDeleting] = useState<CareerResponse | null>(null);
   /** 削除の失敗。トーストはモーダルの後ろに隠れるため、確認のモーダル内に表示する */
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
@@ -56,7 +56,7 @@ export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManage
   const dirty = !sameOrder(careers, saved);
 
   /** 保存済みの一覧と表示中の一覧の両方に変更を反映する (並べ替え中の順序は保つ) */
-  const applyToBoth = (fn: (list: CareerOutput[]) => CareerOutput[]) => {
+  const applyToBoth = (fn: (list: CareerResponse[]) => CareerResponse[]) => {
     setSaved(fn);
     setCareers(fn);
   };
@@ -90,7 +90,7 @@ export const CareerManager = ({ initialCareers, api = defaultApi }: CareerManage
     setAnnouncement("並び順の変更を取り消しました");
   };
 
-  const onSaved = (career: CareerOutput) => {
+  const onSaved = (career: CareerResponse) => {
     if (editing?.mode === "edit") {
       applyToBoth((list) => list.map((item) => (item.id === career.id ? career : item)));
       toast.success("経歴を保存しました");

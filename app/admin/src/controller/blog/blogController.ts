@@ -9,9 +9,17 @@ import type {
   IBlogInteractor,
 } from "../../usecase/blog";
 import { BaseController } from "../baseController";
+import { mapOk } from "../response";
 import { toListQuery } from "./blogParams";
+import type {
+  BlogLinkCardsRequest,
+  BlogMediaResponse,
+  BlogRequest,
+  BlogResponse,
+  BlogSummaryResponse,
+} from "./schema";
 
-const field = (body: unknown, name: string): unknown =>
+const field = (body: unknown, name: keyof BlogRequest | keyof BlogLinkCardsRequest): unknown =>
   typeof body === "object" && body !== null ? (body as Record<string, unknown>)[name] : undefined;
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -19,13 +27,32 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 
-/** 本文 (JSON) を Usecase の入力にする。型の合わない値は空にする (必須などのエラーになる) */
+/** 本文 (JSON: BlogRequest) を Usecase の入力にする。型の合わない値は空にする (必須などのエラーになる) */
 const toFormInput = (body: unknown): BlogFormInput => ({
   title: text(field(body, "title")),
   body: text(field(body, "body")),
   status: text(field(body, "status")),
   tagIds: strings(field(body, "tagIds")),
 });
+
+/** Usecase の出力を API のレスポンスにする */
+const toSummaryResponse = (blog: BlogSummaryOutput): BlogSummaryResponse => ({
+  id: blog.id,
+  title: blog.title,
+  status: blog.status,
+  publishedAt: blog.publishedAt,
+  views: blog.views,
+  tags: blog.tags.map(({ id, name }) => ({ id, name })),
+  createdAt: blog.createdAt,
+  updatedAt: blog.updatedAt,
+});
+
+const toResponse = (blog: BlogOutput): BlogResponse => ({
+  ...toSummaryResponse(blog),
+  body: blog.body,
+});
+
+const toMediaResponse = (media: BlogMediaOutput): BlogMediaResponse => ({ url: media.url });
 
 /** アップロードのリクエスト (本文はファイルの中身そのもの) */
 export type MediaUploadRequest = {
@@ -44,29 +71,38 @@ export class BlogController extends BaseController {
   }
 
   /** params: 一覧のページの URL クエリ */
-  list(params: URLSearchParams): Promise<Result<Paginated<BlogSummaryOutput>>> {
-    return this.valid(() => this.interactor.list(toListQuery(params)));
+  list(params: URLSearchParams): Promise<Result<Paginated<BlogSummaryResponse>>> {
+    return this.valid(async () =>
+      mapOk(await this.interactor.list(toListQuery(params)), (page) => ({
+        ...page,
+        items: page.items.map(toSummaryResponse),
+      })),
+    );
   }
 
-  get(id: string): Promise<Result<BlogOutput>> {
-    return this.valid(() => this.interactor.get(id));
+  get(id: string): Promise<Result<BlogResponse>> {
+    return this.valid(async () => mapOk(await this.interactor.get(id), toResponse));
   }
 
-  /** body: `{ title, body, status, tagIds }` */
-  create(body: unknown): Promise<Result<BlogOutput>> {
-    return this.valid(() => this.interactor.create(toFormInput(body)));
+  /** body: BlogRequest */
+  create(body: unknown): Promise<Result<BlogResponse>> {
+    return this.valid(async () =>
+      mapOk(await this.interactor.create(toFormInput(body)), toResponse),
+    );
   }
 
-  /** body: `{ title, body, status, tagIds }` */
-  update(id: string, body: unknown): Promise<Result<BlogOutput>> {
-    return this.valid(() => this.interactor.update(id, toFormInput(body)));
+  /** body: BlogRequest */
+  update(id: string, body: unknown): Promise<Result<BlogResponse>> {
+    return this.valid(async () =>
+      mapOk(await this.interactor.update(id, toFormInput(body)), toResponse),
+    );
   }
 
   delete(id: string): Promise<Result<null>> {
     return this.valid(() => this.interactor.delete(id));
   }
 
-  /** body: `{ "urls": string[] }` */
+  /** body: BlogLinkCardsRequest */
   linkCards(body: unknown): Promise<Result<LinkCards>> {
     return this.valid(() => this.interactor.linkCards(strings(field(body, "urls"))));
   }
@@ -75,7 +111,7 @@ export class BlogController extends BaseController {
    * 本文に挿入するメディア (画像・動画) をアップロードする
    * NOTE: 動画は大きいため、本文 (ファイルの中身) を multipart にせずそのまま受け取り、読み込まずに保存先へ流す
    */
-  uploadMedia(request: MediaUploadRequest): Promise<Result<BlogMediaOutput>> {
+  uploadMedia(request: MediaUploadRequest): Promise<Result<BlogMediaResponse>> {
     return this.valid(async () => {
       const size = Number(request.contentLength);
       if (!request.body || !request.contentLength || !Number.isSafeInteger(size)) {
@@ -88,7 +124,10 @@ export class BlogController extends BaseController {
       }
       // NOTE: Content-Type のパラメーター (; charset=... など) は除く
       const contentType = (request.contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
-      return this.interactor.uploadMedia({ contentType, size, data: request.body });
+      return mapOk(
+        await this.interactor.uploadMedia({ contentType, size, data: request.body }),
+        toMediaResponse,
+      );
     });
   }
 }

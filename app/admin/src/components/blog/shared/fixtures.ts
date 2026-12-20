@@ -2,7 +2,7 @@ import { appError, err, ok, type Paginated } from "@portfolio/schema";
 import type { BlogTag } from "../../../domain/blog/blog";
 import type { IBlogApiClient } from "../../../repositories/blog/blogApiClient";
 import type { ITagApiClient } from "../../../repositories/tag/tagApiClient";
-import type { BlogOutput, BlogSummaryOutput } from "../../../usecase/blog";
+import type { BlogResponse, BlogSummaryResponse } from "../../../controller/blog/schema";
 import { type BlogListState, DEFAULT_LIST_STATE } from "./list-query";
 
 // NOTE: Storybook 用のサンプルデータとモックの保存先
@@ -39,7 +39,7 @@ export default {
 | 画像 | R2 |
 `;
 
-export const sampleBlog: BlogOutput = {
+export const sampleBlog: BlogResponse = {
   id: "01a2830f-0bda-729e-85f7-000000000201",
   title: "Cloudflare Workers でポートフォリオを作る",
   status: "published",
@@ -51,7 +51,7 @@ export const sampleBlog: BlogOutput = {
   body: SAMPLE_BODY,
 };
 
-const summaries: BlogSummaryOutput[] = [
+const summaries: BlogSummaryResponse[] = [
   {
     id: sampleBlog.id,
     title: sampleBlog.title,
@@ -96,9 +96,9 @@ const summaries: BlogSummaryOutput[] = [
 
 /** 一覧のページ (total を大きくするとページ送りを確認できる) */
 export const samplePage = (
-  items: BlogSummaryOutput[] = summaries,
+  items: BlogSummaryResponse[] = summaries,
   { page = 1, total = items.length }: { page?: number; total?: number } = {},
-): Paginated<BlogSummaryOutput> => ({
+): Paginated<BlogSummaryResponse> => ({
   items,
   page,
   perPage: 20,
@@ -119,7 +119,11 @@ export const createMockApi = ({
   fail = [],
 }: { delay?: number; fail?: (keyof IBlogApiClient)[] } = {}): IBlogApiClient => {
   const failure = (message: string) => err(appError("INTERNAL_ERROR", message));
-  const save = (id: string, input: Parameters<IBlogApiClient["create"]>[0], base?: BlogOutput) => {
+  const save = (
+    id: string,
+    input: Parameters<IBlogApiClient["create"]>[0],
+    base?: BlogResponse,
+  ) => {
     const fieldErrors: Record<string, string[]> = {};
     if (!input.title.trim()) fieldErrors.title = ["タイトルを入力してください"];
     if (!input.body.trim()) fieldErrors.body = ["本文を入力してください"];
@@ -128,7 +132,7 @@ export const createMockApi = ({
     }
     const now = new Date().toISOString();
     const status = input.status === "published" ? "published" : "draft";
-    return ok<BlogOutput>({
+    return ok<BlogResponse>({
       id,
       title: input.title.trim(),
       body: input.body,

@@ -82,6 +82,9 @@ app/<web|admin>/src/
   - テストは Infra (repository の抽象) をモックして行う
 - Controller
   - Handler 等の入り口を実装する。入力を Usecase の Input にして Usecase を呼び出す
+  - API (FE - BE 間) の request / response の型は、Controller と同じ階層の `schema.ts` に定義する (例: `controller/tag/schema.ts` の `TagRequest` / `TagResponse`)。現状は admin で適用している (web の Controller・AdminService (RPC) への適用は別途検討する)
+    - ブラウザで動くコード (island・api client) からも参照するため、`schema.ts` には型だけを置き、サーバー側のコード (Usecase・Domain・Infra など) を import しない
+    - Controller は request を Usecase の Input に、Usecase の Output を response に変換して返す。Usecase の Output をそのまま返さない
   - Controller は `BaseController` を継承する
   - 権限の対応表 (呼び出し元ごとの権限の確認) は web の Controller でのみ設定する。admin の Controller では設定しない
     - web: DI コンテナの作成時に呼び出し元 (`public`: 公開サイトのルート / `admin`: AdminService (RPC)) を渡し、Controller に注入する。メソッドごとに呼び出せる呼び出し元の対応表を、継承した Controller の constructor で `BaseController` に渡す。admin でのみ提供する機能は、対応表で `admin` だけに許可する
@@ -94,6 +97,7 @@ app/<web|admin>/src/
   - ドメインごとにディレクトリを分ける (例: `src/repositories/career/careerApiClient.ts`)。ドメインをまたぐ共通の処理 (fetch と応答の変換など) は `repositories/` 直下に置く
   - ファイル名は `<domain>ApiClient.ts` の camelCase。抽象化 (`I<Domain>ApiClient`) と実装 (`<Domain>ApiClient`) を定義する (サーバー側の Domain の `I<Domain>Repository` と名前を重ねない)
   - コンポーネントは api client の抽象を props 等で受け取れるようにし、Storybook やテストではモックを渡す
+  - api client・コンポーネントなどフロント側のコードは、Controller 層の `schema.ts` の型だけを参照し、Usecase の Input / Output を参照しない
 - DI コンテナには inversify を使う
   - トークン名は全大文字の snake case (例: `PRODUCT_REPOSITORY`)
 - 抽象化の interface の名前は、1 文字目に大文字の `I` を付ける (例: `IProductInteractor`)

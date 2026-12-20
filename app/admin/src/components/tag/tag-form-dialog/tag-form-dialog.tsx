@@ -2,17 +2,17 @@ import { Button, Modal, TextField } from "@portfolio/ui/components";
 import type { FieldErrors, Result } from "@portfolio/schema";
 import { type FormEvent, useState } from "react";
 import * as styles from "../../../styles/tags.css";
-import type { TagFormInput, TagOutput } from "../../../usecase/tag";
+import type { TagRequest, TagResponse } from "../../../controller/tag/schema";
 
 export type TagFormDialogProps = {
   open: boolean;
   /** 編集するタグ。未指定なら作成 */
-  tag?: TagOutput;
+  tag?: TagResponse;
   onClose: () => void;
   /** フォームの内容を保存する */
-  onSubmit: (input: TagFormInput) => Promise<Result<TagOutput>>;
+  onSubmit: (input: TagRequest) => Promise<Result<TagResponse>>;
   /** 保存に成功したとき (ダイアログは閉じる) */
-  onSaved: (tag: TagOutput) => void;
+  onSaved: (tag: TagResponse) => void;
 };
 
 const FORM_ID = "tag-form";

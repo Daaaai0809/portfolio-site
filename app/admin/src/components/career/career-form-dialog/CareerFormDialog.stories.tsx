@@ -1,7 +1,7 @@
 import { Button, Toaster } from "@portfolio/ui/components";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import type { CareerOutput } from "../../../usecase/career";
+import type { CareerResponse } from "../../../controller/career/schema";
 import { CareerFormDialog } from "./career-form-dialog";
 import { createMockApi, sampleCareers } from "../shared/fixtures";
 
@@ -19,9 +19,9 @@ const meta = {
 export default meta;
 type Story = StoryObj;
 
-const Demo = ({ career }: { career?: CareerOutput }) => {
+const Demo = ({ career }: { career?: CareerResponse }) => {
   const [open, setOpen] = useState(true);
-  const [saved, setSaved] = useState<CareerOutput | null>(null);
+  const [saved, setSaved] = useState<CareerResponse | null>(null);
   const [api] = useState(() => createMockApi(sampleCareers));
   return (
     <>
