@@ -1,4 +1,4 @@
-import { careers } from "@portfolio/db";
+import { careers } from "../../../../db/schema";
 import { asc, eq, sql } from "drizzle-orm";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";

@@ -10,8 +10,15 @@ describe("detectTargets", () => {
     expect(detectTargets(["app/admin/pages/index.tsx"])).toEqual({ web: false, admin: true });
   });
 
-  test("web だけが依存するパッケージ (pkg/db / pkg/markdown) は web のみ", () => {
-    expect(detectTargets(["pkg/db/src/schema/index.ts"])).toEqual({ web: true, admin: false });
+  test("web の DB スキーマ・マイグレーションの変更は web のみ", () => {
+    expect(detectTargets(["app/web/db/schema/careers.ts"])).toEqual({ web: true, admin: false });
+    expect(detectTargets(["app/web/db/migrations/0000_create_careers.sql"])).toEqual({
+      web: true,
+      admin: false,
+    });
+  });
+
+  test("web だけが依存するパッケージ (pkg/markdown) は web のみ", () => {
     expect(detectTargets(["pkg/markdown/src/markdown.tsx"])).toEqual({ web: true, admin: false });
   });
 
@@ -58,7 +65,7 @@ describe("detectTargets", () => {
   });
 
   test("パッケージ名の前方一致で別のディレクトリを拾わない", () => {
-    expect(detectTargets(["app/web-old/index.ts", "pkg/dbx/a.ts"])).toEqual({
+    expect(detectTargets(["app/web-old/index.ts", "pkg/schemax/a.ts"])).toEqual({
       web: false,
       admin: false,
     });
