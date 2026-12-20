@@ -345,6 +345,8 @@ export const MarkdownToolbar = ({
   };
 
   const insertYouTube = () => {
+    // NOTE: 保存中に挿入すると、保存した本文に入らず、保存の結果で消えるため挿入しない
+    if (disabled) return;
     const url = youTubeUrl.trim();
     if (!parseYouTubeUrl(url)) {
       setYouTubeError("YouTube の動画の URL を入力してください (例: https://youtu.be/...)");
@@ -477,9 +479,14 @@ export const MarkdownToolbar = ({
                 setYouTubeError(null);
               }}
               onKeyDown={onYouTubeKeyDown}
+              disabled={disabled}
               autoFocus
             />
-            <Button variant="secondary" onClick={insertYouTube} disabled={!youTubeUrl.trim()}>
+            <Button
+              variant="secondary"
+              onClick={insertYouTube}
+              disabled={disabled || !youTubeUrl.trim()}
+            >
               挿入
             </Button>
             <Button variant="ghost" onClick={closeYouTube}>
