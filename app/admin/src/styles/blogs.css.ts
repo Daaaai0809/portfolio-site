@@ -1,5 +1,5 @@
 import { space, vars } from "@portfolio/ui/vars";
-import { style, styleVariants } from "@vanilla-extract/css";
+import { keyframes, style, styleVariants } from "@vanilla-extract/css";
 
 export const page = style({ display: "flex", flexDirection: "column", gap: space(6) });
 
@@ -413,4 +413,32 @@ export const bodyPanel = style({
   flexDirection: "column",
   gap: space(2),
   selectors: { "&[hidden]": { display: "none" } },
+});
+
+export const toolbarArea = style({ display: "flex", flexDirection: "column", gap: space(2) });
+
+export const toolbarStatus = style({
+  marginInlineStart: "auto",
+  paddingInline: space(2),
+  color: vars.color.muted,
+  fontSize: vars.fontSize.sm,
+});
+
+const spin = keyframes({ to: { transform: "rotate(360deg)" } });
+
+export const toolbarSpinner = style({
+  width: "14px",
+  height: "14px",
+  border: `2px solid ${vars.color.border}`,
+  borderTopColor: vars.color.foreground,
+  borderRadius: "50%",
+  animation: `${spin} 0.8s linear infinite`,
+  "@media": { "(prefers-reduced-motion: reduce)": { animationDuration: "2.4s" } },
+});
+
+export const youTubeForm = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space(1),
+  maxWidth: "40rem",
 });

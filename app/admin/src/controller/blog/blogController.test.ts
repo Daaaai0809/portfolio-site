@@ -18,6 +18,7 @@ const setup = (overrides: Partial<IBlogInteractor> = {}) => {
   const inputs: BlogFormInput[] = [];
   const queries: BlogListQuery[] = [];
   const urls: string[][] = [];
+  const media: Parameters<IBlogInteractor["uploadMedia"]>[0][] = [];
   const page = { items: [], page: 1, perPage: 20 as const, total: 0, totalPages: 1 };
   const interactor: IBlogInteractor = {
     list: async (query) => {
@@ -38,9 +39,13 @@ const setup = (overrides: Partial<IBlogInteractor> = {}) => {
       urls.push(value);
       return ok({});
     },
+    uploadMedia: async (input) => {
+      media.push(input);
+      return ok({ url: "https://assets.example.com/blogs/x.png" });
+    },
     ...overrides,
   };
-  return { controller: new BlogController(interactor, "admin"), inputs, queries, urls };
+  return { controller: new BlogController(interactor, "admin"), inputs, queries, urls, media };
 };
 
 describe("BlogController", () => {
@@ -107,6 +112,37 @@ describe("BlogController", () => {
     } finally {
       console.error = original;
     }
+  });
+});
+
+describe("BlogController.uploadMedia", () => {
+  test("ヘッダーの形式 (パラメーターは除く)・サイズと本文を Usecase に渡す", async () => {
+    const { controller, media } = setup();
+    const body = new ReadableStream<Uint8Array>();
+    const result = await controller.uploadMedia({
+      contentType: "Image/PNG; charset=binary",
+      contentLength: "123",
+      body,
+    });
+    expect(result).toEqual(ok({ url: "https://assets.example.com/blogs/x.png" }));
+    expect(media).toEqual([{ contentType: "image/png", size: 123, data: body }]);
+  });
+
+  test("本文やサイズがなければ Usecase を呼ばずに断る", async () => {
+    const { controller, media } = setup();
+    const noLength = await controller.uploadMedia({
+      contentType: "image/png",
+      contentLength: null,
+      body: new ReadableStream<Uint8Array>(),
+    });
+    expect(!noLength.ok && noLength.error.code).toBe("VALIDATION_ERROR");
+    const noBody = await controller.uploadMedia({
+      contentType: "image/png",
+      contentLength: "1",
+      body: null,
+    });
+    expect(!noBody.ok && noBody.error.code).toBe("VALIDATION_ERROR");
+    expect(media).toEqual([]);
   });
 });
 

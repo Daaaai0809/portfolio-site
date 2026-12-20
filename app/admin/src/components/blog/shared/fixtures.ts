@@ -156,6 +156,26 @@ export const createMockApi = ({
       if (fail.includes("delete")) return failure("削除に失敗しました (モック)");
       return ok(null);
     },
+    async uploadMedia(file) {
+      // NOTE: 動画は少し長めに待つ (アップロード中の表示を確認できるように)
+      await sleep(file.type.startsWith("video/") ? delay * 3 : delay);
+      if (fail.includes("uploadMedia")) {
+        return err(
+          appError("VALIDATION_ERROR", "ファイルの中身が形式と一致しません", {
+            data: [`${file.type} のファイルではありません (モック)`],
+          }),
+        );
+      }
+      // NOTE: Storybook の dev サーバー (.storybook/vite.config.ts の mockMedia) に置き、http の URL で表示する。
+      //       本文の画像・動画の URL は http / https に限られ、blob: の URL はプレビューに出ないため
+      const response = await fetch("/__mock-media/", {
+        method: "POST",
+        headers: { "content-type": file.type },
+        body: file,
+      });
+      const { url } = (await response.json()) as { url: string };
+      return ok({ url: new URL(url, location.href).href });
+    },
     async linkCards(urls) {
       await sleep(delay);
       if (fail.includes("linkCards")) return failure("取得に失敗しました (モック)");

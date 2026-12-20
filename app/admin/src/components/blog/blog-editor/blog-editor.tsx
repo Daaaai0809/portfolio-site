@@ -78,6 +78,11 @@ export const BlogEditor = ({
   const [pending, setPending] = useState(false);
   /** エディタからタグを作っている途中か (作ったタグを選ぶ前に保存すると、そのタグが付かないため保存させない) */
   const [tagPending, setTagPending] = useState(false);
+  /**
+   * 本文のメディア (画像・動画) をアップロードしている途中か
+   * (挿入する前に保存すると、新規作成では挿入する前にページを移り、編集では保存の結果で挿入した本文を上書きするため保存させない)
+   */
+  const [mediaPending, setMediaPending] = useState(false);
   const [tab, setTab] = useState<Tab>("edit");
   /** 付けられるタグ (エディタから作ったタグを加える) */
   const [tags, setTags] = useState<readonly BlogTag[]>(initialTags);
@@ -92,7 +97,7 @@ export const BlogEditor = ({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // NOTE: タイトル欄の Enter でも送信されるため、ボタンを押せなくするだけでなくここでも止める
-    if (tagPending) return;
+    if (tagPending || mediaPending) return;
     setPending(true);
     try {
       const result = saved ? await api.update(saved.id, form) : await api.create(form);
@@ -202,6 +207,15 @@ export const BlogEditor = ({
               onChange={(body) => update({ body })}
               controls={BODY_ID}
               disabled={pending}
+              uploadMedia={async (file) => {
+                setMediaPending(true);
+                try {
+                  return await api.uploadMedia(file);
+                } finally {
+                  // NOTE: ツールバーは結果を受け取った直後 (同じ処理の続き) に挿入するため、保存できるのは挿入した後になる
+                  setMediaPending(false);
+                }
+              }}
             />
             <Textarea
               ref={bodyRef}
@@ -277,7 +291,7 @@ export const BlogEditor = ({
           />
           <div className={styles.editorActions}>
             {dirty ? <span className={styles.muted}>保存していない変更があります</span> : null}
-            <Button type="submit" loading={pending} disabled={tagPending}>
+            <Button type="submit" loading={pending} disabled={tagPending || mediaPending}>
               {saved ? "保存" : "作成"}
             </Button>
           </div>

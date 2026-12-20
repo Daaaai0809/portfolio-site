@@ -2,23 +2,18 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import type { WebBindings } from "../bindings";
 import type { BlogController } from "../controller/blog/blogController";
 import type { CareerController } from "../controller/career/careerController";
+import type { MediaController } from "../controller/media/mediaController";
 import type { TagController } from "../controller/tag/tagController";
 import { createContainer } from "../di/container";
 import { TOKENS } from "../di/tokens";
-import {
-  checkHealth,
-  createServiceContext,
-  deleteImage,
-  getLinkCards,
-  uploadImage,
-  type ServiceContext,
-} from "../services";
+import { checkHealth, createServiceContext, getLinkCards, type ServiceContext } from "../services";
 import type {
   BlogInput,
   BlogListQueryInput,
   CareerInput,
   CareerReorderInput,
   ImageUploadInput,
+  MediaUploadInput,
   TagInput,
 } from "@portfolio/schema";
 
@@ -43,6 +38,10 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
     return createContainer(this.env, "admin").get<TagController>(TOKENS.TAG_CONTROLLER);
   }
 
+  #media(): MediaController {
+    return createContainer(this.env, "admin").get<MediaController>(TOKENS.MEDIA_CONTROLLER);
+  }
+
   /** 疎通確認 (D1 への接続も確認する) */
   async ping() {
     return checkHealth(this.#service());
@@ -50,12 +49,20 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 
   /** 画像を R2 に保存し、キーと配信 URL を返す */
   async uploadImage(input: ImageUploadInput) {
-    return uploadImage(this.#service(), input);
+    return this.#media().uploadImage(input);
+  }
+
+  /**
+   * メディア (画像・動画) を R2 に保存し、キーと配信 URL を返す (ブログの本文に挿入する画像・動画)
+   * NOTE: 中身は ReadableStream で受け取る (RPC の 1 回の上限 32 MiB を超える動画も送れるようにする)
+   */
+  async uploadMedia(input: MediaUploadInput) {
+    return this.#media().uploadMedia(input);
   }
 
   /** R2 から画像を削除する (差し替え・削除時に古い画像を消す) */
   async deleteImage(key: string | null) {
-    return deleteImage(this.#service(), key);
+    return this.#media().deleteImage(key);
   }
 
   /** Markdown のリンクカード (URL だけの行) の OGP を取得する (エディタのプレビュー用) */
@@ -154,4 +161,7 @@ export type {
   TagWithBlogCountOutput as TagWithBlogCount,
 } from "../usecase/tag/tagInteractor";
 export type { HealthStatus } from "../services/health";
-export type { UploadedImage } from "../services/image";
+export type {
+  UploadedImageOutput as UploadedImage,
+  UploadedMediaOutput as UploadedMedia,
+} from "../usecase/media/mediaInteractor";

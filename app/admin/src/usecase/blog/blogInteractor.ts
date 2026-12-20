@@ -2,6 +2,7 @@ import {
   blogInputSchema,
   type BlogListQueryInput,
   type LinkCards,
+  mediaUploadInputSchema,
   ok,
   type Paginated,
   parseInput,
@@ -13,8 +14,23 @@ import { TOKENS } from "../../di/tokens";
 import type { Blog, BlogContent, BlogSummary, BlogTag } from "../../domain/blog/blog";
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
 import type { ILinkCardRepository } from "../../domain/linkCard/linkCardRepository";
+import type { IStorage } from "../../domain/storage/storage";
 
 // ---- Input / Output (Controller から参照する) ----
+
+/** 本文に挿入するメディア (画像・動画) のファイル。中身はストリームで受け取る */
+export type BlogMediaInput = {
+  contentType: string;
+  /** 宣言したサイズ (Content-Length) */
+  size: number;
+  data: ReadableStream<Uint8Array>;
+};
+
+/** アップロードしたメディア */
+export type BlogMediaOutput = {
+  /** 配信 URL (本文に書く URL) */
+  url: string;
+};
 
 /** 管理画面のエディタの入力 */
 export type BlogFormInput = {
@@ -63,6 +79,8 @@ export interface IBlogInteractor {
   delete(id: string): Promise<Result<null>>;
   /** 本文のプレビューに表示するリンクカードの OGP */
   linkCards(urls: string[]): Promise<Result<LinkCards>>;
+  /** 本文に挿入するメディア (画像・動画) を保存する */
+  uploadMedia(input: BlogMediaInput): Promise<Result<BlogMediaOutput>>;
 }
 
 @injectable()
@@ -70,6 +88,7 @@ export class BlogInteractor implements IBlogInteractor {
   constructor(
     @inject(TOKENS.BLOG_REPOSITORY) private readonly blogs: IBlogRepository,
     @inject(TOKENS.LINK_CARD_REPOSITORY) private readonly linkCardRepository: ILinkCardRepository,
+    @inject(TOKENS.STORAGE) private readonly storage: IStorage,
   ) {}
 
   async list(query: BlogListQuery): Promise<Result<Paginated<BlogSummaryOutput>>> {
@@ -110,6 +129,17 @@ export class BlogInteractor implements IBlogInteractor {
   async linkCards(urls: string[]): Promise<Result<LinkCards>> {
     if (urls.length === 0) return ok({});
     return this.linkCardRepository.findByUrls(urls);
+  }
+
+  async uploadMedia(input: BlogMediaInput): Promise<Result<BlogMediaOutput>> {
+    // NOTE: 形式・サイズの誤りは保存先を呼ばずに返す (大きなファイルを送らずに済む)。中身の検証は保存先で行う
+    const parsed = parseInput(mediaUploadInputSchema, { kind: "blogs", ...input });
+    if (!parsed.ok) {
+      await input.data.cancel().catch(() => {});
+      return parsed;
+    }
+    const saved = await this.storage.saveStream({ ...input, kind: "blogs" });
+    return saved.ok ? ok({ url: saved.data.url }) : saved;
   }
 }
 

@@ -187,3 +187,24 @@ export const insertMarkdown = (state: EditorState, syntax: MarkdownSyntax): Inse
     }
   }
 };
+
+/** 画像の記法の説明 ([] の中) に使えない文字を除く */
+const toAlt = (text: string): string =>
+  text
+    .replace(/[[\]\n\r]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * アップロードしたメディア (画像・動画) を、画像の記法 `![説明](URL)` の段落として挿入する
+ * 説明は選択していた文字 (なければ fallbackAlt) にし、書き換えられるよう選択する
+ * NOTE: 動画のファイル (mp4 / webm) も画像の記法で書く。表示するときに <video> になる
+ */
+export const insertMedia = (state: EditorState, url: string, fallbackAlt: string): Insertion => {
+  const alt = toAlt(state.value.slice(state.start, state.end)) || toAlt(fallbackAlt) || "説明";
+  return block(state, `![${alt}](${url})`, 2, 2 + alt.length);
+};
+
+/** URL だけの行 (YouTube の埋め込みなど) を挿入し、カーソルを行の末尾に置く */
+export const insertUrlLine = (state: EditorState, url: string): Insertion =>
+  block(state, url, url.length, url.length);

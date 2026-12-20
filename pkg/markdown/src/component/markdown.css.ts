@@ -1,5 +1,11 @@
 import { vars } from "@portfolio/ui/vars";
-import { createVar, type GlobalStyleRule, globalStyle, style } from "@vanilla-extract/css";
+import {
+  createVar,
+  type GlobalStyleRule,
+  globalStyle,
+  keyframes,
+  style,
+} from "@vanilla-extract/css";
 
 // NOTE: 本文の配色。値は @portfolio/ui のデザイントークン (#11) を参照する
 export const markdownVars = {
@@ -124,6 +130,83 @@ globalStyle(scoped("blockquote"), {
 globalStyle(scoped("hr"), { border: 0, borderTop: `1px solid ${markdownVars.border}` });
 
 globalStyle(`${content} img:not(${linkCard} img)`, { maxWidth: "100%", height: "auto" });
+
+const zoomIn = keyframes({ from: { opacity: 0, transform: "scale(0.96)" } });
+
+// NOTE: 押すと拡大表示する画像 (rehypeImageZoom)。ボタンの見た目は消し、画像だけを見せる
+globalStyle(scoped("button[data-image-zoom]"), {
+  display: "inline-block",
+  maxWidth: "100%",
+  padding: 0,
+  border: 0,
+  background: "none",
+  font: "inherit",
+  verticalAlign: "middle",
+  cursor: "zoom-in",
+});
+globalStyle(scoped("button[data-image-zoom]:focus-visible"), {
+  outline: `2px solid ${markdownVars.link}`,
+  outlineOffset: "2px",
+});
+globalStyle(scoped("button[data-image-zoom] > img"), { display: "block" });
+
+// NOTE: 拡大した画像のダイアログ。画面いっぱいに広げ、どこを押しても閉じるよう中身をボタンにする
+globalStyle(scoped("dialog[data-image-zoom-dialog]"), {
+  width: "100vw",
+  maxWidth: "100vw",
+  height: "100dvh",
+  maxHeight: "100dvh",
+  margin: 0,
+  padding: 0,
+  border: 0,
+  background: "transparent",
+});
+globalStyle(scoped("dialog[data-image-zoom-dialog]::backdrop"), { background: "rgb(0 0 0 / 0.8)" });
+globalStyle(scoped("dialog[data-image-zoom-dialog] > button"), {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  width: "100%",
+  height: "100%",
+  padding: "24px",
+  border: 0,
+  background: "none",
+  cursor: "zoom-out",
+  // NOTE: 画面全体がボタンのため、フォーカスの枠は画面の縁に出るだけで役に立たない (開いていること自体がフォーカスの位置を示す)
+  outline: "none",
+});
+// NOTE: 小さい画像も画面に収まる大きさまで拡大する (縦横比は保つ)
+globalStyle(scoped("dialog[data-image-zoom-dialog] img"), {
+  width: "100%",
+  height: "100%",
+  maxWidth: "100%",
+  objectFit: "contain",
+});
+globalStyle(scoped("dialog[data-image-zoom-dialog][open]"), {
+  animation: `${zoomIn} 0.2s ease-out`,
+  "@media": { "(prefers-reduced-motion: reduce)": { animation: "none" } },
+});
+
+// NOTE: 画像の記法で書いた動画のファイル (<video>) と YouTube の埋め込み。本文の幅に合わせ、動画は中央に置く
+globalStyle(scoped("video"), {
+  display: "block",
+  marginInline: "auto",
+  maxWidth: "100%",
+  height: "auto",
+  borderRadius: "8px",
+});
+globalStyle(scoped("[data-youtube]"), {
+  margin: "16px 0",
+  aspectRatio: "16 / 9",
+  maxWidth: "100%",
+});
+globalStyle(scoped("[data-youtube] > iframe"), {
+  display: "block",
+  width: "100%",
+  height: "100%",
+  border: 0,
+  borderRadius: "8px",
+});
 
 // NOTE: 折りたたみ (details) は枠で囲む。開閉の矢印は既定のマーカーを消して自前で描き、
 //       閉じているときは下向き・開いているときは上向きにする (向きは回転で切り替える)
