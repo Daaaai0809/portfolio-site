@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { appError, err, ok } from "@portfolio/schema";
-import type { CareerFormInput, ICareerInteractor } from "../../usecase/career/careerInteractor";
+import type { CareerFormInput, ICareerInteractor } from "../../usecase/career";
 import { CareerController } from "./careerController";
 
 // NOTE: Usecase はモックにし、入力の変換と例外の扱いを確かめる

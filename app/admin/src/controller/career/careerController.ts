@@ -1,11 +1,7 @@
 import { appError, err, type Result } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import type {
-  CareerFormInput,
-  CareerOutput,
-  ICareerInteractor,
-} from "../../usecase/career/careerInteractor";
+import type { CareerFormInput, CareerOutput, ICareerInteractor } from "../../usecase/career";
 import { BaseController } from "../baseController";
 
 const text = (form: FormData, name: string): string => {
@@ -31,9 +27,7 @@ const toFormInput = async (form: FormData): Promise<CareerFormInput> => {
 /** 経歴の管理画面の入り口。ページ (SSR) と API のルートから呼び出す */
 @injectable()
 export class CareerController extends BaseController {
-  constructor(
-    @inject(TOKENS.CAREER_INTERACTOR) private readonly interactor: ICareerInteractor,
-  ) {
+  constructor(@inject(TOKENS.CAREER_INTERACTOR) private readonly interactor: ICareerInteractor) {
     super();
   }
 

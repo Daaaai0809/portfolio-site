@@ -10,45 +10,11 @@ import {
 } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import type { Career, CareerContent } from "../../domain/career/career";
+import type { CareerContent } from "../../domain/career/career";
 import type { ICareerRepository } from "../../domain/career/careerRepository";
 import type { IStorage } from "../../domain/storage/storage";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** 管理画面のフォームの入力 */
-export type CareerFormInput = {
-  organization: string;
-  department: string;
-  summary: string;
-  /** YYYY-MM-DD */
-  startDate: string;
-  /** YYYY-MM-DD。空 = 現在所属中 */
-  endDate: string;
-  /** 新しく選んだアイコンの画像。選んでいなければ null */
-  icon: { contentType: string; data: ArrayBuffer } | null;
-  /** 登録済みのアイコンを外す (編集のみ。新しい画像を選んだときは無視する) */
-  removeIcon: boolean;
-};
-
-/** 経歴の出力 (island に JSON で渡せるプレーンなオブジェクト) */
-export type CareerOutput = {
-  id: string;
-  iconKey: string | null;
-  /** アイコンの配信 URL (未設定ならデフォルトアイコン) */
-  iconUrl: string;
-  organization: string;
-  department: string | null;
-  summary: string | null;
-  startDate: string;
-  /** null = 現在所属中 */
-  endDate: string | null;
-  sortOrder: number;
-  /** ISO 8601 */
-  createdAt: string;
-  /** ISO 8601 */
-  updatedAt: string;
-};
+import type { CareerFormInput } from "./input";
+import { type CareerOutput, toOutput } from "./output";
 
 export interface ICareerInteractor {
   /** 経歴の一覧 (表示順) */
@@ -166,17 +132,3 @@ export class CareerInteractor implements ICareerInteractor {
     if (!deleted.ok) console.warn("使われなかったアイコンの削除に失敗しました", key, deleted.error);
   }
 }
-
-const toOutput = (career: Career): CareerOutput => ({
-  id: career.id,
-  iconKey: career.iconKey,
-  iconUrl: career.iconUrl,
-  organization: career.organization,
-  department: career.department,
-  summary: career.summary,
-  startDate: career.startDate,
-  endDate: career.endDate,
-  sortOrder: career.sortOrder,
-  createdAt: career.createdAt.toISOString(),
-  updatedAt: career.updatedAt.toISOString(),
-});

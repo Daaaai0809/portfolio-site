@@ -73,6 +73,11 @@ app/<web|admin>/src/
   - サービスロジック (ビジネスロジック) のみを実装する。Infra 相当のロジック (SQL・外部 API の呼び出しなど) を Usecase に書かない
   - ファイル名は `<domain>Interactor.ts` の camelCase (例: `careerInteractor.ts`)
   - Usecase の抽象化 (`I<Domain>Interactor`) と Input / Output は Usecase で定義する。Controller はこれらを参照する
+  - Input / Output と変換関数は Interactor のファイルと分け、Interactor と同じ階層に置く (例: `usecase/blog/blogInteractor.ts`・`usecase/blog/input.ts`・`usecase/blog/output.ts`)
+    - Input の型は `input.ts`、Output の型は `output.ts` に置く
+    - `toXXX` 系の変換関数は、変換先・変換元に応じて `input.ts` か `output.ts` に置く (例: Domain → Output の `toOutput` / `toSummaryOutput` は `output.ts`)
+  - 上位の層 (Controller・DI コンテナ・AdminService (RPC)・フロント側のコードなど) に公開するもの (Interactor・`I<Domain>Interactor`・Input / Output の型) は、同じ階層の `index.ts` からまとめて export する
+    - 上位の層は `usecase/<domain>` (`index.ts`) から import し、`input.ts` / `output.ts` / Interactor のファイルを直接参照しない
   - Domain のエンティティ・repository の抽象を参照して実装する
   - テストは Infra (repository の抽象) をモックして行う
 - Controller

@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { BlogTag } from "../../../domain/blog/blog";
 import { BlogApiClient, type IBlogApiClient } from "../../../repositories/blog/blogApiClient";
 import * as styles from "../../../styles/blogs.css";
-import type { BlogSummaryOutput } from "../../../usecase/blog/blogInteractor";
+import type { BlogSummaryOutput } from "../../../usecase/blog";
 import { type LinkComponent, PlainLink } from "../../link";
 import { BlogFilters } from "../blog-filters/blog-filters";
 import { splitDateTime, STATUS_LABEL } from "../shared/format";

@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { ITagInteractor, TagFormInput } from "../../usecase/tag/tagInteractor";
+import type { ITagInteractor, TagFormInput } from "../../usecase/tag";
 import { TagController } from "./tagController";
 
 // NOTE: Usecase はモックにし、入力の変換と例外の扱いを確かめる

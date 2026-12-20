@@ -4,10 +4,8 @@ import {
   type ImageContentType,
   type ImageKey,
   imageKeySchema,
-  type ImageUploadInput,
   imageUploadInputSchema,
   isVideoContentType,
-  type MediaUploadInput,
   mediaUploadInputSchema,
   ok,
   parseInput,
@@ -25,30 +23,8 @@ import {
 } from "../../domain/media/mediaContent";
 import { type IStorage, StoredSizeMismatchError } from "../../domain/storage/storage";
 import { prependHead, readAll, readHead } from "../../lib/stream";
-
-// ---- Input / Output (Controller から参照する) ----
-
-/** 画像の保存の入力 (中身をすべて読み込んであるもの。経歴のアイコンなど) */
-export type ImageUploadContentInput = ImageUploadInput;
-
-/** メディア (画像・動画) の保存の入力 (中身は ReadableStream。ブログの本文に挿入する画像・動画) */
-export type MediaUploadContentInput = MediaUploadInput;
-
-/** 保存した画像 */
-export type UploadedImageOutput = {
-  /** 保存先のキー。DB にはこの値を保存する */
-  key: ImageKey;
-  /** 配信 URL */
-  url: string;
-};
-
-/** 保存したメディア (画像・動画) */
-export type UploadedMediaOutput = {
-  /** 保存先のキー (`{種別}/{UUID v7}.{拡張子}`) */
-  key: string;
-  /** 配信 URL */
-  url: string;
-};
+import type { ImageUploadContentInput, MediaUploadContentInput } from "./input";
+import type { UploadedImageOutput, UploadedMediaOutput } from "./output";
 
 export interface IMediaInteractor {
   /**
