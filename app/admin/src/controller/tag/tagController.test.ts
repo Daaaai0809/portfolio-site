@@ -24,7 +24,7 @@ const setup = (overrides: Partial<ITagInteractor> = {}) => {
     delete: async () => ok(null),
     ...overrides,
   };
-  return { controller: new TagController(interactor, "admin"), inputs };
+  return { controller: new TagController(interactor), inputs };
 };
 
 describe("TagController", () => {

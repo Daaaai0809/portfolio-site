@@ -28,7 +28,7 @@ const setup = (overrides: Partial<ICareerInteractor> = {}) => {
     },
     ...overrides,
   };
-  return { controller: new CareerController(interactor, "admin"), inputs, reordered };
+  return { controller: new CareerController(interactor), inputs, reordered };
 };
 
 const formData = (entries: Record<string, string | File>) => {

@@ -45,7 +45,7 @@ const setup = (overrides: Partial<IBlogInteractor> = {}) => {
     },
     ...overrides,
   };
-  return { controller: new BlogController(interactor, "admin"), inputs, queries, urls, media };
+  return { controller: new BlogController(interactor), inputs, queries, urls, media };
 };
 
 describe("BlogController", () => {
