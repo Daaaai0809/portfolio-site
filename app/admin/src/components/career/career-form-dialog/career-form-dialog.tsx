@@ -9,17 +9,17 @@ import {
 import type { FieldErrors, Result } from "@portfolio/schema";
 import { type FormEvent, useState } from "react";
 import * as styles from "../../../styles/careers.css";
-import type { CareerOutput } from "../../../usecase/career";
+import type { CareerResponse } from "../../../controller/career/schema";
 
 export type CareerFormDialogProps = {
   open: boolean;
   /** 編集する経歴。未指定なら作成 */
-  career?: CareerOutput;
+  career?: CareerResponse;
   onClose: () => void;
   /** フォームの内容 (multipart/form-data) を保存する */
-  onSubmit: (form: FormData) => Promise<Result<CareerOutput>>;
+  onSubmit: (form: FormData) => Promise<Result<CareerResponse>>;
   /** 保存に成功したとき (ダイアログは閉じる) */
-  onSaved: (career: CareerOutput) => void;
+  onSaved: (career: CareerResponse) => void;
 };
 
 const FORM_ID = "career-form";

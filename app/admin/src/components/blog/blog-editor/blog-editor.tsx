@@ -5,7 +5,7 @@ import type { BlogTag } from "../../../domain/blog/blog";
 import { BlogApiClient, type IBlogApiClient } from "../../../repositories/blog/blogApiClient";
 import { type ITagApiClient, TagApiClient } from "../../../repositories/tag/tagApiClient";
 import * as styles from "../../../styles/blogs.css";
-import type { BlogFormInput, BlogOutput } from "../../../usecase/blog";
+import type { BlogRequest, BlogResponse } from "../../../controller/blog/schema";
 import { type LinkComponent, PlainLink } from "../../link";
 import { BlogPreview } from "../blog-preview/blog-preview";
 import { formatDateTime, STATUS_LABEL } from "../shared/format";
@@ -17,11 +17,11 @@ import { TagPicker } from "../tag-picker/tag-picker";
 
 export type BlogEditorProps = {
   /** 編集するブログ。未指定なら新規作成 */
-  blog?: BlogOutput;
+  blog?: BlogResponse;
   /** 付けられるタグ (タグ名の順) */
   tags: readonly BlogTag[];
   /** 新規作成で保存したとき (アプリでは作成したブログの編集ページに移る) */
-  onCreated: (blog: BlogOutput) => void;
+  onCreated: (blog: BlogResponse) => void;
   /** 保存先。省略時は admin の API ルート (Storybook ではモックを渡す) */
   api?: IBlogApiClient;
   /** タグの保存先 (エディタからタグを作る)。省略時は admin の API ルート */
@@ -38,14 +38,14 @@ const byName = (a: BlogTag, b: BlogTag) => (a.name < b.name ? -1 : a.name > b.na
 
 type Tab = "edit" | "preview";
 
-const toForm = (blog?: BlogOutput): BlogFormInput => ({
+const toForm = (blog?: BlogResponse): BlogRequest => ({
   title: blog?.title ?? "",
   body: blog?.body ?? "",
   status: blog?.status ?? "draft",
   tagIds: blog?.tags.map((tag) => tag.id) ?? [],
 });
 
-const sameForm = (a: BlogFormInput, b: BlogFormInput) =>
+const sameForm = (a: BlogRequest, b: BlogRequest) =>
   a.title === b.title &&
   a.body === b.body &&
   a.status === b.status &&
@@ -72,8 +72,8 @@ export const BlogEditor = ({
   linkComponent: Link = PlainLink,
 }: BlogEditorProps) => {
   /** 保存済みの内容 */
-  const [saved, setSaved] = useState<BlogOutput | undefined>(blog);
-  const [form, setForm] = useState<BlogFormInput>(() => toForm(blog));
+  const [saved, setSaved] = useState<BlogResponse | undefined>(blog);
+  const [form, setForm] = useState<BlogRequest>(() => toForm(blog));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
   /** エディタからタグを作っている途中か (作ったタグを選ぶ前に保存すると、そのタグが付かないため保存させない) */
@@ -92,7 +92,7 @@ export const BlogEditor = ({
 
   useLeaveGuard(dirty);
 
-  const update = (next: Partial<BlogFormInput>) => setForm((current) => ({ ...current, ...next }));
+  const update = (next: Partial<BlogRequest>) => setForm((current) => ({ ...current, ...next }));
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

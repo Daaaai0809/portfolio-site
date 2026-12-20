@@ -1,25 +1,33 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { ITagInteractor, TagFormInput } from "../../usecase/tag";
+import type { ITagInteractor, TagFormInput, TagOutput } from "../../usecase/tag";
 import { TagController } from "./tagController";
 
 // NOTE: Usecase はモックにし、入力の変換と例外の扱いを確かめる
 
 const ID = "0193b2c4-0000-7000-8000-000000000001";
 
+const OUTPUT: TagOutput = {
+  id: ID,
+  name: "TypeScript",
+  blogCount: 2,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-02T00:00:00.000Z",
+};
+
 const setup = (overrides: Partial<ITagInteractor> = {}) => {
   const inputs: TagFormInput[] = [];
   const interactor: ITagInteractor = {
     list: async () => ok([]),
-    get: async () => ok({} as never),
+    get: async () => ok(OUTPUT),
     create: async (input) => {
       inputs.push(input);
-      return ok({} as never);
+      return ok(OUTPUT);
     },
     update: async (_id, input) => {
       inputs.push(input);
-      return ok({} as never);
+      return ok(OUTPUT);
     },
     delete: async () => ok(null),
     ...overrides,
@@ -28,12 +36,13 @@ const setup = (overrides: Partial<ITagInteractor> = {}) => {
 };
 
 describe("TagController", () => {
-  test("admin はすべてのメソッドを呼べる", async () => {
-    const { controller } = setup();
-    expect(await controller.list()).toEqual(ok([]));
-    expect((await controller.get(ID)).ok).toBe(true);
-    expect((await controller.create({ name: "a" })).ok).toBe(true);
-    expect((await controller.update(ID, { name: "a" })).ok).toBe(true);
+  test("Usecase の出力を API のレスポンスにして返す", async () => {
+    const { controller } = setup({ list: async () => ok([OUTPUT]) });
+    const response = { ...OUTPUT };
+    expect(await controller.list()).toEqual(ok([response]));
+    expect(await controller.get(ID)).toEqual(ok(response));
+    expect(await controller.create({ name: "a" })).toEqual(ok(response));
+    expect(await controller.update(ID, { name: "a" })).toEqual(ok(response));
     expect(await controller.delete(ID)).toEqual(ok(null));
   });
 

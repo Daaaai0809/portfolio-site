@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { BlogFormInput, BlogListQuery, IBlogInteractor } from "../../usecase/blog";
+import type { BlogFormInput, BlogListQuery, BlogOutput, IBlogInteractor } from "../../usecase/blog";
 import { BlogController } from "./blogController";
 import { parseListQuery, toListQuery } from "./blogParams";
 
@@ -9,6 +9,18 @@ import { parseListQuery, toListQuery } from "./blogParams";
 
 const ID = "0193b2c4-0000-7000-8000-000000000001";
 const TAG = "0193b2c4-0000-7000-8000-0000000000a1";
+
+const OUTPUT: BlogOutput = {
+  id: ID,
+  title: "タイトル",
+  status: "published",
+  publishedAt: "2026-01-01T00:00:00.000Z",
+  views: 3,
+  tags: [{ id: TAG, name: "TypeScript" }],
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-02T00:00:00.000Z",
+  body: "本文",
+};
 
 const setup = (overrides: Partial<IBlogInteractor> = {}) => {
   const inputs: BlogFormInput[] = [];
@@ -21,14 +33,14 @@ const setup = (overrides: Partial<IBlogInteractor> = {}) => {
       queries.push(query);
       return ok(page);
     },
-    get: async () => ok({} as never),
+    get: async () => ok(OUTPUT),
     create: async (input) => {
       inputs.push(input);
-      return ok({} as never);
+      return ok(OUTPUT);
     },
     update: async (_id, input) => {
       inputs.push(input);
-      return ok({} as never);
+      return ok(OUTPUT);
     },
     delete: async () => ok(null),
     linkCards: async (value) => {
@@ -45,12 +57,18 @@ const setup = (overrides: Partial<IBlogInteractor> = {}) => {
 };
 
 describe("BlogController", () => {
-  test("admin はすべてのメソッドを呼べる", async () => {
-    const { controller } = setup();
-    expect((await controller.list(new URLSearchParams())).ok).toBe(true);
-    expect((await controller.get(ID)).ok).toBe(true);
-    expect((await controller.create({})).ok).toBe(true);
-    expect((await controller.update(ID, {})).ok).toBe(true);
+  test("Usecase の出力を API のレスポンスにして返す", async () => {
+    const { body: _, ...summary } = OUTPUT;
+    const page = { items: [summary], page: 1, perPage: 20 as const, total: 1, totalPages: 1 };
+    const { controller } = setup({ list: async () => ok(page) });
+    const response = { ...OUTPUT, tags: [...OUTPUT.tags] };
+    const { body: __, ...summaryResponse } = response;
+    expect(await controller.list(new URLSearchParams())).toEqual(
+      ok({ ...page, items: [summaryResponse] }),
+    );
+    expect(await controller.get(ID)).toEqual(ok(response));
+    expect(await controller.create({})).toEqual(ok(response));
+    expect(await controller.update(ID, {})).toEqual(ok(response));
     expect(await controller.delete(ID)).toEqual(ok(null));
     expect(await controller.linkCards({ urls: [] })).toEqual(ok({}));
   });

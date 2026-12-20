@@ -1,7 +1,7 @@
 import { Button } from "@portfolio/ui/components";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import type { TagOutput } from "../../../usecase/tag";
+import type { TagResponse } from "../../../controller/tag/schema";
 import { createMockApi, sampleTags } from "../shared/fixtures";
 import { TagFormDialog } from "./tag-form-dialog";
 
@@ -19,9 +19,9 @@ const meta = {
 export default meta;
 type Story = StoryObj;
 
-const Demo = ({ tag }: { tag?: TagOutput }) => {
+const Demo = ({ tag }: { tag?: TagResponse }) => {
   const [open, setOpen] = useState(true);
-  const [saved, setSaved] = useState<TagOutput | null>(null);
+  const [saved, setSaved] = useState<TagResponse | null>(null);
   const [api] = useState(() => createMockApi(sampleTags));
   return (
     <>
