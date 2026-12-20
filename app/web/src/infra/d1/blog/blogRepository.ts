@@ -1,4 +1,4 @@
-import { blogs, blogTags, tags } from "@portfolio/db";
+import { blogs, blogTags, tags } from "../../../../db/schema";
 import { and, asc, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
