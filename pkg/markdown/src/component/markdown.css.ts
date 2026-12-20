@@ -1,5 +1,5 @@
 import { vars } from "@portfolio/ui/vars";
-import { createVar, globalStyle, style } from "@vanilla-extract/css";
+import { createVar, type GlobalStyleRule, globalStyle, style } from "@vanilla-extract/css";
 
 // NOTE: 本文の配色。値は @portfolio/ui のデザイントークン (#11) を参照する
 export const markdownVars = {
@@ -125,7 +125,59 @@ globalStyle(scoped("hr"), { border: 0, borderTop: `1px solid ${markdownVars.bord
 
 globalStyle(`${content} img:not(${linkCard} img)`, { maxWidth: "100%", height: "auto" });
 
-globalStyle(scoped("details > summary"), { cursor: "pointer" });
+// NOTE: 折りたたみ (details) は枠で囲む。開閉の矢印は既定のマーカーを消して自前で描き、
+//       閉じているときは下向き・開いているときは上向きにする (向きは回転で切り替える)
+const DETAILS_DURATION = "0.25s";
+// NOTE: ゆっくり動き出し、速く動いて、ゆっくり止まる
+const DETAILS_EASING = "cubic-bezier(0.65, 0, 0.35, 1)";
+
+globalStyle(scoped("details"), {
+  padding: "0 16px",
+  border: `1px solid ${markdownVars.border}`,
+  borderRadius: "8px",
+  // NOTE: 中身の高さ (auto) との間を補間して開閉をアニメーションさせる。対応していないブラウザではすぐに開閉する
+  interpolateSize: "allow-keywords",
+} as GlobalStyleRule);
+globalStyle(scoped("details > summary"), {
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  padding: "12px 0",
+  cursor: "pointer",
+  listStyle: "none",
+});
+globalStyle(scoped("details > summary::-webkit-details-marker"), { display: "none" });
+globalStyle(scoped("details > summary::before"), {
+  content: '""',
+  flexShrink: 0,
+  width: "7px",
+  height: "7px",
+  borderRight: `2px solid ${markdownVars.muted}`,
+  borderBottom: `2px solid ${markdownVars.muted}`,
+  transform: "translateY(-2px) rotate(45deg)",
+  transition: `transform ${DETAILS_DURATION} ${DETAILS_EASING}`,
+});
+globalStyle(scoped("details[open] > summary::before"), {
+  transform: "translateY(2px) rotate(225deg)",
+});
+globalStyle(scoped("details[open] > summary"), {
+  borderBottom: `1px solid ${markdownVars.border}`,
+});
+// NOTE: 中身 (summary 以外) の部分。閉じるときも高さを 0 まで縮めてから隠す (content-visibility を遅らせる)
+globalStyle(scoped("details::details-content"), {
+  blockSize: 0,
+  overflow: "hidden",
+  transition: `block-size ${DETAILS_DURATION} ${DETAILS_EASING}, content-visibility ${DETAILS_DURATION} allow-discrete`,
+});
+globalStyle(scoped("details[open]::details-content"), { blockSize: "auto" });
+globalStyle(scoped("details > summary::before, details::details-content"), {
+  "@media": { "(prefers-reduced-motion: reduce)": { transition: "none" } },
+});
+globalStyle(scoped("details > summary:focus-visible"), {
+  outline: `2px solid ${markdownVars.link}`,
+  outlineOffset: "2px",
+  borderRadius: "4px",
+});
 
 // NOTE: テーブル自体をブロックにして横スクロールさせ、列数の多いテーブルでも本文の幅をはみ出さないようにする
 globalStyle(scoped("table"), {
