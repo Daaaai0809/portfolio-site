@@ -1,5 +1,4 @@
 import { appError, err, type Result } from "@portfolio/schema";
-import { runService } from "../services/result";
 
 /**
  * Controller の呼び出し元
@@ -32,6 +31,16 @@ export abstract class BaseController<M extends string> {
     if (!this.permissions[method].includes(this.audience)) {
       return Promise.resolve(err(appError("FORBIDDEN", "この操作は実行できません")));
     }
-    return runService(callback);
+    return this.run(callback);
+  }
+
+  /** 想定外の例外を INTERNAL_ERROR の Result に変換する (Workers RPC では Error の独自プロパティが落ちるため、例外を投げずに Result で返す) */
+  private async run<T>(callback: () => Promise<Result<T>>): Promise<Result<T>> {
+    try {
+      return await callback();
+    } catch (e) {
+      console.error(e);
+      return err(appError("INTERNAL_ERROR", "予期しないエラーが発生しました"));
+    }
   }
 }

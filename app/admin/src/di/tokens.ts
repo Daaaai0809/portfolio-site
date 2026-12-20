@@ -13,4 +13,14 @@ export const TOKENS = {
   LINK_CARD_REPOSITORY: Symbol.for("LINK_CARD_REPOSITORY"),
   BLOG_INTERACTOR: Symbol.for("BLOG_INTERACTOR"),
   BLOG_CONTROLLER: Symbol.for("BLOG_CONTROLLER"),
+  HEALTH_REPOSITORY: Symbol.for("HEALTH_REPOSITORY"),
+  HEALTH_INTERACTOR: Symbol.for("HEALTH_INTERACTOR"),
+  HEALTH_CONTROLLER: Symbol.for("HEALTH_CONTROLLER"),
+  /** Cloudflare Access の検証の設定 (worker.vars から読む) */
+  ACCESS_CONFIG: Symbol.for("ACCESS_CONFIG"),
+  /** 管理画面を使ってよいアカウントのログイン名 */
+  ALLOWED_LOGIN: Symbol.for("ALLOWED_LOGIN"),
+  AUTHENTICATOR: Symbol.for("AUTHENTICATOR"),
+  AUTH_INTERACTOR: Symbol.for("AUTH_INTERACTOR"),
+  AUTH_CONTROLLER: Symbol.for("AUTH_CONTROLLER"),
 } as const;
