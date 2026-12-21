@@ -24,3 +24,12 @@ export const heading = style({
  * NOTE: プロフィールから自動スクロールした後に画面の最上部に来るため、1 画面分の高さを確保する
  */
 export const career = style({ minHeight: "100svh" });
+
+/** セクションの中身がない・読み込めなかったときのメッセージ */
+export const message = style({
+  fontSize: vars.fontSize.sm,
+  color: vars.color.muted,
+});
+
+/** 経歴のタイムラインの幅 (カードが広がりすぎないようにする) */
+export const timeline = style({ width: "min(100%, 48rem)" });
