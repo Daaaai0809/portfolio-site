@@ -230,7 +230,13 @@ export const sideListLink = style({
   },
 });
 
+/** タイトルは 2 行まで (それ以降は … で省略する) */
 export const sideListTitle = style({
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  WebkitLineClamp: 2,
+  lineClamp: 2,
+  overflow: "hidden",
   fontSize: vars.fontSize.sm,
   lineHeight: vars.lineHeight.normal,
   overflowWrap: "anywhere",

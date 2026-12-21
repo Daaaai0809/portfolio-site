@@ -16,7 +16,7 @@ export type BlogSideListProps = {
 };
 
 /**
- * ほかのブログ記事の一覧 (タイトルと投稿日。投稿日の新しい順)
+ * ほかのブログ記事の一覧 (タイトルと投稿日。投稿日の新しい順。タイトルは 2 行までで、それ以降は … で省略する)
  *
  * 記事のページの左に置く。リンクだけで動くため island にしない。記事がなければ何も出さない
  */
@@ -33,7 +33,9 @@ export const BlogSideList = ({ items, className }: BlogSideListProps) =>
         {items.map((item) => (
           <li key={item.id}>
             <a className={styles.sideListLink} href={blogPath(item.id)}>
-              <span className={styles.sideListTitle}>{item.title}</span>
+              <span className={styles.sideListTitle} title={item.title}>
+                {item.title}
+              </span>
               {item.publishedAt ? (
                 <time className={styles.sideListDate} dateTime={item.publishedAt}>
                   {formatDate(item.publishedAt)}
