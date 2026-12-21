@@ -131,6 +131,27 @@ app/<web|admin>/src/
 - 妥当でない・判断が難しい・仕様に関わる指摘は、修正する前に選択式の質問 (AskUserQuestion) でユーザーに確認し、その回答に従う
 - 修正を push したら、再度 `@codex review` を PR にコメントする
 
+## リリース
+
+```
+main
+ └─ release/vX-Y-Z   … main から切り、develop のコミットをチェリーピックして main へ PR
+```
+
+- リリースブランチは `main` から切る
+  - 命名: `release/vX-Y-Z` (例: `release/v1-0-0`)
+- リリースする機能は `develop` にマージ済みのコミットからチェリーピックしてリリースブランチに取り込み、`main` に向けて PR を作成する
+- PR の本文には次を記載する
+  - リリースする機能と、対応する Issue・PR の番号の表 (Table 形式)
+  - リリースする内容・変更領域・影響範囲
+- PR のマージは人が行う。エージェントはマージしない
+- PR のマージ後に Release Note を作成する
+  - バージョンは `X.Y.Z` (`v` を付けない) とし、同じ名前のタグを `main` のマージコミットに切る
+  - Release Note には、リリースした機能と関連する PR を記載する
+  ```sh
+  gh release create X.Y.Z --target main --title "X.Y.Z" --notes-file <Release Note のファイル>
+  ```
+
 ## Cloudflare 側の操作
 
 - Cloudflare ダッシュボード (Zero Trust / D1 / R2 / Workers の設定など) での操作は Claude in Chrome (ユーザーの Chrome のブラウザ) で行う
