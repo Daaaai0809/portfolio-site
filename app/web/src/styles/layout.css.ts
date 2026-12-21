@@ -2,7 +2,7 @@ import { globalStyle, style } from "@vanilla-extract/css";
 import { HEADER_SPACE } from "./site-header.css";
 
 /**
- * アンカー (例: /#profile) へ移動したときに、移動先の先頭が固定したヘッダーの下に隠れないようにする
+ * アンカー (例: /#blog) へ移動したときに、移動先の先頭が固定したヘッダーの下に隠れないようにする
  * NOTE: window.scrollTo には効かない (Home の自動スクロールの行き先は変わらない)
  */
 globalStyle("html", { scrollPaddingTop: HEADER_SPACE });

@@ -20,7 +20,12 @@ export const section = style({
   selectors: {
     // NOTE: プロフィールから自動スクロールすると経歴 (先頭のセクション) の最上部が画面の最上部に来るため、
     //       見出しが固定したヘッダーの下に隠れないよう、ヘッダーの分だけ上の余白を広げる
-    "&:first-child": { paddingTop: `calc(${HEADER_SPACE} + ${space(4)})` },
+    // NOTE: ヘッダーの About (/#career) で移動したときも、自動スクロールと同じく経歴の最上部を画面の最上部に合わせる
+    //       (html の scroll-padding-top の分を打ち消す。見出しは上の余白でヘッダーの下に出る)
+    "&:first-child": {
+      paddingTop: `calc(${HEADER_SPACE} + ${space(4)})`,
+      scrollMarginTop: `calc(-1 * ${HEADER_SPACE})`,
+    },
   },
 });
 

@@ -3,7 +3,7 @@ import { SiteLogo } from "./site-logo";
 
 /** メニューの項目 (About / Blog / Product) */
 export const SITE_MENU_ITEMS = [
-  { label: "About", href: "/#profile" },
+  { label: "About", href: "/#career" },
   { label: "Blog", href: "/blog" },
   { label: "Product", href: "/products" },
 ] as const;
