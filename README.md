@@ -195,10 +195,12 @@ cd app/admin && bun run deploy:dev
 
 `.github/workflows/deploy.yml` が push に応じて deploy する。
 
-| ブランチ  | 環境                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------ |
-| `develop` | dev                                                                                        |
-| `main`    | production (未設定。production の Access を作成したら `on.push.branches` に `main` を足す) |
+| ブランチ  | 環境       |
+| --------- | ---------- |
+| `develop` | dev        |
+| `main`    | production |
+
+- `main` への deploy は、`develop` → `main` の PR のマージ (`main` への push) で実行される
 
 - 変更されたファイルから deploy するアプリを判定する (`pkg/void-config/src/deploy-targets.ts`)。両方のときは web → admin の順に deploy する (admin が web の新しい RPC を呼ぶ変更のため)
   - web: `app/web/`・`pkg/schema/`・`pkg/ui/`・`pkg/markdown/`・`pkg/void-config/`
@@ -221,6 +223,7 @@ cd app/admin && bun run deploy:dev
 
 - D1: `portfolio-dev` / `portfolio` (ID は `app/web/void.config.ts`)
 - R2: `portfolio-assets-dev` (dev-cdn.kabos-dev.com) / `portfolio-assets` (cdn.kabos-dev.com)
-- Zero Trust: GitHub の IdP、Access Application `portfolio-admin-dev` (dev-admin.kabos-dev.com。ポリシー `portfolio-admin-owner` (メールアドレス + GitHub のログイン) / `portfolio-deploy` (Service Auth))、Service Token `portfolio-deploy`
-- production の Access Application (admin.kabos-dev.com) は未作成。作成したら `app/admin/void.config.ts` の production の `accessTeamDomain` / `accessAud` を設定する (ポリシーは dev と同じものを使う)
+- Zero Trust: GitHub の IdP、Access Application `portfolio-admin-dev` (dev-admin.kabos-dev.com) / `portfolio-admin` (admin.kabos-dev.com)、Service Token `portfolio-deploy`
+  - どちらの Application もポリシー `portfolio-admin-owner` (メールアドレス + GitHub のログイン) / `portfolio-deploy` (Service Auth) を使う
+  - `accessTeamDomain` / `accessAud` (AUD タグ) は `app/admin/void.config.ts` に環境ごとに設定している
 - 秘密情報は `env.ts` で宣言し、`bun run void:dev secret put <NAME>` で登録する。リポジトリには含めない (ローカルでは `.env` を使う。`.env` は git 管理外)
