@@ -1,3 +1,4 @@
+import { fontLinks } from "@portfolio/ui/fonts";
 import { defineConfig } from "void/config";
 
 // NOTE: ポートフォリオ本体の Worker。公開サイトと Admin Worker 向け RPC (AdminService) を同一 Worker で配信する
@@ -52,7 +53,8 @@ export default defineConfig({
       { charset: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1.0" },
     ],
-    link: [{ rel: "icon", href: "/favicon.ico" }],
+    // NOTE: Web フォント (Noto Sans JP) を読み込む (@portfolio/ui/fonts)
+    link: [...fontLinks, { rel: "icon", href: "/favicon.ico" }],
   },
   worker: {
     compatibility_date: "2026-12-01",

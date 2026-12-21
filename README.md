@@ -47,6 +47,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 - トークンは `pkg/ui/src/styles/vars.css.ts` (契約) と `theme.css.ts` (値) に定義し、`:root` に CSS 変数として出力する
   - ベースカラー `#210033` の明度スケール (`primary[50]`〜`primary[950]`)、セマンティックカラー (`success` / `info` / `caution` / `danger`)、用途ごとの色 (`background` / `foreground` / `border` / `ring` / `link` など)、フォント・文字サイズ・太さ・行の高さ・余白・角丸・影
   - スタイルからは `import { space, vars } from "@portfolio/ui/vars"` で参照する (例: `vars.color.primary[500]` → `var(--color-primary-500)`、`space(4)` → `calc(var(--spacing) * 4)`)
+- 文字は Noto Sans JP (Google Fonts)。`font.sans` の先頭に指定し、読み込む `<link>` は `@portfolio/ui/fonts` (`fontLinks`) から各アプリの `void.config.ts` の `head.link` に渡す (Storybook は `.storybook/main.ts` の `previewHead` で `fontLinksHtml()` を足す)。読み込めないときは OS のフォントで表示する
 - ダークモード: 用途ごとの色だけがライト / ダークで切り替わる。既定は OS の設定に従い、`<html data-theme="light" | "dark">` で上書きできる。カラースケール・セマンティックカラーはテーマによらず固定
 - リセット CSS (`pkg/ui/src/styles/reset.css.ts`) は `@layer reset` に入れているため、レイヤー外のスタイルより常に優先度が低い
 - Void はページから import した CSS を配信する。各ページ (`pages/*.tsx`) で `@portfolio/ui/styles` (Markdown を表示するページは `@portfolio/markdown/styles` も) を import する
@@ -118,6 +119,8 @@ export default defineConfig({
 - binding 名は `DB` / `BUCKET` (`inference.bindings`)。`worker.vars` (`ASSETS_BASE_URL`) は `c.env` に型が付かないため `src/env.d.ts` で宣言する
 - ローカルの R2 の画像は dev サーバーの `routes/assets/[...key].dev.ts` (`.dev` は dev サーバーだけで有効) が配信する
 - dev registry: wireit の dev / preview で `CLOUDFLARE_DEV_REGISTRY_PATH` をリポジトリの `.wrangler/dev-registry` にしている (worktree ごとに分かれるため、他の worktree の dev サーバーと混ざらない。admin も同じ場所を使う)
+- web 特有のコンポーネント (例: Home の `CareerTimeline`) は `src/components/<ドメイン>/<名前>/` に置き、スタイルは `src/styles/*.css.ts` に置く (CLAUDE.md の「コンポーネントの置き場所」)。props の型はコンポーネント側で定義し、Usecase を import しない
+- web 特有のコンポーネントの story は web の Storybook (`.storybook/`、`bun run storybook:web`、http://localhost:6007) で確認する。Void のプラグインを含む `vite.config.ts` は読まず、`.storybook/vite.config.ts` を使う (vanilla-extract は `main.ts` の `viteFinal` で足す)。`public/` は Storybook でも同じパスで配信する (デフォルトのアイコン `/images/default-icon.svg` など)
 
 ### admin (`app/admin`)
 
@@ -142,6 +145,8 @@ export default defineConfig({
 | `bun run start:admin`                 | admin を起動する (Service Binding の接続先・画像の配信元として web の dev サーバーも起動する)                                                                                |
 | `bun run storybook`                   | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                                       |
 | `bun run build:storybook`             | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                                             |
+| `bun run storybook:web`               | app/web の Storybook (http://localhost:6007) を起動する                                                                                                                      |
+| `bun run build:storybook:web`         | app/web の Storybook を静的ビルドする (`app/web/storybook-static`)                                                                                                           |
 | `bun run build`                       | web / admin をビルドする                                                                                                                                                     |
 | `bun run typecheck`                   | 全パッケージを型チェックする                                                                                                                                                 |
 | `bun run test`                        | テストを実行する (bun test)                                                                                                                                                  |

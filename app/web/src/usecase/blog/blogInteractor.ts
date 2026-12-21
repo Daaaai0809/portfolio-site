@@ -28,6 +28,8 @@ export interface IBlogInteractor {
   list(query: BlogListQuery, scope: BlogListScope): Promise<Result<Paginated<BlogSummaryOutput>>>;
   /** 公開済みのブログの詳細。閲覧数を 1 増やす (bot は除く)。下書き・存在しないなら NOT_FOUND */
   getPublished(id: string, view: BlogViewInput): Promise<Result<BlogOutput>>;
+  /** 公開済みのブログの概要 (本文を含まない)。閲覧数は増やさない (OGP 画像など、記事を読む以外の用途で引く) */
+  getPublishedSummary(id: string): Promise<Result<BlogSummaryOutput>>;
   /** ブログの詳細 (下書きを含む)。閲覧数は増やさない */
   get(id: string): Promise<Result<BlogOutput>>;
   /** ブログを作成する。公開状態で作るなら、作成日時を投稿日にする */
@@ -76,6 +78,11 @@ export class BlogInteractor implements IBlogInteractor {
       ? await this.blogs.findById(id, filter)
       : await this.blogs.incrementViews(id, filter);
     return blog ? ok(toOutput(blog)) : notFound();
+  }
+
+  async getPublishedSummary(id: string): Promise<Result<BlogSummaryOutput>> {
+    const blog = isId(id) ? await this.blogs.findById(id, { status: "published" }) : undefined;
+    return blog ? ok(toSummaryOutput(blog)) : notFound();
   }
 
   async get(id: string): Promise<Result<BlogOutput>> {
