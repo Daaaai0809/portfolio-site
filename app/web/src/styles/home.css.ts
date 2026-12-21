@@ -17,6 +17,7 @@ export const heading = style({
   fontWeight: vars.fontWeight.bold,
   lineHeight: vars.lineHeight.tight,
   color: vars.color.foreground,
+  textAlign: "center",
 });
 
 /**
@@ -27,9 +28,14 @@ export const career = style({ minHeight: "100svh" });
 
 /** セクションの中身がない・読み込めなかったときのメッセージ */
 export const message = style({
+  textAlign: "center",
   fontSize: vars.fontSize.sm,
   color: vars.color.muted,
 });
 
-/** 経歴のタイムラインの幅 (カードが広がりすぎないようにする) */
-export const timeline = style({ width: "min(100%, 48rem)" });
+/**
+ * 経歴のタイムラインの幅 (カードが広がりすぎないようにする。セクションの中央に置く)
+ * NOTE: island は Void が要素で包むため、セクションの justify-items ではなく左右の auto の余白で中央に寄せる
+ *       (justify-items: center だと包む要素が中身の幅に縮み、カードの文が短いとタイムラインも細くなる)
+ */
+export const timeline = style({ width: "min(100%, 48rem)", marginInline: "auto" });
