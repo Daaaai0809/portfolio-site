@@ -1,4 +1,7 @@
 import "@portfolio/ui/styles";
+import BlogCarousel from "../src/components/blog/blog-carousel/blog-carousel" with {
+  island: "load",
+};
 import CareerTimeline from "../src/components/career/career-timeline/career-timeline" with {
   island: "load",
 };
@@ -16,7 +19,7 @@ const CAREER_ID = "career";
  * 上から プロフィール → 経歴 → ブログ → Product の順に並べる。
  * 経歴・ブログ・Product の中身は各 Issue (#24 / #64 / #65) で入れる
  */
-export default function Home({ careers }: Props) {
+export default function Home({ careers, blogs }: Props) {
   return (
     <main>
       <ProfileHero id={PROFILE_ID} />
@@ -37,6 +40,13 @@ export default function Home({ careers }: Props) {
           <h2 id="blog-heading" className={styles.heading}>
             Blog
           </h2>
+          {blogs === null ? (
+            <p className={styles.message}>ブログを読み込めませんでした</p>
+          ) : blogs.length === 0 ? (
+            <p className={styles.message}>まだ記事がありません</p>
+          ) : (
+            <BlogCarousel items={blogs} />
+          )}
         </section>
         <section id="products" className={styles.section} aria-labelledby="products-heading">
           <h2 id="products-heading" className={styles.heading}>

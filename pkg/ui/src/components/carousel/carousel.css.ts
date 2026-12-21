@@ -1,4 +1,4 @@
-import { style } from "@vanilla-extract/css";
+import { createVar, style } from "@vanilla-extract/css";
 import { recipe } from "@vanilla-extract/recipes";
 import { springEasing } from "../../styles/easing";
 import { space, vars } from "../../styles/tokens";
@@ -6,25 +6,33 @@ import { space, vars } from "../../styles/tokens";
 /** 各要素の位置 (中央が 0、左が負・右が正)。carousel.tsx で要素ごとに style 属性で渡す */
 export const offsetProperty = "--carousel-offset";
 
-// NOTE: 中央の要素の幅 (表示領域に対する割合)。残りの左右に前後の要素の端を見せる
-const slideWidth = "80%";
+/** 中央の要素の最大幅 (size)。root で size ごとに設定する */
+const slideMaxWidth = createVar();
+// NOTE: 中央の要素の幅。size の最大幅か、表示領域の 80% の狭い方。
+//       表示領域 (親の幅) の残りの左右に前後の要素を見せるため、親が広いほど前後の要素が大きく見える
+const slideWidth = `min(${slideMaxWidth}, 80%)`;
 // NOTE: 前後の要素は少し小さく・薄くして、中央の要素を目立たせる
 const sideScale = 0.92;
 const slideGap = space(3);
 
-/** 全体の最大幅 (size)。親の幅がそれより狭いときは親の幅に合わせて縮む */
+/**
+ * 全体は親の幅いっぱいに広げ、size で中央の要素の最大幅を指定する。親の幅が狭いときは中央の要素も縮む
+ * NOTE: 全体の幅は中央の要素の 2.5 倍までにする。それより広いと、前後の要素の外側 (見せない 2 つ先の要素の位置) に空きが見えるため
+ */
 export const root = recipe({
   base: {
     display: "grid",
     gap: space(3),
     width: "100%",
+    maxWidth: `calc(${slideMaxWidth} * 2.5)`,
     minWidth: 0,
+    marginInline: "auto",
   },
   variants: {
     size: {
-      sm: { maxWidth: "32rem" },
-      md: { maxWidth: "40rem" },
-      lg: { maxWidth: "48rem" },
+      sm: { vars: { [slideMaxWidth]: "32rem" } },
+      md: { vars: { [slideMaxWidth]: "40rem" } },
+      lg: { vars: { [slideMaxWidth]: "48rem" } },
     },
   },
   defaultVariants: { size: "md" },
@@ -38,7 +46,8 @@ export const viewport = style({
 });
 
 // NOTE: 前後の要素は表示領域の端で切れるため、左右の端に向かって透明にし、背景に馴染ませる。
-//       透明になり始めるのは前後の要素の内側の端 (中央の要素の端から間隔の分だけ外側) から
+//       透明になり始めるのは前後の要素の内側の端 (中央の要素の端から間隔の分だけ外側) から。
+//       % は表示領域の幅に対する割合のため、親の幅が変わると透明にする位置も合わせて変わる
 const fadeEnd = `calc((100% - ${slideWidth}) / 2 - ${slideGap})`;
 const fadeMask = `linear-gradient(to right, transparent, #000 ${fadeEnd}, #000 calc(100% - ${fadeEnd}), transparent)`;
 
