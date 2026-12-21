@@ -17,10 +17,26 @@ export const heading = style({
   fontWeight: vars.fontWeight.bold,
   lineHeight: vars.lineHeight.tight,
   color: vars.color.foreground,
+  textAlign: "center",
 });
 
 /**
- * 経歴セクション
- * NOTE: プロフィールから自動スクロールした後に画面の最上部に来るため、1 画面分の高さを確保する
+ * プロフィールの下のセクション (経歴・ブログ・Product) をまとめる枠
+ * NOTE: プロフィールから自動スクロールした後に経歴の最上部が画面の最上部に来るよう、まとめて 1 画面分の高さを確保する。
+ *       経歴のセクションだけに高さを持たせると、経歴が少ないときにブログとの間に大きな空白ができるため、余りはページの下端に出す
  */
-export const career = style({ minHeight: "100svh" });
+export const sections = style({ minHeight: "100svh" });
+
+/** セクションの中身がない・読み込めなかったときのメッセージ */
+export const message = style({
+  textAlign: "center",
+  fontSize: vars.fontSize.sm,
+  color: vars.color.muted,
+});
+
+/**
+ * 経歴のタイムラインの幅 (カードが広がりすぎないようにする。セクションの中央に置く)
+ * NOTE: island は Void が要素で包むため、セクションの justify-items ではなく左右の auto の余白で中央に寄せる
+ *       (justify-items: center だと包む要素が中身の幅に縮み、カードの文が短いとタイムラインも細くなる)
+ */
+export const timeline = style({ width: "min(100%, 48rem)", marginInline: "auto" });
