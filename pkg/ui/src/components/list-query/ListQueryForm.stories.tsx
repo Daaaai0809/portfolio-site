@@ -26,29 +26,21 @@ const technologies = [
 
 const selects = [
   {
+    name: "sort",
+    label: "並び順",
+    options: [
+      { value: "publishedAt:desc", label: "投稿日が新しい順" },
+      { value: "publishedAt:asc", label: "投稿日が古い順" },
+      { value: "updatedAt:desc", label: "編集日が新しい順" },
+      { value: "views:desc", label: "閲覧数が多い順" },
+    ],
+    defaultValue: "publishedAt:desc",
+  },
+  {
     name: "perPage",
     label: "表示件数",
     options: [20, 50, 100].map((n) => ({ value: String(n), label: `${n} 件` })),
     defaultValue: "20",
-  },
-  {
-    name: "sort",
-    label: "並び順",
-    options: [
-      { value: "publishedAt", label: "投稿日" },
-      { value: "updatedAt", label: "編集日" },
-      { value: "views", label: "閲覧数" },
-    ],
-    defaultValue: "publishedAt",
-  },
-  {
-    name: "order",
-    label: "順序",
-    options: [
-      { value: "desc", label: "降順" },
-      { value: "asc", label: "昇順" },
-    ],
-    defaultValue: "desc",
   },
 ];
 

@@ -74,3 +74,15 @@ describe("productListHref", () => {
     expect(parsed).toEqual(state);
   });
 });
+
+describe("並び順のセレクトボックスの値", () => {
+  test("sort=<並び順>:<順序> を並び順と順序に分ける", () => {
+    const { sort, order } = parseListQuery(new URLSearchParams("sort=views:desc&order=asc"));
+    expect({ sort, order }).toEqual({ sort: "views", order: "desc" });
+  });
+
+  test("不正な値は既定値にする", () => {
+    const { sort, order } = parseListQuery(new URLSearchParams("sort=title:up"));
+    expect({ sort, order }).toEqual({ sort: "publishedAt", order: "desc" });
+  });
+});
