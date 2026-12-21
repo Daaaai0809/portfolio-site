@@ -1,36 +1,31 @@
-/** 表示するページ番号。"gap" は省略 (…) の位置 */
-export type PageNumber = number | "gap";
+/** ページ番号の並び。"gap" は省略 (…) の位置 */
+export type PageNumberItem = number | "gap";
 
 /**
- * 表示するページ番号を求める (先頭・末尾と、いまのページの前後 siblings 個。間は "gap" で省略する)
- * 範囲外の current は 1〜total に丸める
+ * 表示するページ番号を求める (先頭・末尾・いまのページの前後 siblings 個。間は "gap" で省略する)
+ *
+ * 省略するページが 1 つだけのときは、"…" より短く済むためそのページ番号を出す
  */
-export const pageNumbers = (current: number, total: number, siblings = 2): PageNumber[] => {
-  const last = Math.max(1, total);
-  const page = Math.min(Math.max(1, current), last);
-  const pages = new Set([1, last]);
-  for (let n = page - siblings; n <= page + siblings; n++) {
-    if (n >= 1 && n <= last) pages.add(n);
+export const pageNumbers = (
+  current: number,
+  totalPages: number,
+  siblings = 2,
+): PageNumberItem[] => {
+  if (totalPages < 1) return [];
+  const pages = new Set([1, totalPages]);
+  for (let page = current - siblings; page <= current + siblings; page++) {
+    if (page >= 1 && page <= totalPages) pages.add(page);
   }
   const sorted = [...pages].sort((a, b) => a - b);
-  return sorted.flatMap((n, index) => {
+  return sorted.flatMap((page, index): PageNumberItem[] => {
     const previous = sorted[index - 1];
-    // NOTE: 1 つだけ飛ぶ場合も省略にすると番号が減らないため、2 つ以上離れたときに省略する
-    if (previous === undefined || n - previous === 1) return [n];
-    return n - previous === 2 ? [previous + 1, n] : ["gap" as const, n];
+    if (previous === undefined || page - previous === 1) return [page];
+    return page - previous === 2 ? [previous + 1, page] : ["gap", page];
   });
 };
 
-/** 表示中の件数の範囲 (1 始まり)。0 件なら from = to = 0 */
-export const pageRange = ({
-  page,
-  perPage,
-  total,
-}: {
-  page: number;
-  perPage: number;
-  total: number;
-}): { from: number; to: number } =>
-  total === 0
-    ? { from: 0, to: 0 }
-    : { from: (page - 1) * perPage + 1, to: Math.min(page * perPage, total) };
+/** 「N 件中 a–b 件」の a と b (0 件なら 0–0) */
+export const pageRange = (page: number, perPage: number, total: number) => ({
+  from: total === 0 ? 0 : Math.min((page - 1) * perPage + 1, total),
+  to: Math.min(page * perPage, total),
+});

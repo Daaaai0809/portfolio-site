@@ -2,34 +2,39 @@ import { describe, expect, test } from "bun:test";
 import { pageNumbers, pageRange } from "./page-numbers";
 
 describe("pageNumbers", () => {
-  test("ページが少なければすべて出す", () => {
+  test("ページが少ないときはすべて並べる", () => {
     expect(pageNumbers(1, 1)).toEqual([1]);
     expect(pageNumbers(2, 5)).toEqual([1, 2, 3, 4, 5]);
   });
 
-  test("先頭・末尾といまのページの前後 2 つを出し、間を省略する", () => {
-    expect(pageNumbers(10, 20)).toEqual([1, "gap", 8, 9, 10, 11, 12, "gap", 20]);
-    expect(pageNumbers(1, 20)).toEqual([1, 2, 3, "gap", 20]);
-    expect(pageNumbers(20, 20)).toEqual([1, "gap", 18, 19, 20]);
+  test("離れたページは省略する", () => {
+    expect(pageNumbers(1, 10)).toEqual([1, 2, 3, "gap", 10]);
+    expect(pageNumbers(10, 10)).toEqual([1, "gap", 8, 9, 10]);
+    expect(pageNumbers(6, 12)).toEqual([1, "gap", 4, 5, 6, 7, 8, "gap", 12]);
   });
 
-  test("1 つだけ飛ぶところは省略せず番号を出す", () => {
-    expect(pageNumbers(5, 10)).toEqual([1, 2, 3, 4, 5, 6, 7, "gap", 10]);
+  test("省略が 1 ページだけならページ番号を出す", () => {
+    expect(pageNumbers(4, 10)).toEqual([1, 2, 3, 4, 5, 6, "gap", 10]);
+    expect(pageNumbers(5, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  test("範囲外のページは丸める", () => {
-    expect(pageNumbers(99, 3)).toEqual([1, 2, 3]);
-    expect(pageNumbers(0, 0)).toEqual([1]);
+  test("前後の数を変えられる", () => {
+    expect(pageNumbers(5, 9, 1)).toEqual([1, "gap", 4, 5, 6, "gap", 9]);
+  });
+
+  test("ページがなければ空", () => {
+    expect(pageNumbers(1, 0)).toEqual([]);
   });
 });
 
 describe("pageRange", () => {
-  test("表示中の件数の範囲を返す", () => {
-    expect(pageRange({ page: 1, perPage: 20, total: 45 })).toEqual({ from: 1, to: 20 });
-    expect(pageRange({ page: 3, perPage: 20, total: 45 })).toEqual({ from: 41, to: 45 });
+  test("いまのページの範囲", () => {
+    expect(pageRange(1, 20, 45)).toEqual({ from: 1, to: 20 });
+    expect(pageRange(3, 20, 45)).toEqual({ from: 41, to: 45 });
   });
 
-  test("0 件なら 0", () => {
-    expect(pageRange({ page: 1, perPage: 20, total: 0 })).toEqual({ from: 0, to: 0 });
+  test("0 件・範囲外", () => {
+    expect(pageRange(1, 20, 0)).toEqual({ from: 0, to: 0 });
+    expect(pageRange(5, 20, 45)).toEqual({ from: 45, to: 45 });
   });
 });

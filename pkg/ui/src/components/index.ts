@@ -2,7 +2,7 @@ export { Button, type ButtonProps } from "./button";
 export * from "./card";
 export * from "./carousel";
 export * from "./form";
-export * from "./list-query-form";
+export * from "./list-query";
 export * from "./menu";
 export * from "./modal";
 export * from "./pagination";

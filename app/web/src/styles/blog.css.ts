@@ -75,23 +75,7 @@ export const tagSmall = style([
   { paddingBlock: space(0.5), paddingInline: space(2), fontSize: vars.fontSize.xs },
 ]);
 
-export const tagCount = style({
-  fontVariantNumeric: "tabular-nums",
-  opacity: 0.75,
-});
-
 // ---- 一覧 ----
-
-export const filters = style({ display: "grid", gap: space(4) });
-
-export const filterLabel = style({
-  margin: 0,
-  fontSize: vars.fontSize.sm,
-  fontWeight: vars.fontWeight.medium,
-  color: vars.color.muted,
-});
-
-export const tagFilter = style({ display: "grid", gap: space(2) });
 
 export const list = style({
   margin: 0,

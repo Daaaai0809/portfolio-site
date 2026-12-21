@@ -1,6 +1,6 @@
 import { defineHandler, defineHead, type InferProps } from "void";
 import type { BlogListItem } from "../../src/components/blog/shared/types";
-import type { TagFilterItem } from "../../src/components/blog/tag-filter/tag-filter";
+import type { BlogTagFilterItem } from "../../src/components/blog/blog-list-form/blog-list-form";
 import type { BlogController } from "../../src/controller/blog/blogController";
 import { parseListQuery, toListQuery } from "../../src/controller/blog/blogParams";
 import type { TagController } from "../../src/controller/tag/tagController";
@@ -43,7 +43,7 @@ export const loader = defineHandler(async (c) => {
     // NOTE: タグが取れなくても一覧は出す (タグの絞り込みだけを出さない)
     tags: tags.ok
       ? tags.data.map(
-          ({ id, name, blogCount }) => ({ id, name, blogCount }) satisfies TagFilterItem,
+          ({ id, name, blogCount }) => ({ id, name, blogCount }) satisfies BlogTagFilterItem,
         )
       : [],
   };

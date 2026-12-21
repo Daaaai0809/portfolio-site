@@ -1,2 +1,2 @@
-export { pageNumbers, type PageNumber, pageRange } from "./page-numbers";
-export { Pagination, type PaginationProps } from "./pagination";
+export { type PageNumberItem, pageNumbers, pageRange } from "./page-numbers";
+export { Pagination, type PaginationLinkComponent, type PaginationProps } from "./pagination";

@@ -1,86 +1,104 @@
+import type { ComponentProps, ComponentType } from "react";
 import { pageNumbers, pageRange } from "./page-numbers";
 import * as styles from "./pagination.css";
+
+/** ページへのリンクに使うコンポーネント (既定は <a>。SPA のルーターの Link なども渡せる) */
+export type PaginationLinkComponent = ComponentType<
+  Omit<ComponentProps<"a">, "href"> & { href: string }
+>;
 
 export type PaginationProps = {
   /** いまのページ (1 始まり) */
   page: number;
-  /** 1 ページの件数 */
-  perPage: number;
-  /** 全体の件数 */
-  total: number;
-  /** 全体のページ数 (0 件でも 1) */
+  /** 全ページ数 (0 件でも 1) */
   totalPages: number;
-  /** ページ番号のリンク先の URL (検索条件などを保ったまま page だけを変えた URL を返す) */
+  /** ページ番号の URL */
   hrefFor: (page: number) => string;
-  /** ナビゲーションのラベル (既定: ページ送り) */
+  /** 全件数。perPage とあわせて渡すと「N 件中 a–b 件」を表示する */
+  total?: number;
+  /** 1 ページの件数 */
+  perPage?: number;
+  /** いまのページの前後に並べるページ番号の数 (既定: 2) */
+  siblings?: number;
+  /** ナビゲーションの名前 (読み上げ用。既定: ページ送り) */
   label?: string;
-  /** 「N 件中 a–b 件」を出すか (既定: true) */
-  showSummary?: boolean;
+  linkComponent?: PaginationLinkComponent;
   className?: string;
 };
+
+const PlainLink: PaginationLinkComponent = (props) => <a {...props} />;
 
 /**
  * ページ送り (件数の表示と、前へ・ページ番号・次へのリンク)
  *
- * <a> のリンクだけで動くため、サーバーで描画するページ (island にしない) で使える。
- * hrefFor は関数のため、island の props には渡せない
+ * - 先頭・末尾・いまのページの前後のページ番号を並べ、間は "…" で省略する
+ * - リンクで移るため、JavaScript がなくても動く (検索条件は hrefFor で URL に含める)
+ * - 1 ページしかないときは、ページ番号のリンクを出さない (件数の表示だけにする)
  */
 export const Pagination = ({
   page,
-  perPage,
-  total,
   totalPages,
   hrefFor,
+  total,
+  perPage,
+  siblings,
   label = "ページ送り",
-  showSummary = true,
+  linkComponent: Link = PlainLink,
   className,
 }: PaginationProps) => {
-  const { from, to } = pageRange({ page, perPage, total });
-  const edge = (target: number, rel: "prev" | "next", ariaLabel: string, text: string) =>
+  const range =
+    total !== undefined && perPage !== undefined ? pageRange(page, perPage, total) : null;
+  const Edge = ({ target, name, text }: { target: number; name: string; text: string }) =>
     target < 1 || target > totalPages ? (
-      // NOTE: 押せない前へ・次へはリンクにしない (href を持たない <a> は aria-disabled で無効の見た目にする)
-      <a className={styles.link} aria-disabled="true" aria-label={ariaLabel}>
+      <span className={styles.link} aria-disabled="true" aria-label={name}>
         {text}
-      </a>
+      </span>
     ) : (
-      <a className={styles.link} href={hrefFor(target)} aria-label={ariaLabel} rel={rel}>
+      <Link
+        className={styles.link}
+        href={hrefFor(target)}
+        aria-label={name}
+        rel={target < page ? "prev" : "next"}
+      >
         {text}
-      </a>
+      </Link>
     );
-
   return (
-    <nav
-      className={className ? `${styles.pagination} ${className}` : styles.pagination}
-      aria-label={label}
-    >
-      {showSummary ? (
+    <nav className={[styles.nav, className].filter(Boolean).join(" ")} aria-label={label}>
+      {range && total !== undefined ? (
         <p className={styles.summary}>
-          {total} 件中 {from}–{to} 件
+          {total} 件中 {range.from}–{range.to} 件
         </p>
       ) : null}
-      <ul className={styles.list}>
-        <li>{edge(page - 1, "prev", "前のページ", "‹")}</li>
-        {pageNumbers(page, totalPages).map((number, index) =>
-          number === "gap" ? (
-            // NOTE: 省略の位置はページ番号の並びから決まるため、index を key にする
-            <li key={`gap-${index}`} className={styles.gap} aria-hidden="true">
-              …
-            </li>
-          ) : (
-            <li key={number}>
-              <a
-                className={styles.link}
-                href={hrefFor(number)}
-                aria-label={`${number} ページ目`}
-                aria-current={number === page ? "page" : undefined}
-              >
-                {number}
-              </a>
-            </li>
-          ),
-        )}
-        <li>{edge(page + 1, "next", "次のページ", "›")}</li>
-      </ul>
+      {totalPages > 1 ? (
+        <ul className={styles.list}>
+          <li>
+            <Edge target={page - 1} name="前のページ" text="‹" />
+          </li>
+          {pageNumbers(page, totalPages, siblings).map((number, index) =>
+            number === "gap" ? (
+              // NOTE: 省略の位置はページ番号の並びから決まるため、index を key にする
+              <li key={`gap-${index}`} className={styles.gap} aria-hidden="true">
+                …
+              </li>
+            ) : (
+              <li key={number}>
+                <Link
+                  className={styles.link}
+                  href={hrefFor(number)}
+                  aria-label={`${number} ページ目`}
+                  aria-current={number === page ? "page" : undefined}
+                >
+                  {String(number)}
+                </Link>
+              </li>
+            ),
+          )}
+          <li>
+            <Edge target={page + 1} name="次のページ" text="›" />
+          </li>
+        </ul>
+      ) : null}
     </nav>
   );
 };

@@ -4,8 +4,7 @@ import BlogListForm from "../../src/components/blog/blog-list-form/blog-list-for
   island: "load",
 };
 import { BlogList } from "../../src/components/blog/blog-list/blog-list";
-import { blogListHref, toggleTagHref } from "../../src/components/blog/shared/paths";
-import { TagFilter } from "../../src/components/blog/tag-filter/tag-filter";
+import { blogListHref } from "../../src/components/blog/shared/paths";
 import * as styles from "../../src/styles/blog.css";
 import type { Props } from "./index.server";
 
@@ -15,21 +14,15 @@ export default function BlogIndex({ query, blogs, tags }: Props) {
   return (
     <main className={styles.page}>
       <h1 className={styles.pageHeading}>Blog</h1>
-      <div className={styles.filters}>
-        <BlogListForm
-          keyword={query.keyword}
-          tagIds={query.tagIds}
-          sort={query.sort}
-          order={query.order}
-          perPage={query.perPage}
-        />
-        <TagFilter
-          tags={tags}
-          selected={query.tagIds}
-          hrefFor={(tagId) => toggleTagHref(query, tagId)}
-          clearHref={blogListHref({ ...query, tagIds: [], page: 1 })}
-        />
-      </div>
+      <BlogListForm
+        keyword={query.keyword}
+        tagIds={query.tagIds}
+        sort={query.sort}
+        order={query.order}
+        perPage={query.perPage}
+        tags={tags}
+        filtered={filtered}
+      />
       {blogs.items.length === 0 ? (
         <p className={styles.message}>
           {filtered ? "条件に合う記事はありません" : "まだ記事がありません"}

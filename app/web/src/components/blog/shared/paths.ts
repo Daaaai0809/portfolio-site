@@ -22,16 +22,6 @@ export const blogListHref = (state: BlogListState): string => {
   return query ? `${BLOG_LIST_PATH}?${query}` : BLOG_LIST_PATH;
 };
 
-/** タグの選択を切り替えた一覧の URL (1 ページ目に戻す) */
-export const toggleTagHref = (state: BlogListState, tagId: string): string =>
-  blogListHref({
-    ...state,
-    tagIds: state.tagIds.includes(tagId)
-      ? state.tagIds.filter((id) => id !== tagId)
-      : [...state.tagIds, tagId],
-    page: DEFAULT_PAGE,
-  });
-
 /** 1 つのタグだけで絞り込んだ一覧の URL (記事のタグのリンクに使う) */
 export const tagHref = (tagId: string): string =>
   blogListHref({

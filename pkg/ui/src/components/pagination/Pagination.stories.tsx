@@ -1,38 +1,53 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Pagination } from "./pagination";
+import { useEffect, useState } from "react";
+import { Pagination, type PaginationLinkComponent } from "./pagination";
 
 type Args = {
   page: number;
-  perPage: number;
   total: number;
+  perPage: number;
+  siblings: number;
   showSummary: boolean;
 };
 
 /**
  * ページ送り (@portfolio/ui/components の Pagination)
  *
- * - 「N 件中 a–b 件」と、前へ・ページ番号・次へのリンクを出す。ページ番号は先頭・末尾・いまのページの前後 2 つで、間は … で省略する
- * - <a> のリンクだけで動くため、サーバーで描画するページで使える (island にしない)。リンク先は hrefFor で作る
- * - いまのページは aria-current="page"。押せない前へ・次へは aria-disabled
+ * 一覧 (ブログ・Product など) の下に置くページ送り。ページ番号はリンク (hrefFor で URL を作る) で、JavaScript がなくても動く。
+ * この story ではページを移らずに確かめられるよう、linkComponent でクリックを横取りしている
  */
 const meta = {
   title: "Components/Pagination",
-  args: { page: 3, perPage: 20, total: 245, showSummary: true },
+  args: { page: 1, total: 245, perPage: 20, siblings: 2, showSummary: true },
   argTypes: {
     page: { control: { type: "number", min: 1 } },
-    perPage: { control: "inline-radio", options: [20, 50, 100] },
     total: { control: { type: "number", min: 0 } },
+    perPage: { control: "inline-radio", options: [20, 50, 100] },
+    siblings: { control: { type: "number", min: 0, max: 4 } },
   },
-  render: ({ page, perPage, total, showSummary }) => {
+  render: function Render({ page: initialPage, total, perPage, siblings, showSummary }) {
     const totalPages = Math.max(1, Math.ceil(total / perPage));
+    const [page, setPage] = useState(initialPage);
+    useEffect(() => setPage(Math.min(initialPage, totalPages)), [initialPage, totalPages]);
+    const Link: PaginationLinkComponent = ({ href, ...props }) => (
+      <a
+        {...props}
+        href={href}
+        onClick={(event) => {
+          event.preventDefault();
+          setPage(Number(new URL(href, "https://example.com").searchParams.get("page")));
+        }}
+      />
+    );
     return (
       <Pagination
-        page={Math.min(page, totalPages)}
-        perPage={perPage}
-        total={total}
+        page={page}
         totalPages={totalPages}
-        showSummary={showSummary}
-        hrefFor={(n) => `?page=${n}`}
+        total={showSummary ? total : undefined}
+        perPage={showSummary ? perPage : undefined}
+        siblings={siblings}
+        hrefFor={(target) => `?page=${target}`}
+        linkComponent={Link}
       />
     );
   },
@@ -43,11 +58,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** 1 ページだけ (前へ・次へは押せない) */
-export const SinglePage: Story = { args: { page: 1, total: 8 } };
+/** 中ほどのページ (前後を省略する) */
+export const Middle: Story = { args: { page: 7 } };
+
+/** 1 ページだけ (件数の表示のみ) */
+export const SinglePage: Story = { args: { total: 12 } };
 
 /** 0 件 */
-export const Empty: Story = { args: { page: 1, total: 0 } };
-
-/** 最後のページ */
-export const LastPage: Story = { args: { page: 13, total: 245 } };
+export const Empty: Story = { args: { total: 0 } };
