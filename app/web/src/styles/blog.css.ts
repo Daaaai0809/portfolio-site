@@ -31,6 +31,9 @@ export const message = style({
   color: vars.color.muted,
 });
 
+/** 記事のページの枠 (本文の右側に目次を置くため、一覧より広くする) */
+export const articlePage = style([page, { width: "min(100%, 72rem)" }]);
+
 // ---- タグ ----
 
 export const tagList = style({
@@ -126,9 +129,93 @@ export const metaValue = style({ margin: 0 });
 
 // ---- 記事 ----
 
-export const article = style({ display: "grid", gap: space(10) });
+/** 目次を置く幅 (これより狭いと、目次を本文の上に置く) */
+const TOC_LAYOUT = "screen and (min-width: 64rem)";
+
+/**
+ * 記事 (見出し・目次・本文)
+ * 画面が広いと、見出しの下を本文 (左) と目次 (右) の 2 列にする。狭いと見出し → 目次 → 本文の 1 列
+ */
+export const article = style({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gridTemplateAreas: '"header" "toc" "body"',
+  gap: space(10),
+  "@media": {
+    [TOC_LAYOUT]: {
+      gridTemplateColumns: "minmax(0, 1fr) 16rem",
+      gridTemplateAreas: '"header header" "body toc"',
+      columnGap: space(12),
+    },
+  },
+});
+
+export const articleBody = style({ gridArea: "body", minWidth: 0 });
+
+// ---- 目次 ----
+
+export const tocArea = style({
+  gridArea: "toc",
+  "@media": {
+    [TOC_LAYOUT]: {
+      // NOTE: 本文を読み進めても目次が見えるよう、右側に固定する (目次が画面より長いときはスクロールさせる)
+      position: "sticky",
+      top: space(8),
+      alignSelf: "start",
+      maxHeight: `calc(100svh - ${space(16)})`,
+      overflowY: "auto",
+    },
+  },
+});
+
+export const toc = style({
+  display: "grid",
+  gap: space(3),
+  padding: space(4),
+  border: `1px solid ${vars.color.border}`,
+  borderRadius: vars.radius.lg,
+  backgroundColor: vars.color.surface,
+});
+
+export const tocHeading = style({
+  margin: 0,
+  fontSize: vars.fontSize.sm,
+  fontWeight: vars.fontWeight.bold,
+  color: vars.color.foreground,
+});
+
+export const tocList = style({
+  display: "grid",
+  gap: space(1.5),
+  margin: 0,
+  padding: 0,
+  listStyle: "none",
+  fontSize: vars.fontSize.sm,
+  lineHeight: vars.lineHeight.normal,
+});
+
+/** 入れ子の目次 (1 段ごとに字下げし、左に線を引く) */
+export const tocNested = style([
+  tocList,
+  {
+    marginTop: space(1.5),
+    paddingLeft: space(3),
+    borderLeft: `1px solid ${vars.color.border}`,
+  },
+]);
+
+export const tocLink = style({
+  color: vars.color.muted,
+  textDecoration: "none",
+  overflowWrap: "anywhere",
+  selectors: {
+    "&:hover": { color: vars.color.link, textDecoration: "underline" },
+    "&:focus-visible": { outline: `2px solid ${vars.color.ring}`, outlineOffset: "2px" },
+  },
+});
 
 export const articleHeader = style({
+  gridArea: "header",
   display: "grid",
   gap: space(4),
   paddingBottom: space(6),

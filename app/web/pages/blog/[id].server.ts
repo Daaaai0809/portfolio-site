@@ -1,5 +1,5 @@
 import { MAX_LINK_CARDS } from "@portfolio/schema";
-import { extractLinkCardUrls } from "@portfolio/markdown";
+import { extractHeadings, extractLinkCardUrls, toTocTree } from "@portfolio/markdown";
 import { defineHandler, defineHead, type InferProps } from "void";
 import type { BlogController } from "../../src/controller/blog/blogController";
 import type { LinkCardController } from "../../src/controller/linkCard/linkCardController";
@@ -41,6 +41,8 @@ export const loader = defineHandler(async (c) => {
       tags: tags.map(({ id, name }) => ({ id, name })),
       body,
     },
+    // NOTE: 本文の h1〜h3 の目次 (本文の HTML の見出しの id と同じ id を使う)
+    toc: toTocTree(extractHeadings(body, 3)),
     linkCards: Object.assign({}, ...linkCards.map((result) => (result.ok ? result.data : {}))),
     // NOTE: og:image は絶対 URL にする
     ogImageUrl: new URL(ogImagePath, c.req.url).href,
