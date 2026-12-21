@@ -6,6 +6,7 @@ import type { HealthController } from "../controller/health/healthController";
 import type { LinkCardController } from "../controller/linkCard/linkCardController";
 import type { MediaController } from "../controller/media/mediaController";
 import type { ProductController } from "../controller/product/productController";
+import type { ProfileOrgController } from "../controller/profileOrg/profileOrgController";
 import type { TagController } from "../controller/tag/tagController";
 import type { TechnologyController } from "../controller/technology/technologyController";
 import { createContainer } from "../di/container";
@@ -19,6 +20,7 @@ import type {
   MediaUploadInput,
   ProductInput,
   ProductListQueryInput,
+  ProfileOrgInput,
   TagInput,
   TechnologyInput,
 } from "@portfolio/schema";
@@ -30,6 +32,12 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   // NOTE: # の private メソッドは RPC として公開されない。WorkerEntrypoint の ctx (ExecutionContext) と名前が衝突しないようにする
   #careers(): CareerController {
     return createContainer(this.env, "admin").get<CareerController>(TOKENS.CAREER_CONTROLLER);
+  }
+
+  #profileOrg(): ProfileOrgController {
+    return createContainer(this.env, "admin").get<ProfileOrgController>(
+      TOKENS.PROFILE_ORG_CONTROLLER,
+    );
   }
 
   #blogs(): BlogController {
@@ -118,6 +126,16 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   /** 経歴を並べ替える。表示順に並べたすべての経歴の ID を渡す */
   async reorderCareers(ids: CareerReorderInput) {
     return this.#careers().reorder(ids);
+  }
+
+  /** 現在の所属 (Home の About に表示する)。未登録なら空 */
+  async getProfileOrg() {
+    return this.#profileOrg().get();
+  }
+
+  /** 現在の所属を保存する (未登録なら作成する)。空は未登録と同じ扱い (Home には何も表示しない) */
+  async updateProfileOrg(input: ProfileOrgInput) {
+    return this.#profileOrg().update(input);
   }
 
   /** タグの一覧 (タグ名の順) と、タグごとのブログの件数 (下書きを含む) */
@@ -232,6 +250,7 @@ export type {
   ProductSummaryOutput as ProductSummary,
   ProductTechnologyOutput as ProductTechnology,
 } from "../usecase/product";
+export type { ProfileOrgOutput as ProfileOrg } from "../usecase/profileOrg";
 export type { TagOutput as Tag, TagWithBlogCountOutput as TagWithBlogCount } from "../usecase/tag";
 export type {
   TechnologyOutput as Technology,

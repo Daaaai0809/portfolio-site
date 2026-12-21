@@ -5,6 +5,7 @@ import { BlogController } from "../controller/blog/blogController";
 import { CareerController } from "../controller/career/careerController";
 import { HealthController } from "../controller/health/healthController";
 import { ProductController } from "../controller/product/productController";
+import { ProfileOrgController } from "../controller/profileOrg/profileOrgController";
 import { TagController } from "../controller/tag/tagController";
 import { TechnologyController } from "../controller/technology/technologyController";
 import type { IAuthenticator } from "../domain/auth/authenticator";
@@ -13,6 +14,7 @@ import type { ICareerRepository } from "../domain/career/careerRepository";
 import type { IHealthRepository } from "../domain/health/healthRepository";
 import type { ILinkCardRepository } from "../domain/linkCard/linkCardRepository";
 import type { IProductRepository } from "../domain/product/productRepository";
+import type { IProfileOrgRepository } from "../domain/profileOrg/profileOrgRepository";
 import type { IStorage } from "../domain/storage/storage";
 import type { ITagRepository } from "../domain/tag/tagRepository";
 import type { ITechnologyRepository } from "../domain/technology/technologyRepository";
@@ -29,6 +31,7 @@ import { CareerRepository } from "../infra/portfolioWeb/career/careerRepository"
 import { HealthRepository } from "../infra/portfolioWeb/health/healthRepository";
 import { LinkCardRepository } from "../infra/portfolioWeb/linkCard/linkCardRepository";
 import { ProductRepository } from "../infra/portfolioWeb/product/productRepository";
+import { ProfileOrgRepository } from "../infra/portfolioWeb/profileOrg/profileOrgRepository";
 import { FileStorage } from "../infra/portfolioWeb/storage/fileStorage";
 import { TagRepository } from "../infra/portfolioWeb/tag/tagRepository";
 import { TechnologyRepository } from "../infra/portfolioWeb/technology/technologyRepository";
@@ -37,6 +40,7 @@ import { BlogInteractor, type IBlogInteractor } from "../usecase/blog";
 import { CareerInteractor, type ICareerInteractor } from "../usecase/career";
 import { HealthInteractor, type IHealthInteractor } from "../usecase/health";
 import { type IProductInteractor, ProductInteractor } from "../usecase/product";
+import { type IProfileOrgInteractor, ProfileOrgInteractor } from "../usecase/profileOrg";
 import { type ITagInteractor, TagInteractor } from "../usecase/tag";
 import { type ITechnologyInteractor, TechnologyInteractor } from "../usecase/technology";
 import { TOKENS } from "./tokens";
@@ -65,6 +69,7 @@ export const createContainer = (env: AdminBindings): Container => {
   // Infra
   container.bind<ICareerRepository>(TOKENS.CAREER_REPOSITORY).to(CareerRepository);
   container.bind<IStorage>(TOKENS.STORAGE).to(FileStorage);
+  container.bind<IProfileOrgRepository>(TOKENS.PROFILE_ORG_REPOSITORY).to(ProfileOrgRepository);
   container.bind<ITagRepository>(TOKENS.TAG_REPOSITORY).to(TagRepository);
   container.bind<ITechnologyRepository>(TOKENS.TECHNOLOGY_REPOSITORY).to(TechnologyRepository);
   container.bind<IBlogRepository>(TOKENS.BLOG_REPOSITORY).to(BlogRepository);
@@ -75,6 +80,7 @@ export const createContainer = (env: AdminBindings): Container => {
 
   // Usecase
   container.bind<ICareerInteractor>(TOKENS.CAREER_INTERACTOR).to(CareerInteractor);
+  container.bind<IProfileOrgInteractor>(TOKENS.PROFILE_ORG_INTERACTOR).to(ProfileOrgInteractor);
   container.bind<ITagInteractor>(TOKENS.TAG_INTERACTOR).to(TagInteractor);
   container.bind<ITechnologyInteractor>(TOKENS.TECHNOLOGY_INTERACTOR).to(TechnologyInteractor);
   container.bind<IBlogInteractor>(TOKENS.BLOG_INTERACTOR).to(BlogInteractor);
@@ -84,6 +90,7 @@ export const createContainer = (env: AdminBindings): Container => {
 
   // Controller
   container.bind<CareerController>(TOKENS.CAREER_CONTROLLER).to(CareerController);
+  container.bind<ProfileOrgController>(TOKENS.PROFILE_ORG_CONTROLLER).to(ProfileOrgController);
   container.bind<TagController>(TOKENS.TAG_CONTROLLER).to(TagController);
   container.bind<TechnologyController>(TOKENS.TECHNOLOGY_CONTROLLER).to(TechnologyController);
   container.bind<BlogController>(TOKENS.BLOG_CONTROLLER).to(BlogController);
@@ -113,6 +120,10 @@ export const blogController = (env: AdminBindings): BlogController =>
 /** Product の Controller */
 export const productController = (env: AdminBindings): ProductController =>
   createContainer(env).get<ProductController>(TOKENS.PRODUCT_CONTROLLER);
+
+/** 現在の所属 (公開サイトの Home の About) の Controller */
+export const profileOrgController = (env: AdminBindings): ProfileOrgController =>
+  createContainer(env).get<ProfileOrgController>(TOKENS.PROFILE_ORG_CONTROLLER);
 
 /** web Worker との疎通確認の Controller */
 export const healthController = (env: AdminBindings): HealthController =>
