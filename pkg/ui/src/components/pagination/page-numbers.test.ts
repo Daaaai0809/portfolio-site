@@ -22,6 +22,11 @@ describe("pageNumbers", () => {
     expect(pageNumbers(5, 9, 1)).toEqual([1, "gap", 4, 5, 6, "gap", 9]);
   });
 
+  test("いまのページがとても大きくても、有効なページだけを返してすぐに終わる", () => {
+    expect(pageNumbers(Number.MAX_SAFE_INTEGER, 2)).toEqual([1, 2]);
+    expect(pageNumbers(Number.MAX_SAFE_INTEGER, 10)).toEqual([1, "gap", 10]);
+  });
+
   test("ページがなければ空", () => {
     expect(pageNumbers(1, 0)).toEqual([]);
   });

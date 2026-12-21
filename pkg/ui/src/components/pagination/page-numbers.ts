@@ -13,9 +13,10 @@ export const pageNumbers = (
 ): PageNumberItem[] => {
   if (totalPages < 1) return [];
   const pages = new Set([1, totalPages]);
-  for (let page = current - siblings; page <= current + siblings; page++) {
-    if (page >= 1 && page <= totalPages) pages.add(page);
-  }
+  // NOTE: 範囲外のページ (URL で指定した大きな値など) でも回数が増えないよう、ループの範囲を有効なページに絞る
+  const from = Math.max(1, current - siblings);
+  const to = Math.min(totalPages, current + siblings);
+  for (let page = from; page <= to; page++) pages.add(page);
   const sorted = [...pages].sort((a, b) => a - b);
   return sorted.flatMap((page, index): PageNumberItem[] => {
     const previous = sorted[index - 1];
