@@ -1,9 +1,12 @@
 import { defineHandler, defineHead, type InferProps } from "void";
-import { healthController } from "../src/di/container";
+import { healthController, profileOrgController } from "../src/di/container";
 
 export const loader = defineHandler(async (c) => {
-  const health = await healthController(c.env).check();
-  return { health };
+  const [health, profileOrg] = await Promise.all([
+    healthController(c.env).check(),
+    profileOrgController(c.env).get(),
+  ]);
+  return { health, profileOrg };
 });
 
 export const head = defineHead(() => ({ title: "Admin" }));

@@ -4,8 +4,8 @@ import { decideHomeScroll, keyToDirection, type ScrollDirection, swipeDirection 
 export type HomeScrollProps = {
   /** プロフィールセクションの id */
   profileId: string;
-  /** 経歴セクションの id */
-  careerId: string;
+  /** プロフィールの次のセクション (About) の id */
+  nextId: string;
 };
 
 /** 自動スクロールの後、慣性のホイール・スワイプの入力を無視する時間 (ms) */
@@ -20,21 +20,21 @@ const isInteractive = (target: EventTarget | null) =>
     target.closest("input, textarea, select, button, a, [role]") !== null);
 
 /**
- * Home のプロフィール ⇄ 経歴の自動スクロール (画面には何も表示しない)
+ * Home のプロフィール ⇄ 次のセクション (About) の自動スクロール (画面には何も表示しない)
  *
- * - プロフィールの下端が画面に入っているときの下方向の入力 (ホイール・タッチ・キーボード) で、経歴の最上部までスクロールする
- * - 経歴の最上部にいるときの上方向の入力で、プロフィールの最後の 1 画面 (画面に収まるならプロフィールの最上部) までスクロールする
+ * - プロフィールの下端が画面に入っているときの下方向の入力 (ホイール・タッチ・キーボード) で、次のセクションの最上部までスクロールする
+ * - 次のセクションの最上部にいるときの上方向の入力で、プロフィールの最後の 1 画面 (画面に収まるならプロフィールの最上部) までスクロールする
  * - プロフィールが画面より高いときは、プロフィールの下端が画面に入るまで通常どおりスクロールする
  * - それ以外の位置では何もしない (通常どおりスクロールする)
  * - prefers-reduced-motion: reduce のときはスムーズスクロールせずに即時に移動する
  *
  * NOTE: window のイベントを扱うため、Home のページ (island のページ) から island (`with { island: "load" }`) として使う
  */
-export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
+export default function HomeScroll({ profileId, nextId }: HomeScrollProps) {
   useEffect(() => {
     const profile = document.getElementById(profileId);
-    const career = document.getElementById(careerId);
-    if (!profile || !career) return;
+    const next = document.getElementById(nextId);
+    if (!profile || !next) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     /** この時刻までは自動スクロール中 (またはその直後) として、入力を止める */
@@ -51,7 +51,7 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
         viewportHeight: window.innerHeight,
         profileTop: profileRect.top + window.scrollY,
         profileBottom: profileRect.bottom + window.scrollY,
-        careerTop: career.getBoundingClientRect().top + window.scrollY,
+        nextTop: next.getBoundingClientRect().top + window.scrollY,
       };
     };
     const locked = () => performance.now() < lockedUntil;
@@ -96,7 +96,7 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
 
     const onTouchMove = (event: TouchEvent) => {
       // NOTE: 自動スクロールを始めたスワイプは、指を離すまで残りの移動でスクロールさせない
-      //       (アニメーション中・直後に既定のスクロールが混ざり、経歴の最上部からずれるのを防ぐ)
+      //       (アニメーション中・直後に既定のスクロールが混ざり、次のセクションの最上部からずれるのを防ぐ)
       if (swipeHandled) {
         if (event.cancelable) event.preventDefault();
         return;
@@ -118,7 +118,7 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
         return;
       }
       // NOTE: 自動スクロールしないと決めたスワイプは、指を離すまで通常のスクロールとして扱う
-      //       (途中で経歴の最上部を通っても、止められないスクロールの最中に自動スクロールを始めない)
+      //       (途中で次のセクションの最上部を通っても、止められないスクロールの最中に自動スクロールを始めない)
       touchStart = undefined;
     };
 
@@ -149,7 +149,7 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("scrollend", onScrollEnd);
     };
-  }, [profileId, careerId]);
+  }, [profileId, nextId]);
 
   return null;
 }

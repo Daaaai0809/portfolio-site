@@ -1,8 +1,9 @@
 import "@portfolio/ui/styles";
+import { ProfileOrgForm } from "../src/components/profile/profile-org-form/profile-org-form";
 import * as styles from "../src/styles/home.css";
 import type { Props } from "./index.server";
 
-export default function Home({ health }: Props) {
+export default function Home({ health, profileOrg }: Props) {
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>Admin</h1>
@@ -15,6 +16,17 @@ export default function Home({ health }: Props) {
         ) : (
           <p className={styles.error}>
             {health.error.code}: {health.error.message}
+          </p>
+        )}
+      </section>
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>プロフィール (About)</h2>
+        {profileOrg.ok ? (
+          <ProfileOrgForm initialProfileOrg={profileOrg.data} />
+        ) : (
+          <p className={styles.error} role="alert">
+            所属を取得できませんでした ({profileOrg.error.message}
+            )。時間をおいて再読み込みしてください。
           </p>
         )}
       </section>
