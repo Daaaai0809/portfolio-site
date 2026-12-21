@@ -38,9 +38,7 @@ export default function Home({ careers, blogs }: Props) {
         </section>
         <section id="blog" className={styles.section} aria-labelledby="blog-heading">
           <h2 id="blog-heading" className={styles.heading}>
-            <a href="/blog" className={styles.headingLink}>
-              Blog
-            </a>
+            Blog
           </h2>
           {blogs === null ? (
             <p className={styles.message}>ブログを読み込めませんでした</p>
