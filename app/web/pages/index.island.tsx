@@ -8,25 +8,33 @@ import CareerTimeline from "../src/components/career/career-timeline/career-time
 import ProductCarousel from "../src/components/product/product-carousel/product-carousel" with {
   island: "load",
 };
+import { AboutSection } from "../src/components/about/about-section/about-section";
 import HomeScroll from "../src/components/home/home-scroll/home-scroll" with { island: "load" };
 import { ProfileHero } from "../src/components/profile/profile-hero/profile-hero";
 import * as styles from "../src/styles/home.css";
 import type { Props } from "./index.server";
 
 const PROFILE_ID = "profile";
+const ABOUT_ID = "about";
 const CAREER_ID = "career";
 
 /**
  * Home
  *
- * 上から プロフィール → 経歴 → ブログ → Product の順に並べる。
+ * 上から プロフィール → About → 経歴 → ブログ → Product の順に並べる。
  * 経歴・ブログ・Product の中身は各 Issue (#24 / #64 / #65) で入れる
  */
-export default function Home({ careers, blogs, products }: Props) {
+export default function Home({ currentOrg, careers, blogs, products }: Props) {
   return (
     <main className={styles.main}>
       <ProfileHero id={PROFILE_ID} />
       <div className={styles.sections}>
+        <section id={ABOUT_ID} className={styles.section} aria-labelledby="about-heading">
+          <h2 id="about-heading" className={styles.heading}>
+            About
+          </h2>
+          <AboutSection currentOrg={currentOrg} />
+        </section>
         <section id={CAREER_ID} className={styles.section} aria-labelledby="career-heading">
           <h2 id="career-heading" className={styles.heading}>
             Career
@@ -64,7 +72,7 @@ export default function Home({ careers, blogs, products }: Props) {
           )}
         </section>
       </div>
-      <HomeScroll profileId={PROFILE_ID} careerId={CAREER_ID} />
+      <HomeScroll profileId={PROFILE_ID} nextId={ABOUT_ID} />
     </main>
   );
 }

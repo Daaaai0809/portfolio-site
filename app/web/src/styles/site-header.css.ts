@@ -13,6 +13,13 @@ const HEADER_HEIGHT = space(14);
 export const HEADER_SPACE = `calc(${HEADER_TOP} + ${HEADER_HEIGHT} + ${space(4)})`;
 
 /**
+ * ヘッダー・一覧のページの枠の最大幅と左右の余白
+ * NOTE: 枠の幅を min(100%, PAGE_MAX_WIDTH)、左右の余白を PAGE_PADDING_INLINE にすると、中身の幅がヘッダーの幅とそろう
+ */
+export const PAGE_MAX_WIDTH = "64rem";
+export const PAGE_PADDING_INLINE = space(6);
+
+/**
  * 画面の上部に固定するヘッダー (常に最前面)
  * NOTE: 横幅いっぱいには広げず、Home のセクションの中身 (min(100%, 64rem) から左右の余白 space(6) を引いた幅) に合わせる
  */
@@ -21,7 +28,7 @@ export const header = style({
   insetBlockStart: HEADER_TOP,
   insetInline: 0,
   zIndex: 1000,
-  width: `calc(min(100%, 64rem) - ${space(6)} * 2)`,
+  width: `calc(min(100%, ${PAGE_MAX_WIDTH}) - ${PAGE_PADDING_INLINE} * 2)`,
   height: HEADER_HEIGHT,
   marginInline: "auto",
   display: "flex",

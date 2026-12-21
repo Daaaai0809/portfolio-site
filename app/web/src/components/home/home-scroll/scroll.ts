@@ -11,18 +11,18 @@ export type HomeScrollLayout = {
   profileTop: number;
   /** プロフィールセクションの下端 */
   profileBottom: number;
-  /** 経歴セクションの最上部 */
-  careerTop: number;
+  /** プロフィールの次のセクション (About) の最上部 */
+  nextTop: number;
 };
 
-/** 経歴の最上部にいるとみなす誤差 (px)。端数のスクロール位置でも判定できるようにする */
+/** 次のセクションの最上部にいるとみなす誤差 (px)。端数のスクロール位置でも判定できるようにする */
 export const AT_TOP_TOLERANCE = 2;
 
 /**
  * Home のスクロール入力に対して、自動スクロールする行き先 (スクロール位置) を決める
  *
- * - プロフィールの下端が画面に入っている (経歴の最上部より上にいる) ときに下方向 → 経歴の最上部へ
- * - 経歴の最上部にいるときに上方向 → プロフィールの最後の 1 画面へ (プロフィールが画面に収まるなら、プロフィールの最上部)
+ * - プロフィールの下端が画面に入っている (次のセクションの最上部より上にいる) ときに下方向 → 次のセクションの最上部へ
+ * - 次のセクションの最上部にいるときに上方向 → プロフィールの最後の 1 画面へ (プロフィールが画面に収まるなら、プロフィールの最上部)
  * - それ以外は自動スクロールしない (通常どおりスクロールする)
  *
  * NOTE: 画面が低い・文字を大きくしているなどで、プロフィールが画面より高いことがある。
@@ -31,17 +31,17 @@ export const AT_TOP_TOLERANCE = 2;
  * @returns 自動スクロールする先のスクロール位置。自動スクロールしないときは undefined
  */
 export const decideHomeScroll = (
-  { scrollY, viewportHeight, profileTop, profileBottom, careerTop }: HomeScrollLayout,
+  { scrollY, viewportHeight, profileTop, profileBottom, nextTop }: HomeScrollLayout,
   direction: ScrollDirection,
 ): number | undefined => {
   if (
     direction === "down" &&
-    scrollY < careerTop - AT_TOP_TOLERANCE &&
+    scrollY < nextTop - AT_TOP_TOLERANCE &&
     scrollY + viewportHeight >= profileBottom - AT_TOP_TOLERANCE
   ) {
-    return careerTop;
+    return nextTop;
   }
-  if (direction === "up" && Math.abs(scrollY - careerTop) <= AT_TOP_TOLERANCE) {
+  if (direction === "up" && Math.abs(scrollY - nextTop) <= AT_TOP_TOLERANCE) {
     return Math.max(profileTop, profileBottom - viewportHeight);
   }
   return undefined;

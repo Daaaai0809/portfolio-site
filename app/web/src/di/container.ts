@@ -8,6 +8,7 @@ import { HealthController } from "../controller/health/healthController";
 import { LinkCardController } from "../controller/linkCard/linkCardController";
 import { MediaController } from "../controller/media/mediaController";
 import { OgImageController } from "../controller/ogImage/ogImageController";
+import { ProfileOrgController } from "../controller/profileOrg/profileOrgController";
 import { TagController } from "../controller/tag/tagController";
 import { ProductController } from "../controller/product/productController";
 import { TechnologyController } from "../controller/technology/technologyController";
@@ -18,6 +19,7 @@ import type { ILinkCardRepository } from "../domain/linkCard/linkCardRepository"
 import type { IOgImageCache } from "../domain/ogImage/ogImageCache";
 import type { IOgImageRenderer } from "../domain/ogImage/ogImageRenderer";
 import type { IProductRepository } from "../domain/product/productRepository";
+import type { IProfileOrgRepository } from "../domain/profileOrg/profileOrgRepository";
 import type { IStorage } from "../domain/storage/storage";
 import type { ITagRepository } from "../domain/tag/tagRepository";
 import type { ITechnologyRepository } from "../domain/technology/technologyRepository";
@@ -26,6 +28,7 @@ import { BlogRepository } from "../infra/d1/blog/blogRepository";
 import { CareerRepository } from "../infra/d1/career/careerRepository";
 import { HealthRepository } from "../infra/d1/health/healthRepository";
 import { ProductRepository } from "../infra/d1/product/productRepository";
+import { ProfileOrgRepository } from "../infra/d1/profileOrg/profileOrgRepository";
 import { TagRepository } from "../infra/d1/tag/tagRepository";
 import { TechnologyRepository } from "../infra/d1/technology/technologyRepository";
 import { OgImageRenderer } from "../infra/og/ogImage/ogImageRenderer";
@@ -39,6 +42,7 @@ import { type ILinkCardInteractor, LinkCardInteractor } from "../usecase/linkCar
 import { type IMediaInteractor, MediaInteractor } from "../usecase/media";
 import { type IOgImageInteractor, OgImageInteractor } from "../usecase/ogImage";
 import { type IProductInteractor, ProductInteractor } from "../usecase/product";
+import { type IProfileOrgInteractor, ProfileOrgInteractor } from "../usecase/profileOrg";
 import { type ITagInteractor, TagInteractor } from "../usecase/tag";
 import { type ITechnologyInteractor, TechnologyInteractor } from "../usecase/technology";
 import { TOKENS } from "./tokens";
@@ -60,6 +64,7 @@ export const createContainer = (env: WebBindings, audience: Audience): Container
 
   // Infra
   container.bind<ICareerRepository>(TOKENS.CAREER_REPOSITORY).to(CareerRepository);
+  container.bind<IProfileOrgRepository>(TOKENS.PROFILE_ORG_REPOSITORY).to(ProfileOrgRepository);
   container.bind<ITagRepository>(TOKENS.TAG_REPOSITORY).to(TagRepository);
   container.bind<ITechnologyRepository>(TOKENS.TECHNOLOGY_REPOSITORY).to(TechnologyRepository);
   container.bind<IBlogRepository>(TOKENS.BLOG_REPOSITORY).to(BlogRepository);
@@ -72,6 +77,7 @@ export const createContainer = (env: WebBindings, audience: Audience): Container
 
   // Usecase
   container.bind<ICareerInteractor>(TOKENS.CAREER_INTERACTOR).to(CareerInteractor);
+  container.bind<IProfileOrgInteractor>(TOKENS.PROFILE_ORG_INTERACTOR).to(ProfileOrgInteractor);
   container.bind<ITagInteractor>(TOKENS.TAG_INTERACTOR).to(TagInteractor);
   container.bind<ITechnologyInteractor>(TOKENS.TECHNOLOGY_INTERACTOR).to(TechnologyInteractor);
   container.bind<IBlogInteractor>(TOKENS.BLOG_INTERACTOR).to(BlogInteractor);
@@ -83,6 +89,7 @@ export const createContainer = (env: WebBindings, audience: Audience): Container
 
   // Controller
   container.bind<CareerController>(TOKENS.CAREER_CONTROLLER).to(CareerController);
+  container.bind<ProfileOrgController>(TOKENS.PROFILE_ORG_CONTROLLER).to(ProfileOrgController);
   container.bind<TagController>(TOKENS.TAG_CONTROLLER).to(TagController);
   container.bind<TechnologyController>(TOKENS.TECHNOLOGY_CONTROLLER).to(TechnologyController);
   container.bind<BlogController>(TOKENS.BLOG_CONTROLLER).to(BlogController);

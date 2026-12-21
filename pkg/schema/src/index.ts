@@ -9,6 +9,7 @@ export * from "./link-card";
 export * from "./media";
 export * from "./pagination";
 export * from "./product";
+export * from "./profile-org";
 export * from "./sort";
 export * from "./status";
 export * from "./tag";
