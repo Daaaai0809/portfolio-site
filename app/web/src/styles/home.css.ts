@@ -1,5 +1,12 @@
 import { space, vars } from "@portfolio/ui/vars";
 import { style } from "@vanilla-extract/css";
+import { HEADER_SPACE } from "./site-header.css";
+
+/**
+ * Home のページ全体
+ * NOTE: プロフィールを固定したヘッダーの下 (画面の最上部) から表示するため、レイアウトがページの先頭に入れるヘッダーの分の余白を打ち消す
+ */
+export const main = style({ marginTop: `calc(-1 * ${HEADER_SPACE})` });
 
 /** プロフィールの下に並べるセクション (経歴・ブログ・Product) */
 export const section = style({
@@ -10,6 +17,16 @@ export const section = style({
   marginInline: "auto",
   paddingInline: space(6),
   paddingBlock: space(16),
+  selectors: {
+    // NOTE: プロフィールから自動スクロールすると経歴 (先頭のセクション) の最上部が画面の最上部に来るため、
+    //       見出しが固定したヘッダーの下に隠れないよう、ヘッダーの分だけ上の余白を広げる
+    // NOTE: ヘッダーの About (/#career) で移動したときも、自動スクロールと同じく経歴の最上部を画面の最上部に合わせる
+    //       (html の scroll-padding-top の分を打ち消す。見出しは上の余白でヘッダーの下に出る)
+    "&:first-child": {
+      paddingTop: `calc(${HEADER_SPACE} + ${space(4)})`,
+      scrollMarginTop: `calc(-1 * ${HEADER_SPACE})`,
+    },
+  },
 });
 
 export const heading = style({
