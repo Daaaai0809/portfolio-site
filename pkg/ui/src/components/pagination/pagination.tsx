@@ -1,5 +1,5 @@
 import type { ComponentProps, ComponentType } from "react";
-import { pageNumbers, pageRange } from "./page-numbers";
+import { pageNumbers, pageRange, showsPageLinks } from "./page-numbers";
 import * as styles from "./pagination.css";
 
 /** ページへのリンクに使うコンポーネント (既定は <a>。SPA のルーターの Link なども渡せる) */
@@ -33,7 +33,8 @@ const PlainLink: PaginationLinkComponent = (props) => <a {...props} />;
  *
  * - 先頭・末尾・いまのページの前後のページ番号を並べ、間は "…" で省略する
  * - リンクで移るため、JavaScript がなくても動く (検索条件は hrefFor で URL に含める)
- * - 1 ページしかないときは、ページ番号のリンクを出さない (件数の表示だけにする)
+ * - 1 ページしかないときは、ページ番号のリンクを出さない (件数の表示だけにする)。
+ *   ただし、いまのページが範囲外 (全ページ数より後ろ) のときは、残っているページへ戻れるようにリンクを出す
  */
 export const Pagination = ({
   page,
@@ -70,7 +71,7 @@ export const Pagination = ({
           {total} 件中 {range.from}–{range.to} 件
         </p>
       ) : null}
-      {totalPages > 1 ? (
+      {showsPageLinks(page, totalPages) ? (
         <ul className={styles.list}>
           <li>
             <Edge target={page - 1} name="前のページ" text="‹" />
