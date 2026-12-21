@@ -1,3 +1,4 @@
+// NOTE: ブログ・Product の一覧とエディタ、共通の部品 (components/shared/) のスタイル
 import { space, vars } from "@portfolio/ui/vars";
 import { keyframes, style, styleVariants } from "@vanilla-extract/css";
 

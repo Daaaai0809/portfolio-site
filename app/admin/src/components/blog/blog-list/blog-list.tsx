@@ -3,13 +3,13 @@ import { ConfirmDialog, Menu, MenuItem, Toaster, toast } from "@portfolio/ui/com
 import { useState } from "react";
 import type { BlogTag } from "../../../domain/blog/blog";
 import { BlogApiClient, type IBlogApiClient } from "../../../repositories/blog/blogApiClient";
-import * as styles from "../../../styles/blogs.css";
+import * as styles from "../../../styles/contents.css";
 import type { BlogSummaryResponse } from "../../../controller/blog/schema";
 import { type LinkComponent, PlainLink } from "../../link";
 import { BlogFilters } from "../blog-filters/blog-filters";
-import { splitDateTime, STATUS_LABEL } from "../shared/format";
+import { splitDateTime, STATUS_LABEL } from "../../shared/format";
 import { type BlogListState, editHref, NEW_BLOG_PATH, toListHref } from "../shared/list-query";
-import { Pagination } from "../pagination/pagination";
+import { Pagination } from "../../shared/pagination/pagination";
 
 export type BlogListProps = {
   /** 検索結果 (ページの表示時に取得したもの) */

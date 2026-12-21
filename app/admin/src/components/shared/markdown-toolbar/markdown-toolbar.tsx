@@ -8,7 +8,7 @@ import {
 } from "@portfolio/schema";
 import { Button, Input, Tooltip, toast } from "@portfolio/ui/components";
 import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
-import * as styles from "../../../styles/blogs.css";
+import * as styles from "../../../styles/contents.css";
 import {
   type EditorState,
   type Insertion,

@@ -21,8 +21,11 @@ export const mediaContentTypeSchema = z.enum(
 /** アップロードできる動画の最大サイズ (bytes) */
 export const MAX_VIDEO_SIZE = 50 * 1024 * 1024;
 
-/** 動画を置ける種別 (画像以外のメディアはブログの本文でのみ使う) */
-export const VIDEO_KINDS = ["blogs"] as const satisfies readonly (typeof IMAGE_KINDS)[number][];
+/** 動画を置ける種別 (画像以外のメディアはブログの本文・Product の概要でのみ使う) */
+export const VIDEO_KINDS = [
+  "blogs",
+  "products",
+] as const satisfies readonly (typeof IMAGE_KINDS)[number][];
 
 export const isVideoContentType = (contentType: string): contentType is VideoContentType =>
   contentType in VIDEO_EXTENSIONS;
