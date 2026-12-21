@@ -9,7 +9,7 @@ const fit = (scrollY: number) => ({
   viewportHeight: 800,
   profileTop: 0,
   profileBottom: 800,
-  careerTop: 800,
+  nextTop: 800,
 });
 
 /** プロフィールが画面 (600px) より高い (1000px) レイアウト */
@@ -18,28 +18,28 @@ const tall = (scrollY: number) => ({
   viewportHeight: 600,
   profileTop: 0,
   profileBottom: 1000,
-  careerTop: 1000,
+  nextTop: 1000,
 });
 
 describe("decideHomeScroll", () => {
-  test("プロフィールの最上部で下方向なら経歴の最上部へ", () => {
+  test("プロフィールの最上部で下方向なら次のセクションの最上部へ", () => {
     expect(decideHomeScroll(fit(0), "down")).toBe(800);
   });
 
-  test("プロフィールの途中 (経歴の最上部より上) で下方向なら経歴の最上部へ", () => {
+  test("プロフィールの途中 (次のセクションの最上部より上) で下方向なら次のセクションの最上部へ", () => {
     expect(decideHomeScroll(fit(400), "down")).toBe(800);
   });
 
-  test("経歴の最上部で上方向ならプロフィールの最上部へ", () => {
+  test("次のセクションの最上部で上方向ならプロフィールの最上部へ", () => {
     expect(decideHomeScroll(fit(800), "up")).toBe(0);
     expect(decideHomeScroll(fit(801.5), "up")).toBe(0);
   });
 
-  test("経歴の最上部で下方向は通常のスクロール", () => {
+  test("次のセクションの最上部で下方向は通常のスクロール", () => {
     expect(decideHomeScroll(fit(800), "down")).toBeUndefined();
   });
 
-  test("経歴より下では通常のスクロール", () => {
+  test("次のセクションより下では通常のスクロール", () => {
     expect(decideHomeScroll(fit(1000), "up")).toBeUndefined();
     expect(decideHomeScroll(fit(1000), "down")).toBeUndefined();
   });
@@ -54,12 +54,12 @@ describe("decideHomeScroll", () => {
       expect(decideHomeScroll(tall(300), "down")).toBeUndefined();
     });
 
-    test("プロフィールの下端が画面に入ったら、下方向で経歴の最上部へ", () => {
+    test("プロフィールの下端が画面に入ったら、下方向で次のセクションの最上部へ", () => {
       expect(decideHomeScroll(tall(400), "down")).toBe(1000);
       expect(decideHomeScroll(tall(700), "down")).toBe(1000);
     });
 
-    test("経歴の最上部で上方向なら、プロフィールの最後の 1 画面へ", () => {
+    test("次のセクションの最上部で上方向なら、プロフィールの最後の 1 画面へ", () => {
       expect(decideHomeScroll(tall(1000), "up")).toBe(400);
     });
 
