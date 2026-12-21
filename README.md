@@ -47,6 +47,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 - トークンは `pkg/ui/src/styles/vars.css.ts` (契約) と `theme.css.ts` (値) に定義し、`:root` に CSS 変数として出力する
   - ベースカラー `#210033` の明度スケール (`primary[50]`〜`primary[950]`)、セマンティックカラー (`success` / `info` / `caution` / `danger`)、用途ごとの色 (`background` / `foreground` / `border` / `ring` / `link` など)、フォント・文字サイズ・太さ・行の高さ・余白・角丸・影
   - スタイルからは `import { space, vars } from "@portfolio/ui/vars"` で参照する (例: `vars.color.primary[500]` → `var(--color-primary-500)`、`space(4)` → `calc(var(--spacing) * 4)`)
+- 文字は Noto Sans JP (Google Fonts)。`font.sans` の先頭に指定し、読み込む `<link>` は `@portfolio/ui/fonts` (`fontLinks`) から各アプリの `void.config.ts` の `head.link` に渡す (Storybook は `.storybook/main.ts` の `previewHead` で `fontLinksHtml()` を足す)。読み込めないときは OS のフォントで表示する
 - ダークモード: 用途ごとの色だけがライト / ダークで切り替わる。既定は OS の設定に従い、`<html data-theme="light" | "dark">` で上書きできる。カラースケール・セマンティックカラーはテーマによらず固定
 - リセット CSS (`pkg/ui/src/styles/reset.css.ts`) は `@layer reset` に入れているため、レイヤー外のスタイルより常に優先度が低い
 - Void はページから import した CSS を配信する。各ページ (`pages/*.tsx`) で `@portfolio/ui/styles` (Markdown を表示するページは `@portfolio/markdown/styles` も) を import する
