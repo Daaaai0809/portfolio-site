@@ -6,11 +6,13 @@ export type BlogMetaProps = {
   /** 渡したときだけ編集日を出す */
   updatedAt?: string;
   views: number;
+  /** 並びの位置を置き場所に合わせるためのクラス */
+  className?: string;
 };
 
 /** 投稿日・編集日・閲覧数 */
-export const BlogMeta = ({ publishedAt, updatedAt, views }: BlogMetaProps) => (
-  <dl className={styles.meta}>
+export const BlogMeta = ({ publishedAt, updatedAt, views, className }: BlogMetaProps) => (
+  <dl className={className ? `${styles.meta} ${className}` : styles.meta}>
     {publishedAt ? (
       <div className={styles.metaItem}>
         <dt className={styles.metaTerm}>投稿日</dt>
