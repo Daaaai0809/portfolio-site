@@ -118,6 +118,8 @@ export default defineConfig({
 - binding 名は `DB` / `BUCKET` (`inference.bindings`)。`worker.vars` (`ASSETS_BASE_URL`) は `c.env` に型が付かないため `src/env.d.ts` で宣言する
 - ローカルの R2 の画像は dev サーバーの `routes/assets/[...key].dev.ts` (`.dev` は dev サーバーだけで有効) が配信する
 - dev registry: wireit の dev / preview で `CLOUDFLARE_DEV_REGISTRY_PATH` をリポジトリの `.wrangler/dev-registry` にしている (worktree ごとに分かれるため、他の worktree の dev サーバーと混ざらない。admin も同じ場所を使う)
+- web 特有のコンポーネント (例: Home の `CareerTimeline`) は `src/components/<ドメイン>/<名前>/` に置き、スタイルは `src/styles/*.css.ts` に置く (CLAUDE.md の「コンポーネントの置き場所」)。props の型はコンポーネント側で定義し、Usecase を import しない
+- web 特有のコンポーネントの story は web の Storybook (`.storybook/`、`bun run storybook:web`、http://localhost:6007) で確認する。Void のプラグインを含む `vite.config.ts` は読まず、`.storybook/vite.config.ts` を使う (vanilla-extract は `main.ts` の `viteFinal` で足す)。`public/` は Storybook でも同じパスで配信する (デフォルトのアイコン `/images/default-icon.svg` など)
 
 ### admin (`app/admin`)
 
@@ -142,6 +144,8 @@ export default defineConfig({
 | `bun run start:admin`                 | admin を起動する (Service Binding の接続先・画像の配信元として web の dev サーバーも起動する)                                                                                |
 | `bun run storybook`                   | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                                       |
 | `bun run build:storybook`             | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                                             |
+| `bun run storybook:web`               | app/web の Storybook (http://localhost:6007) を起動する                                                                                                                      |
+| `bun run build:storybook:web`         | app/web の Storybook を静的ビルドする (`app/web/storybook-static`)                                                                                                           |
 | `bun run build`                       | web / admin をビルドする                                                                                                                                                     |
 | `bun run typecheck`                   | 全パッケージを型チェックする                                                                                                                                                 |
 | `bun run test`                        | テストを実行する (bun test)                                                                                                                                                  |
