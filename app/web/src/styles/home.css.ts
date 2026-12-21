@@ -54,9 +54,3 @@ export const headingLink = style({
     },
   },
 });
-
-/**
- * ブログ・Product のカルーセル (セクションの中央に置く)
- * NOTE: island は Void が要素で包むため、左右の auto の余白で中央に寄せる (経歴のタイムラインと同じ)
- */
-export const carousel = style({ marginInline: "auto" });

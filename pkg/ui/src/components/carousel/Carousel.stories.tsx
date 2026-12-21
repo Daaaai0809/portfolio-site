@@ -37,7 +37,8 @@ const items = (count: number) =>
  * - 中央に 1 件を表示し、左右に前後の要素の端を見せる。矢印・下部のドットで移り、最後の次は最初へ戻る
  * - 5 秒ごとに自動で次へ移る。マウスを乗せている間・Tab キーでフォーカスしている間・画面外にある間は止まり、操作するとそこから数え直す
  * - OS の「視差効果を減らす」(prefers-reduced-motion) が有効なときは自動で送らず、アニメーションもしない
- * - size で全体の最大幅を指定する (sm 32rem / md 40rem (既定) / lg 48rem)。親の幅が狭いときは親に合わせて縮む
+ * - size で中央の要素の最大幅を指定する (sm 32rem / md 40rem (既定) / lg 48rem)。全体は親の幅いっぱい (中央の要素の 2.5 倍まで) に広がり、
+ * 残りの左右に前後の要素を見せる。左右の端は親の幅に合わせて透明にする
  * - 1 件のときは矢印・ドットを出さない。0 件のときは何も描画しない。ここでは並べる要素に ImageCard を使っている
  */
 const meta = {
@@ -113,6 +114,22 @@ export const Sizes: Story = {
         <div key={size}>
           <p className={s.caption}>size="{size}"</p>
           <Carousel label={`size ${size} のカルーセル`} items={items(5)} interval={0} size={size} />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+const WIDTHS = ["64rem", "48rem", "24rem"] as const;
+
+export const ParentWidths: Story = {
+  name: "親の幅に合わせる",
+  render: () => (
+    <div className={s.stack}>
+      {WIDTHS.map((width) => (
+        <div key={width} className={s.frame} style={{ maxWidth: width }}>
+          <p className={s.caption}>親の幅 {width} (size="md")</p>
+          <Carousel label={`親の幅 ${width} のカルーセル`} items={items(5)} interval={0} />
         </div>
       ))}
     </div>

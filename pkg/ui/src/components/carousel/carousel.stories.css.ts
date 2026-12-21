@@ -11,3 +11,9 @@ export const caption = style({
   fontSize: vars.fontSize.xs,
   color: vars.color.subtle,
 });
+
+/** 親の幅を示す枠 (幅は story の style 属性で指定する) */
+export const frame = style({
+  paddingBlock: space(2),
+  borderInline: `1px dashed ${vars.color.border}`,
+});

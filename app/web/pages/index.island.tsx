@@ -47,7 +47,7 @@ export default function Home({ careers, blogs }: Props) {
           ) : blogs.length === 0 ? (
             <p className={styles.message}>まだ記事がありません</p>
           ) : (
-            <BlogCarousel items={blogs} className={styles.carousel} />
+            <BlogCarousel items={blogs} />
           )}
         </section>
         <section id="products" className={styles.section} aria-labelledby="products-heading">
