@@ -1,26 +1,28 @@
 import { space, vars } from "@portfolio/ui/vars";
 import { style } from "@vanilla-extract/css";
-import { HEADER_SPACE } from "./site-header.css";
+import { HEADER_SPACE, PAGE_MAX_WIDTH, PAGE_PADDING_INLINE } from "./site-header.css";
 
 // ---- ページの枠 ----
 
-/** ブログの一覧・記事のページの枠 */
+/** ブログの一覧・記事のページの枠 (中身の幅をヘッダーの幅にそろえる) */
 export const page = style({
   display: "grid",
   alignContent: "start",
   gap: space(8),
-  width: "min(100%, 48rem)",
+  width: `min(100%, ${PAGE_MAX_WIDTH})`,
   marginInline: "auto",
-  paddingInline: space(6),
+  paddingInline: PAGE_PADDING_INLINE,
   paddingBlock: space(16),
 });
 
+/** 一覧の見出し (Home のセクションの見出しと同じく中央に置く) */
 export const pageHeading = style({
   margin: 0,
   fontSize: vars.fontSize["3xl"],
   fontWeight: vars.fontWeight.bold,
   lineHeight: vars.lineHeight.tight,
   color: vars.color.foreground,
+  textAlign: "center",
 });
 
 /** 一覧が空・読み込めなかったときのメッセージ */

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import * as styles from "../../../styles/product-list.css";
 import { ProductCard, type ProductCardItem } from "./product-card";
 
@@ -56,28 +56,37 @@ const meta = {
   title: "Product/ProductCard",
   component: ProductCard,
   args: { product: products[0] as ProductCardItem },
-  decorators: [(Story) => <div style={{ maxWidth: "22rem" }}>{Story()}</div>],
 } satisfies Meta<typeof ProductCard>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+/**
+ * カードを 1 枚で表示するときの幅
+ * NOTE: meta の decorators は story の decorators の外側を包むため、一覧 (Grid) の幅を狭めないよう story ごとに付ける
+ */
+const singleCard: Decorator = (Story) => <div style={{ maxWidth: "22rem" }}>{Story()}</div>;
+
+export const Default: Story = {
+  decorators: [singleCard],
+};
 
 export const WithoutThumbnail: Story = {
   name: "サムネイルなし",
+  decorators: [singleCard],
   args: { product: products[1] as ProductCardItem },
 };
 
 export const ManyTechnologies: Story = {
   name: "使用技術が多い",
+  decorators: [singleCard],
   args: { product: products[2] as ProductCardItem },
 };
 
-/** 一覧のグリッドに並べたとき */
+/** 一覧のグリッドに並べたとき (一覧のページ (product-list.css の page) の中身と同じ 61rem の幅) */
 export const Grid: Story = {
   name: "一覧",
-  decorators: [(Story) => <div style={{ maxWidth: "72rem" }}>{Story()}</div>],
+  decorators: [(Story) => <div style={{ maxWidth: "61rem" }}>{Story()}</div>],
   render: () => (
     <ul className={styles.grid}>
       {products.map((product) => (
