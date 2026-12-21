@@ -1,6 +1,5 @@
 # web / admin を Cloudflare Workers に deploy する
-# - develop への push は dev に deploy する
-#   production (main) は Access の設定が済んでから on.push.branches に main を足す (deploy 先の判定は main → production に対応済み)
+# - develop への push は dev、main への push (develop → main の PR のマージ) は production に deploy する
 # - 変更されたファイルから deploy するアプリを判定する (pkg/void-config/src/deploy-targets.ts)。両方のときは web → admin の順
 #   差分は、このブランチで最後に成功した deploy のコミットから取る。concurrency で待機中の実行が新しい push に置き換えられても、
 #   置き換えられた push の変更を取りこぼさないため (直前の push との差分だけでは取りこぼす)。
@@ -11,7 +10,7 @@ name: deploy
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, main]
   workflow_dispatch:
 
 permissions:

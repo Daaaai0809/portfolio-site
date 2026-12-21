@@ -38,9 +38,9 @@ const targets = {
     name: "portfolio-admin",
     domain: "admin.kabos-dev.com",
     webService: "portfolio-web",
-    // TODO: Zero Trust で Access Application を作成後に設定する
-    accessTeamDomain: "",
-    accessAud: "",
+    // NOTE: Zero Trust の Access Application (portfolio-admin)
+    accessTeamDomain: "kabos-dev.cloudflareaccess.com",
+    accessAud: "a14a02fead68dfeafcc52b6bf4c034106ddeaaeb4e774d13919d53b70113d7d1",
   },
 } satisfies Record<Target, TargetConfig>;
 
