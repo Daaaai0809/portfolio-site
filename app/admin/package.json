@@ -42,6 +42,7 @@
         "public/**",
         "vite.config.ts",
         "void.config.ts",
+        "env.ts",
         "tsconfig.json",
         "../../pkg/*/src/**",
         "../../pkg/void-config/tsconfig.app.json"
@@ -90,6 +91,7 @@
         "middleware/**",
         "vite.config.ts",
         "void.config.ts",
+        "env.ts",
         "tsconfig.json",
         "../web/src/**",
         "../../pkg/*/src/**",

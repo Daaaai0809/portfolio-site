@@ -26,6 +26,8 @@ export const TOKENS = {
   ACCESS_CONFIG: Symbol.for("ACCESS_CONFIG"),
   /** 管理画面を使ってよいアカウントのログイン名 */
   ALLOWED_LOGIN: Symbol.for("ALLOWED_LOGIN"),
+  /** GitHub API に付けるトークン (secret から読む) */
+  GITHUB_TOKEN: Symbol.for("GITHUB_TOKEN"),
   AUTHENTICATOR: Symbol.for("AUTHENTICATOR"),
   AUTH_INTERACTOR: Symbol.for("AUTH_INTERACTOR"),
   AUTH_CONTROLLER: Symbol.for("AUTH_CONTROLLER"),
