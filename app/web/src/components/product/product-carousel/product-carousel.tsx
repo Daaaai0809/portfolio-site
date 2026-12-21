@@ -1,4 +1,5 @@
 import { Carousel, ImageCard } from "@portfolio/ui/components";
+import { productPath } from "../../../lib/product-path";
 
 /** カルーセルに並べる Product (island の props にするため、シリアライズできる値だけにする) */
 export type ProductCarouselItem = {
@@ -12,9 +13,6 @@ export type ProductCarouselProps = {
   items: readonly ProductCarouselItem[];
   className?: string;
 };
-
-/** Product のページのパス (Product のページは #36) */
-export const productPath = (id: string): string => `/products/${encodeURIComponent(id)}`;
 
 /**
  * Product のカルーセル
