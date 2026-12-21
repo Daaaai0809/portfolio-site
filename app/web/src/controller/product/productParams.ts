@@ -7,7 +7,7 @@ import {
   type ProductListQueryInput,
   productListQuerySchema,
 } from "@portfolio/schema";
-import { splitSortParam } from "../../lib/list-sort";
+import { toListSortParams } from "../../lib/list-sort";
 
 /** 公開サイトの Product の一覧 (/products) の URL クエリの名前 (使用技術は `?tech=a&tech=b` で複数指定する) */
 export const PRODUCT_LIST_PARAMS = {
@@ -20,12 +20,13 @@ export const PRODUCT_LIST_PARAMS = {
 } as const;
 
 /**
- * URL クエリを一覧の検索条件にする。並び順は `sort=views:desc` (並び順のセレクトボックス) と `sort=views&order=desc` のどちらも受け付ける
+ * URL クエリを一覧の検索条件にする。並び順は `sort=views:desc` (並び順のセレクトボックス) と `sort=views&order=desc` のどちらも受け付ける。
+ * 並び順はセレクトボックスの選択肢にある組み合わせだけを受け付け、ほかは既定にする
  * (値の検証・既定値への丸めは Usecase のスキーマで行う)
  */
 export const toListQuery = (params: URLSearchParams): ProductListQueryInput => {
   const value = (name: string) => params.get(name) ?? undefined;
-  const { sort, order } = splitSortParam(
+  const { sort, order } = toListSortParams(
     value(PRODUCT_LIST_PARAMS.sort),
     value(PRODUCT_LIST_PARAMS.order),
   );

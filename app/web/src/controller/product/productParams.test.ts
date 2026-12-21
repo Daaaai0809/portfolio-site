@@ -7,14 +7,14 @@ const ID_B = "01936f1e-8a3b-7c4d-9e5f-0a1b2c3d4e60";
 describe("toListQuery", () => {
   test("公開サイトの URL クエリの名前 (q / tech) を検索条件にする", () => {
     const params = new URLSearchParams(
-      `q=void&tech=${ID_A}&tech=${ID_B}&page=2&perPage=50&sort=views&order=asc`,
+      `q=void&tech=${ID_A}&tech=${ID_B}&page=2&perPage=50&sort=publishedAt&order=asc`,
     );
     expect(toListQuery(params)).toEqual({
       keyword: "void",
       technologyIds: [ID_A, ID_B],
       page: "2",
       perPage: "50",
-      sort: "views",
+      sort: "publishedAt",
       order: "asc",
     });
   });
@@ -85,4 +85,9 @@ describe("並び順のセレクトボックスの値", () => {
     const { sort, order } = parseListQuery(new URLSearchParams("sort=title:up"));
     expect({ sort, order }).toEqual({ sort: "publishedAt", order: "desc" });
   });
+});
+
+test("選択肢にない並び順の組み合わせは既定にする", () => {
+  const { sort, order } = parseListQuery(new URLSearchParams("sort=views&order=asc"));
+  expect({ sort, order }).toEqual({ sort: "publishedAt", order: "desc" });
 });
