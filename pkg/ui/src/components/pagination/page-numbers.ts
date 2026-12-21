@@ -29,3 +29,12 @@ export const pageRange = (page: number, perPage: number, total: number) => ({
   from: total === 0 ? 0 : Math.min((page - 1) * perPage + 1, total),
   to: Math.min(page * perPage, total),
 });
+
+/**
+ * ページ番号のリンクを出すか
+ *
+ * 2 ページ以上あるとき、またはいまのページが範囲外のとき (件数が減ったあとにブックマークした後ろのページを開いたなど) に出す。
+ * 範囲外のときも、残っているページへ戻れるようにする
+ */
+export const showsPageLinks = (page: number, totalPages: number): boolean =>
+  totalPages > 1 || page > totalPages;

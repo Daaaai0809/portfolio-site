@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { pageNumbers, pageRange } from "./page-numbers";
+import { pageNumbers, pageRange, showsPageLinks } from "./page-numbers";
 
 describe("pageNumbers", () => {
   test("ページが少ないときはすべて並べる", () => {
@@ -36,5 +36,20 @@ describe("pageRange", () => {
   test("0 件・範囲外", () => {
     expect(pageRange(1, 20, 0)).toEqual({ from: 0, to: 0 });
     expect(pageRange(5, 20, 45)).toEqual({ from: 45, to: 45 });
+  });
+});
+
+describe("showsPageLinks", () => {
+  test("2 ページ以上なら出す", () => {
+    expect(showsPageLinks(1, 2)).toBe(true);
+  });
+
+  test("1 ページだけなら出さない", () => {
+    expect(showsPageLinks(1, 1)).toBe(false);
+  });
+
+  test("いまのページが範囲外なら、1 ページだけでも出す (残っているページへ戻れるようにする)", () => {
+    expect(showsPageLinks(2, 1)).toBe(true);
+    expect(pageNumbers(2, 1)).toEqual([1]);
   });
 });
