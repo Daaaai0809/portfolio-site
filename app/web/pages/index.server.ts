@@ -1,7 +1,4 @@
-import { defineHandler, defineHead, type InferProps } from "void";
+import { defineHead } from "void";
+import { PROFILE } from "../src/lib/profile";
 
-export type Props = InferProps<typeof loader>;
-
-export const loader = defineHandler((c) => ({ name: c.req.query("name") ?? "Hono" }));
-
-export const head = defineHead<Props>((_c, { name }) => ({ title: name }));
+export const head = defineHead(() => ({ title: PROFILE.name }));
