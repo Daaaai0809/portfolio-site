@@ -29,11 +29,15 @@ const userByToken = new Map<string, CacheEntry>();
  *
  * 1. CF_ACCESS_TEAM_DOMAIN の JWKS で署名を、CF_ACCESS_AUD で aud を検証する
  * 2. JWT には GitHub のログイン名が含まれないため、get-identity で GitHub の数値アカウント ID を取得する
- * 3. GitHub API でアカウント ID をログイン名に変換する
+ * 3. GitHub API (GITHUB_TOKEN を付ける) でアカウント ID をログイン名に変換する
  */
 @injectable()
 export class AccessAuthenticator implements IAuthenticator {
-  constructor(@inject(TOKENS.ACCESS_CONFIG) private readonly config: AccessConfig) {}
+  constructor(
+    @inject(TOKENS.ACCESS_CONFIG) private readonly config: AccessConfig,
+    /** GitHub API に付けるトークン */
+    @inject(TOKENS.GITHUB_TOKEN) private readonly githubToken: string,
+  ) {}
 
   async authenticate(token: string): Promise<AuthUser> {
     const cached = userByToken.get(token);
@@ -63,7 +67,7 @@ export class AccessAuthenticator implements IAuthenticator {
 
     const email = typeof payload.email === "string" ? payload.email : "";
     const githubId = await fetchGithubId(token, issuer);
-    const login = await fetchGithubLogin(githubId);
+    const login = await fetchGithubLogin(githubId, this.githubToken);
     const user = new AuthUser({ login, email });
 
     cacheUser(token, user, (payload.exp ?? 0) * 1000);

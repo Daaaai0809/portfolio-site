@@ -15,7 +15,8 @@
     ".storybook",
     ".void/*.d.ts",
     "vite.config.ts",
-    "void.config.ts"
+    "void.config.ts",
+    "env.ts"
   ],
   "exclude": ["src/**/*.test.ts"]
 }
