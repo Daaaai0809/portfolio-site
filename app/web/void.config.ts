@@ -6,10 +6,25 @@ import { defineConfig } from "void/config";
 // (未指定はローカル開発用。dev / production の deploy の確認は #77 で行う)
 type Target = "local" | "dev" | "production";
 
+type TargetConfig = {
+  name: string;
+  /** カスタムドメイン (local は使わない) */
+  domain?: string;
+  /**
+   * Cloudflare Access で保護するか。保護する環境は Access を経由しない経路を作らないため、
+   * workers.dev / Preview URL を無効にしてカスタムドメインだけで配信する
+   */
+  accessProtected: boolean;
+  database: string;
+  databaseId: string;
+  bucket: string;
+  assetsBaseUrl: string;
+};
+
 const targets = {
   local: {
     name: "portfolio-web",
-    domain: undefined,
+    accessProtected: false,
     database: "portfolio",
     // NOTE: ローカル用の識別子。実際の ID は dev / production に設定する
     databaseId: "portfolio-local",
@@ -19,8 +34,9 @@ const targets = {
   },
   dev: {
     name: "portfolio-web-dev",
-    // NOTE: dev は workers.dev の URL を使う
-    domain: undefined,
+    // NOTE: Zero Trust の Access Application (portfolio-web-dev) で保護する。認証要素は admin と同じ (GitHub IdP)
+    domain: "dev-web.kabos-dev.com",
+    accessProtected: true,
     database: "portfolio-dev",
     databaseId: "77bfa934-37a7-49cc-9de9-71de0168b121",
     bucket: "portfolio-assets-dev",
@@ -30,13 +46,14 @@ const targets = {
   production: {
     name: "portfolio-web",
     domain: "kabos-dev.com",
+    accessProtected: false,
     database: "portfolio",
     databaseId: "8cfbc278-174e-4af9-ba10-a837b15dd897",
     bucket: "portfolio-assets",
     // NOTE: R2 (portfolio-assets) のカスタムドメイン
     assetsBaseUrl: "https://cdn.kabos-dev.com",
   },
-} satisfies Record<Target, unknown>;
+} satisfies Record<Target, TargetConfig>;
 
 const targetName = process.env.PORTFOLIO_ENV ?? "local";
 if (!Object.hasOwn(targets, targetName)) {
@@ -44,7 +61,7 @@ if (!Object.hasOwn(targets, targetName)) {
     `PORTFOLIO_ENV は local / dev / production のいずれかにしてください: ${targetName}`,
   );
 }
-const target = targets[targetName as Target];
+const target: TargetConfig = targets[targetName as Target];
 
 export default defineConfig({
   head: {
@@ -73,6 +90,8 @@ export default defineConfig({
     account_id: "86d8f545823c67dcd13d89657854d6ad",
     name: target.name,
     observability: { enabled: true },
+    // NOTE: Access で保護しない環境 (local / production) は workers.dev / Preview URL の設定を変えない
+    ...(target.accessProtected ? { workers_dev: false, preview_urls: false } : {}),
     routes: target.domain ? [{ pattern: target.domain, custom_domain: true }] : [],
     d1_databases: [
       {
