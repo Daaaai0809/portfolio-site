@@ -31,6 +31,8 @@
     "start:admin": "wireit",
     "storybook": "wireit",
     "build:storybook": "wireit",
+    "storybook:web": "wireit",
+    "build:storybook:web": "wireit",
     "db:generate": "bun run --cwd app/web generate",
     "db:migrate:local": "wireit"
   },
@@ -105,6 +107,16 @@
     "build:storybook": {
       "dependencies": [
         "./pkg/ui:build:storybook"
+      ]
+    },
+    "storybook:web": {
+      "dependencies": [
+        "./app/web:storybook"
+      ]
+    },
+    "build:storybook:web": {
+      "dependencies": [
+        "./app/web:build:storybook"
       ]
     },
     "db:migrate:local": {
