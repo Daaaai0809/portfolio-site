@@ -1,5 +1,5 @@
 import { space, vars } from "@portfolio/ui/vars";
-import { style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 
 /** 画面の上端からヘッダーまでの余白 */
 const HEADER_TOP = space(3);
@@ -81,7 +81,33 @@ export const logo = style({
   },
 });
 
-export const nav = style({ flexShrink: 0 });
+export const nav = style({
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: space(2),
+  "@media": {
+    "(max-width: 30rem)": { gap: 0 },
+  },
+});
+
+/** メニューの右端のテーマの切り替え (リンクとの間に区切り線を入れる) */
+export const themeToggle = style({
+  display: "flex",
+  alignItems: "center",
+  paddingInlineStart: space(3),
+  paddingInlineEnd: space(2),
+  borderInlineStart: `1px solid color-mix(in oklab, ${vars.color.border} 70%, transparent)`,
+  "@media": {
+    // NOTE: 狭い画面ではロゴの幅を残すため、区切り線を出さずに詰める
+    "(max-width: 30rem)": { paddingInline: space(1), borderInlineStart: "none" },
+  },
+});
+
+// NOTE: 狭い画面では、アイコンとスイッチの間の余白を詰める
+globalStyle(`${themeToggle} label`, {
+  "@media": { "(max-width: 30rem)": { gap: space(1.5) } },
+});
 
 export const navList = style({
   display: "flex",
@@ -111,7 +137,7 @@ export const navLink = style({
     ...focusRing,
   },
   "@media": {
-    "(max-width: 30rem)": { paddingInline: space(2), fontSize: vars.fontSize.xs },
+    "(max-width: 30rem)": { paddingInline: space(1.5), fontSize: vars.fontSize.xs },
     "(prefers-reduced-motion: reduce)": { transition: "none" },
   },
 });
