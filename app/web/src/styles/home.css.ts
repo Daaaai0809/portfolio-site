@@ -40,3 +40,23 @@ export const message = style({
  *       (justify-items: center だと包む要素が中身の幅に縮み、カードの文が短いとタイムラインも細くなる)
  */
 export const timeline = style({ width: "min(100%, 48rem)", marginInline: "auto" });
+
+/** 見出しから一覧 (/blog など) へのリンク */
+export const headingLink = style({
+  color: "inherit",
+  textDecoration: "none",
+  textUnderlineOffset: "0.2em",
+  selectors: {
+    "&:hover": { textDecoration: "underline" },
+    "&:focus-visible": {
+      outline: `2px solid ${vars.color.ring}`,
+      outlineOffset: "2px",
+    },
+  },
+});
+
+/**
+ * ブログ・Product のカルーセル (セクションの中央に置く)
+ * NOTE: island は Void が要素で包むため、左右の auto の余白で中央に寄せる (経歴のタイムラインと同じ)
+ */
+export const carousel = style({ marginInline: "auto" });
