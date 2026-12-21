@@ -192,6 +192,14 @@ cd app/admin && bun run deploy:dev
   cd app/admin && read -rs CF_ACCESS_CLIENT_ID && read -rs CF_ACCESS_CLIENT_SECRET && export CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET CF_ACCESS_READINESS_ORIGIN=https://dev-admin.kabos-dev.com && bun run deploy:dev
   ```
 
+- workers.dev を無効にした Worker を初めてカスタムドメインで配信するとき (新しい環境を作るとき・既存の Worker の workers.dev を無効にするとき) は、deploy の前にカスタムドメインを Worker に付けておく
+  - Void はカスタムドメインを readiness の確認が通った後に付けるため、まだカスタムドメインがないと DNS を引けず、readiness が `fetch failed` で失敗する (失敗したバージョンは有効にならず、前のバージョンに戻る)
+  - 手順
+    1. Zero Trust に Access Application を作成する (公開されないよう、カスタムドメインを付ける前に作る)
+    2. Cloudflare ダッシュボードの Workers & Pages → 対象の Worker → ドメイン → 「ドメインを追加」で、カスタムドメインを追加する (`void domain add` は Void のホスティング用のため使えない)
+    3. deploy する (CI なら失敗した実行を再実行する)
+  - 2 回目以降はカスタムドメインがあるため不要
+
 ### 自動 deploy (GitHub Actions)
 
 `.github/workflows/deploy.yml` が push に応じて deploy する。
