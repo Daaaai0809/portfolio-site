@@ -1,4 +1,5 @@
 import { Carousel, ImageCard } from "@portfolio/ui/components";
+import { blogPath } from "../shared/blog-path";
 
 /** カルーセルに並べるブログ記事 (island の props にするため、シリアライズできる値だけにする) */
 export type BlogCarouselItem = {
@@ -12,9 +13,6 @@ export type BlogCarouselProps = {
   items: readonly BlogCarouselItem[];
   className?: string;
 };
-
-/** 記事のページのパス (記事のページは #30) */
-export const blogPath = (id: string): string => `/blog/${encodeURIComponent(id)}`;
 
 /**
  * ブログ記事のカルーセル

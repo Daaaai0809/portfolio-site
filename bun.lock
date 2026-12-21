@@ -45,6 +45,7 @@
       "name": "@portfolio/web",
       "dependencies": {
         "@cf-wasm/og": "^0.8.1",
+        "@portfolio/markdown": "workspace:*",
         "@portfolio/schema": "workspace:*",
         "@portfolio/ui": "workspace:*",
         "@vanilla-extract/css": "^1.21.3",

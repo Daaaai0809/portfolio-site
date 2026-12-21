@@ -1,0 +1,35 @@
+import {
+  type BlogListQuery,
+  type BlogListQueryInput,
+  blogListQuerySchema,
+} from "@portfolio/schema";
+
+/** 公開サイトのブログの一覧 (/blog) の URL クエリの名前 (タグは `?tag=a&tag=b` で複数指定する) */
+export const BLOG_LIST_PARAMS = {
+  keyword: "q",
+  tag: "tag",
+  page: "page",
+  perPage: "perPage",
+  sort: "sort",
+  order: "order",
+} as const;
+
+/**
+ * URL クエリを一覧の検索条件にする (値の検証・既定値への丸めは Usecase のスキーマで行う)
+ * NOTE: 公開状態の絞り込みは公開サイトでは使わないため読まない
+ */
+export const toListQuery = (params: URLSearchParams): BlogListQueryInput => {
+  const value = (name: string) => params.get(name) ?? undefined;
+  return {
+    keyword: value(BLOG_LIST_PARAMS.keyword),
+    tagIds: params.getAll(BLOG_LIST_PARAMS.tag),
+    page: value(BLOG_LIST_PARAMS.page),
+    perPage: value(BLOG_LIST_PARAMS.perPage),
+    sort: value(BLOG_LIST_PARAMS.sort) as BlogListQueryInput["sort"],
+    order: value(BLOG_LIST_PARAMS.order) as BlogListQueryInput["order"],
+  };
+};
+
+/** URL クエリを既定値に丸めた検索条件にする (画面のフォームの初期値に使う。不正な値は既定値になる) */
+export const parseListQuery = (params: URLSearchParams): BlogListQuery =>
+  blogListQuerySchema.parse(toListQuery(params));
