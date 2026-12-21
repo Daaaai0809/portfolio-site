@@ -1,5 +1,5 @@
 import { space, vars } from "@portfolio/ui/vars";
-import { style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 import { HEADER_SPACE, PAGE_MAX_WIDTH, PAGE_PADDING_INLINE } from "./site-header.css";
 
 // ---- ページの枠 ----
@@ -139,11 +139,23 @@ export const list = style({
   borderTop: `1px solid ${vars.color.border}`,
 });
 
+/**
+ * 一覧の 1 件 (記事全体をクリックで記事へ移れるようにする)
+ * NOTE: タグはタグの一覧へのリンクのため、記事全体を <a> で包まず、タイトルのリンク (itemLink) の ::after を記事全体に広げる
+ */
 export const item = style({
+  position: "relative",
   display: "grid",
   gap: space(2),
   paddingBlock: space(5),
+  paddingInline: space(4),
   borderBottom: `1px solid ${vars.color.border}`,
+  transitionProperty: "background-color",
+  transitionDuration: "200ms",
+  transitionTimingFunction: "ease-out",
+  selectors: {
+    "&:hover": { backgroundColor: vars.color.surfaceHover },
+  },
 });
 
 export const itemTitle = style({
@@ -156,9 +168,15 @@ export const itemTitle = style({
 export const itemLink = style({
   color: vars.color.foreground,
   textDecoration: "none",
+  transitionProperty: "color",
+  transitionDuration: "200ms",
+  transitionTimingFunction: "ease-out",
   selectors: {
-    "&:hover": { color: vars.color.link, textDecoration: "underline" },
-    "&:focus-visible": { outline: `2px solid ${vars.color.ring}`, outlineOffset: "2px" },
+    // リンクの範囲を記事全体に広げる
+    "&::after": { content: '""', position: "absolute", inset: 0 },
+    [`${item}:hover &`]: { color: vars.color.link },
+    "&:focus-visible": { outline: "none" },
+    "&:focus-visible::after": { outline: `2px solid ${vars.color.ring}`, outlineOffset: "-2px" },
   },
 });
 
@@ -170,6 +188,9 @@ export const itemFooter = style({
   justifyContent: "space-between",
   gap: `${space(2)} ${space(4)}`,
 });
+
+// タグのリンクだけを記事全体に広げたリンク (itemLink の ::after) より前に出し、タグをクリックできるようにする
+globalStyle(`${itemFooter} a`, { position: "relative", zIndex: 1 });
 
 /** 投稿日・編集日・閲覧数の並び */
 export const meta = style({
