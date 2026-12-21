@@ -43,7 +43,7 @@ export default function Home({ careers }: Props) {
       </section>
       <section id="products" className={styles.section} aria-labelledby="products-heading">
         <h2 id="products-heading" className={styles.heading}>
-          Products
+          Product
         </h2>
       </section>
       <HomeScroll profileId={PROFILE_ID} careerId={CAREER_ID} />
