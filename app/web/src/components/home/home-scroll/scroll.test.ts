@@ -1,34 +1,71 @@
 import { describe, expect, test } from "bun:test";
 import { decideHomeScroll, keyToDirection, swipeDirection } from "./scroll";
 
-const careerTop = 800;
 const none = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
 
+/** プロフィールが画面ちょうどの高さ (800px) のレイアウト */
+const fit = (scrollY: number) => ({
+  scrollY,
+  viewportHeight: 800,
+  profileTop: 0,
+  profileBottom: 800,
+  careerTop: 800,
+});
+
+/** プロフィールが画面 (600px) より高い (1000px) レイアウト */
+const tall = (scrollY: number) => ({
+  scrollY,
+  viewportHeight: 600,
+  profileTop: 0,
+  profileBottom: 1000,
+  careerTop: 1000,
+});
+
 describe("decideHomeScroll", () => {
-  test("プロフィールの最上部で下方向なら経歴へ", () => {
-    expect(decideHomeScroll(0, careerTop, "down")).toBe("career");
+  test("プロフィールの最上部で下方向なら経歴の最上部へ", () => {
+    expect(decideHomeScroll(fit(0), "down")).toBe(800);
   });
 
-  test("プロフィールの途中 (経歴の最上部より上) で下方向なら経歴へ", () => {
-    expect(decideHomeScroll(400, careerTop, "down")).toBe("career");
+  test("プロフィールの途中 (経歴の最上部より上) で下方向なら経歴の最上部へ", () => {
+    expect(decideHomeScroll(fit(400), "down")).toBe(800);
   });
 
-  test("経歴の最上部で上方向ならプロフィールへ", () => {
-    expect(decideHomeScroll(careerTop, careerTop, "up")).toBe("profile");
-    expect(decideHomeScroll(careerTop + 1.5, careerTop, "up")).toBe("profile");
+  test("経歴の最上部で上方向ならプロフィールの最上部へ", () => {
+    expect(decideHomeScroll(fit(800), "up")).toBe(0);
+    expect(decideHomeScroll(fit(801.5), "up")).toBe(0);
   });
 
   test("経歴の最上部で下方向は通常のスクロール", () => {
-    expect(decideHomeScroll(careerTop, careerTop, "down")).toBeUndefined();
+    expect(decideHomeScroll(fit(800), "down")).toBeUndefined();
   });
 
   test("経歴より下では通常のスクロール", () => {
-    expect(decideHomeScroll(careerTop + 200, careerTop, "up")).toBeUndefined();
-    expect(decideHomeScroll(careerTop + 200, careerTop, "down")).toBeUndefined();
+    expect(decideHomeScroll(fit(1000), "up")).toBeUndefined();
+    expect(decideHomeScroll(fit(1000), "down")).toBeUndefined();
   });
 
   test("プロフィールで上方向は通常のスクロール", () => {
-    expect(decideHomeScroll(0, careerTop, "up")).toBeUndefined();
+    expect(decideHomeScroll(fit(0), "up")).toBeUndefined();
+  });
+
+  describe("プロフィールが画面より高いとき", () => {
+    test("プロフィールの下端が画面に入るまでは、下方向も通常のスクロール", () => {
+      expect(decideHomeScroll(tall(0), "down")).toBeUndefined();
+      expect(decideHomeScroll(tall(300), "down")).toBeUndefined();
+    });
+
+    test("プロフィールの下端が画面に入ったら、下方向で経歴の最上部へ", () => {
+      expect(decideHomeScroll(tall(400), "down")).toBe(1000);
+      expect(decideHomeScroll(tall(700), "down")).toBe(1000);
+    });
+
+    test("経歴の最上部で上方向なら、プロフィールの最後の 1 画面へ", () => {
+      expect(decideHomeScroll(tall(1000), "up")).toBe(400);
+    });
+
+    test("プロフィールの途中で上方向は通常のスクロール", () => {
+      expect(decideHomeScroll(tall(400), "up")).toBeUndefined();
+    });
   });
 });
 

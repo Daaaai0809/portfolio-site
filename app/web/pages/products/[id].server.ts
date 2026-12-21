@@ -6,6 +6,7 @@ import type { LinkCardController } from "../../src/controller/linkCard/linkCardC
 import type { ProductController } from "../../src/controller/product/productController";
 import { createContainer } from "../../src/di/container";
 import { TOKENS } from "../../src/di/tokens";
+import { getLinkCardsInChunks } from "../../src/lib/link-cards";
 import { PROFILE } from "../../src/lib/profile";
 
 export const loader = defineHandler(async (c) => {
@@ -21,12 +22,13 @@ export const loader = defineHandler(async (c) => {
     return { product: null, linkCards: {} satisfies LinkCards };
   }
 
-  // NOTE: 概要の「URL だけの行」のリンクカードの OGP。取得できなくても URL / ホスト名だけのリンクカードで表示する
-  const urls = extractLinkCardUrls(product.data.summary);
-  const linkCards =
-    urls.length > 0
-      ? await container.get<LinkCardController>(TOKENS.LINK_CARD_CONTROLLER).getLinkCards(urls)
-      : undefined;
+  // NOTE: 概要の「URL だけの行」のリンクカードの OGP。1 回の取得の上限ごとに分けて取得する
+  //       取得できなかった URL は URL / ホスト名だけのリンクカードで表示する
+  const linkCardController = container.get<LinkCardController>(TOKENS.LINK_CARD_CONTROLLER);
+  const linkCards = await getLinkCardsInChunks(
+    (urls) => linkCardController.getLinkCards(urls),
+    extractLinkCardUrls(product.data.summary),
+  );
 
   const { id, title, thumbnailUrl, technologies, publishedAt, updatedAt, views, summary } =
     product.data;
@@ -42,7 +44,7 @@ export const loader = defineHandler(async (c) => {
       views,
       summary,
     } satisfies ProductDetailItem,
-    linkCards: linkCards?.ok ? linkCards.data : ({} satisfies LinkCards),
+    linkCards,
   };
 });
 

@@ -22,8 +22,9 @@ const isInteractive = (target: EventTarget | null) =>
 /**
  * Home のプロフィール ⇄ 経歴の自動スクロール (画面には何も表示しない)
  *
- * - プロフィールが表示されているときの下方向の入力 (ホイール・タッチ・キーボード) で、経歴の最上部までスクロールする
- * - 経歴の最上部にいるときの上方向の入力で、プロフィールの最上部までスクロールする
+ * - プロフィールの下端が画面に入っているときの下方向の入力 (ホイール・タッチ・キーボード) で、経歴の最上部までスクロールする
+ * - 経歴の最上部にいるときの上方向の入力で、プロフィールの最後の 1 画面 (画面に収まるならプロフィールの最上部) までスクロールする
+ * - プロフィールが画面より高いときは、プロフィールの下端が画面に入るまで通常どおりスクロールする
  * - それ以外の位置では何もしない (通常どおりスクロールする)
  * - prefers-reduced-motion: reduce のときはスムーズスクロールせずに即時に移動する
  *
@@ -43,8 +44,16 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
     /** 今のスワイプで自動スクロールした (指を離すまで、残りの移動を止める) */
     let swipeHandled = false;
 
-    const careerTop = () => career.getBoundingClientRect().top + window.scrollY;
-    const profileTop = () => profile.getBoundingClientRect().top + window.scrollY;
+    const layout = () => {
+      const profileRect = profile.getBoundingClientRect();
+      return {
+        scrollY: window.scrollY,
+        viewportHeight: window.innerHeight,
+        profileTop: profileRect.top + window.scrollY,
+        profileBottom: profileRect.bottom + window.scrollY,
+        careerTop: career.getBoundingClientRect().top + window.scrollY,
+      };
+    };
     const locked = () => performance.now() < lockedUntil;
 
     const onScrollEnd = () => {
@@ -66,9 +75,9 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
     /** 入力の向きに応じて自動スクロールする。既定のスクロールを止めるべきときは true */
     const handle = (direction: ScrollDirection): boolean => {
       if (locked()) return true;
-      const target = decideHomeScroll(window.scrollY, careerTop(), direction);
-      if (!target) return false;
-      scrollTo(target === "career" ? careerTop() : profileTop());
+      const top = decideHomeScroll(layout(), direction);
+      if (top === undefined) return false;
+      scrollTo(top);
       return true;
     };
 
