@@ -11,12 +11,16 @@ import type {
 } from "../../usecase/blog";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
-type BlogMethod = "list" | "get" | "create" | "update" | "delete";
+type BlogMethod = "list" | "get" | "getPublishedSummary" | "create" | "update" | "delete";
 
-/** 公開サイトは一覧と詳細の取得のみ。それ以外は admin (AdminService) からのみ呼び出せる */
+/**
+ * 公開サイトは一覧と詳細の取得、公開済みの概要 (OGP 画像のルート) の取得のみ。
+ * それ以外は admin (AdminService) からのみ呼び出せる
+ */
 const PERMISSIONS: Permissions<BlogMethod> = {
   list: ["public", "admin"],
   get: ["public", "admin"],
+  getPublishedSummary: ["public"],
   create: ["admin"],
   update: ["admin"],
   delete: ["admin"],
@@ -47,6 +51,11 @@ export class BlogController extends BaseController<BlogMethod> {
     return this.valid("get", () =>
       this.audience === "admin" ? this.interactor.get(id) : this.interactor.getPublished(id, view),
     );
+  }
+
+  /** 公開済みのブログの概要。閲覧数は増やさない (/blog/:id/og.png のルートで、公開中の確認とタイトル・編集日の取得に使う) */
+  getPublishedSummary(id: string): Promise<Result<BlogSummaryOutput>> {
+    return this.valid("getPublishedSummary", () => this.interactor.getPublishedSummary(id));
   }
 
   create(input: BlogContentInput): Promise<Result<BlogOutput>> {

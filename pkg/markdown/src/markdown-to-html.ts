@@ -16,7 +16,8 @@ import { sanitizeSchema } from "./sanitize-schema";
 
 // NOTE: rehype-sanitize の後に KaTeX・ハイライト・見出し ID を付ける。
 //       これらが生成するマークアップ (KaTeX の inline style や MathML) は信頼できるため、sanitize で落とさないよう後段に置く
-const processor = unified()
+/** Markdown → HTML の変換 (目次の見出しの取り出し (headings.ts) でも同じ変換を使う) */
+export const markdownProcessor = unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkMath)
@@ -44,4 +45,5 @@ const processor = unified()
  * YouTube の動画の URL だけの行は埋め込み (iframe)、画像の記法で書いた動画のファイル (mp4 / webm) は <video> になる。
  * 画像は押すと拡大表示する (ダイアログは本文の末尾に置く)
  */
-export const markdownToHtml = (markdown: string): string => String(processor.processSync(markdown));
+export const markdownToHtml = (markdown: string): string =>
+  String(markdownProcessor.processSync(markdown));

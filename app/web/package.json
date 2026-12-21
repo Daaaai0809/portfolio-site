@@ -17,7 +17,9 @@
     "deploy:dev": "wireit",
     "deploy:prod": "wireit",
     "void:dev": "bun ../../pkg/void-config/src/void-env.ts dev",
-    "void:prod": "bun ../../pkg/void-config/src/void-env.ts production"
+    "void:prod": "bun ../../pkg/void-config/src/void-env.ts production",
+    "storybook": "wireit",
+    "build:storybook": "wireit"
   },
   "wireit": {
     "dev": {
@@ -97,6 +99,7 @@
         "void.config.ts",
         "drizzle.config.ts",
         "tsconfig.json",
+        ".storybook/**",
         "../../pkg/*/src/**",
         "../../pkg/void-config/tsconfig.app.json"
       ],
@@ -127,10 +130,33 @@
     },
     "deploy:prod": {
       "command": "bun ../../pkg/void-config/src/void-env.ts production deploy --platform cloudflare"
+    },
+    "storybook": {
+      "#comment": "web 特有のコンポーネント (src/components) の Storybook。Void のプラグインを含む vite.config.ts は読まず、.storybook/vite.config.ts を使う",
+      "command": "storybook dev --port 6007 --no-open",
+      "service": {
+        "readyWhen": {
+          "lineMatches": "Local:"
+        }
+      }
+    },
+    "build:storybook": {
+      "command": "storybook build --output-dir storybook-static",
+      "files": [
+        "src/**",
+        "public/**",
+        ".storybook/**",
+        "tsconfig.json",
+        "../../pkg/*/src/**"
+      ],
+      "output": [
+        "storybook-static/**"
+      ]
     }
   },
   "dependencies": {
     "@cf-wasm/og": "^0.8.1",
+    "@portfolio/markdown": "workspace:*",
     "@portfolio/schema": "workspace:*",
     "@portfolio/ui": "workspace:*",
     "@vanilla-extract/css": "^1.21.3",
@@ -146,12 +172,16 @@
   },
   "devDependencies": {
     "@portfolio/void-config": "workspace:*",
+    "@storybook/addon-a11y": "^11.0.6",
+    "@storybook/addon-docs": "^11.0.6",
+    "@storybook/react-vite": "^11.0.6",
     "@types/bun": "^1.4.5",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "drizzle-kit": "^0.31.11",
     "miniflare": "^5.20261208.1",
+    "storybook": "^11.0.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   }
