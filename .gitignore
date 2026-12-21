@@ -26,3 +26,13 @@ dist/
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# storybook
+storybook-static/
+*storybook.log
+
+# void (自動生成されるファイル。環境ごとの void.lock.<env>.json はコミットし、実行中だけ置く void.lock.json は含めない)
+.void/
+void.lock.json
+.cloudflare/
+.void-wrangler.jsonc

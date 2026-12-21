@@ -1,0 +1,244 @@
+import { WorkerEntrypoint } from "cloudflare:workers";
+import type { WebBindings } from "../bindings";
+import type { BlogController } from "../controller/blog/blogController";
+import type { CareerController } from "../controller/career/careerController";
+import type { HealthController } from "../controller/health/healthController";
+import type { LinkCardController } from "../controller/linkCard/linkCardController";
+import type { MediaController } from "../controller/media/mediaController";
+import type { ProductController } from "../controller/product/productController";
+import type { TagController } from "../controller/tag/tagController";
+import type { TechnologyController } from "../controller/technology/technologyController";
+import { createContainer } from "../di/container";
+import { TOKENS } from "../di/tokens";
+import type {
+  BlogInput,
+  BlogListQueryInput,
+  CareerInput,
+  CareerReorderInput,
+  ImageUploadInput,
+  MediaUploadInput,
+  ProductInput,
+  ProductListQueryInput,
+  TagInput,
+  TechnologyInput,
+} from "@portfolio/schema";
+
+// NOTE: Admin Worker 専用の RPC エントリポイント。Service Binding (PORTFOLIO_WEB) 経由でのみ呼び出され、公開ルートからは到達しない
+// 各メソッドは DI コンテナ (audience: "admin") の Controller を呼び出す薄い入り口。例外を投げずに Result を返す
+// 機能を追加したら、そのメソッドをここに追加する
+export class AdminService extends WorkerEntrypoint<WebBindings> {
+  // NOTE: # の private メソッドは RPC として公開されない。WorkerEntrypoint の ctx (ExecutionContext) と名前が衝突しないようにする
+  #careers(): CareerController {
+    return createContainer(this.env, "admin").get<CareerController>(TOKENS.CAREER_CONTROLLER);
+  }
+
+  #blogs(): BlogController {
+    return createContainer(this.env, "admin").get<BlogController>(TOKENS.BLOG_CONTROLLER);
+  }
+
+  #tags(): TagController {
+    return createContainer(this.env, "admin").get<TagController>(TOKENS.TAG_CONTROLLER);
+  }
+
+  #products(): ProductController {
+    return createContainer(this.env, "admin").get<ProductController>(TOKENS.PRODUCT_CONTROLLER);
+  }
+
+  #technologies(): TechnologyController {
+    return createContainer(this.env, "admin").get<TechnologyController>(
+      TOKENS.TECHNOLOGY_CONTROLLER,
+    );
+  }
+
+  #media(): MediaController {
+    return createContainer(this.env, "admin").get<MediaController>(TOKENS.MEDIA_CONTROLLER);
+  }
+
+  #health(): HealthController {
+    return createContainer(this.env, "admin").get<HealthController>(TOKENS.HEALTH_CONTROLLER);
+  }
+
+  #linkCards(): LinkCardController {
+    return createContainer(this.env, "admin").get<LinkCardController>(TOKENS.LINK_CARD_CONTROLLER);
+  }
+
+  /** 疎通確認 (D1 への接続も確認する) */
+  async ping() {
+    return this.#health().check();
+  }
+
+  /** 画像を R2 に保存し、キーと配信 URL を返す */
+  async uploadImage(input: ImageUploadInput) {
+    return this.#media().uploadImage(input);
+  }
+
+  /**
+   * メディア (画像・動画) を R2 に保存し、キーと配信 URL を返す (ブログの本文に挿入する画像・動画)
+   * NOTE: 中身は ReadableStream で受け取る (RPC の 1 回の上限 32 MiB を超える動画も送れるようにする)
+   */
+  async uploadMedia(input: MediaUploadInput) {
+    return this.#media().uploadMedia(input);
+  }
+
+  /** R2 から画像を削除する (差し替え・削除時に古い画像を消す) */
+  async deleteImage(key: string | null) {
+    return this.#media().deleteImage(key);
+  }
+
+  /** Markdown のリンクカード (URL だけの行) の OGP を取得する (エディタのプレビュー用) */
+  async getLinkCards(urls: string[]) {
+    return this.#linkCards().getLinkCards(urls);
+  }
+
+  /** 経歴の一覧 (表示順) */
+  async listCareers() {
+    return this.#careers().list();
+  }
+
+  /** 経歴の詳細 */
+  async getCareer(id: string) {
+    return this.#careers().get(id);
+  }
+
+  /** 経歴を作成する (表示順は末尾)。アイコンは先に uploadImage (種別 careers) で保存し、そのキーを渡す */
+  async createCareer(input: CareerInput) {
+    return this.#careers().create(input);
+  }
+
+  /** 経歴を編集する (すべての項目を置き換える)。アイコンを差し替え・削除したら古い画像も R2 から削除する */
+  async updateCareer(id: string, input: CareerInput) {
+    return this.#careers().update(id, input);
+  }
+
+  /** 経歴を物理削除する (アイコンも R2 から削除する) */
+  async deleteCareer(id: string) {
+    return this.#careers().delete(id);
+  }
+
+  /** 経歴を並べ替える。表示順に並べたすべての経歴の ID を渡す */
+  async reorderCareers(ids: CareerReorderInput) {
+    return this.#careers().reorder(ids);
+  }
+
+  /** タグの一覧 (タグ名の順) と、タグごとのブログの件数 (下書きを含む) */
+  async listTags() {
+    return this.#tags().list();
+  }
+
+  /** タグの詳細と、紐づくブログの件数 (下書きを含む)。削除の確認に使う */
+  async getTag(id: string) {
+    return this.#tags().get(id);
+  }
+
+  /** タグを作成する。タグ名が重複したら CONFLICT */
+  async createTag(input: TagInput) {
+    return this.#tags().create(input);
+  }
+
+  /** タグ名を変更する。ほかのタグと重複したら CONFLICT */
+  async updateTag(id: string, input: TagInput) {
+    return this.#tags().update(id, input);
+  }
+
+  /** タグを物理削除する (ブログとの紐づけも消える。ブログは残る) */
+  async deleteTag(id: string) {
+    return this.#tags().delete(id);
+  }
+
+  /** 使用技術の一覧 (技術名の順) と、技術ごとの Product の件数 (下書きを含む)。アイコンの URL は解決済み */
+  async listTechnologies() {
+    return this.#technologies().list();
+  }
+
+  /** 使用技術の詳細と、紐づく Product の件数 (下書きを含む)。削除の確認に使う */
+  async getTechnology(id: string) {
+    return this.#technologies().get(id);
+  }
+
+  /** 使用技術を作成する。技術名が重複したら CONFLICT。アイコンは先に uploadImage (種別 technologies) で保存し、そのキーを渡す */
+  async createTechnology(input: TechnologyInput) {
+    return this.#technologies().create(input);
+  }
+
+  /** 使用技術を編集する (すべての項目を置き換える)。アイコンを差し替え・削除したら古い画像も R2 から削除する */
+  async updateTechnology(id: string, input: TechnologyInput) {
+    return this.#technologies().update(id, input);
+  }
+
+  /** 使用技術を物理削除する (Product との紐づけも消える。Product は残る)。アイコンも R2 から削除する */
+  async deleteTechnology(id: string) {
+    return this.#technologies().delete(id);
+  }
+
+  /** Product の一覧 (下書きを含む)。タイトルの部分一致・使用技術の AND・状態・ソート・ページネーション */
+  async listProducts(query: ProductListQueryInput = {}) {
+    return this.#products().list(query);
+  }
+
+  /** Product の詳細 (下書きを含む。閲覧数は増やさない) */
+  async getProduct(id: string) {
+    return this.#products().get(id);
+  }
+
+  /**
+   * Product を作成する。公開状態で作るなら作成日時を投稿日にする
+   * 使用技術は既存の ID (technologyIds) と新しい技術名 (newTechnologyNames) で指定する。新しい技術名はその場で登録する
+   * サムネイルは先に uploadImage (種別 products) で保存し、そのキーを渡す
+   */
+  async createProduct(input: ProductInput) {
+    return this.#products().create(input);
+  }
+
+  /** Product を編集する (すべての項目と使用技術を置き換える)。サムネイルを差し替え・削除したら古い画像も R2 から削除する */
+  async updateProduct(id: string, input: ProductInput) {
+    return this.#products().update(id, input);
+  }
+
+  /** Product を物理削除する (使用技術との紐づけも消える。使用技術は残る)。サムネイルも R2 から削除する */
+  async deleteProduct(id: string) {
+    return this.#products().delete(id);
+  }
+
+  /** ブログの一覧 (下書きを含む)。タイトルの部分一致・タグの AND・状態・ソート・ページネーション */
+  async listBlogs(query: BlogListQueryInput = {}) {
+    return this.#blogs().list(query);
+  }
+
+  /** ブログの詳細 (下書きを含む。閲覧数は増やさない) */
+  async getBlog(id: string) {
+    return this.#blogs().get(id);
+  }
+
+  /** ブログを作成する。公開状態で作るなら作成日時を投稿日にする */
+  async createBlog(input: BlogInput) {
+    return this.#blogs().create(input);
+  }
+
+  /** ブログを編集する (すべての項目とタグを置き換える)。初めて公開するときはその日時を投稿日にする */
+  async updateBlog(id: string, input: BlogInput) {
+    return this.#blogs().update(id, input);
+  }
+
+  /** ブログを物理削除する (タグとの紐づけも消える) */
+  async deleteBlog(id: string) {
+    return this.#blogs().delete(id);
+  }
+}
+
+export type { BlogOutput as Blog, BlogSummaryOutput as BlogSummary } from "../usecase/blog";
+export type { CareerOutput as Career } from "../usecase/career";
+export type {
+  ProductOutput as Product,
+  ProductSummaryOutput as ProductSummary,
+  ProductTechnologyOutput as ProductTechnology,
+} from "../usecase/product";
+export type { TagOutput as Tag, TagWithBlogCountOutput as TagWithBlogCount } from "../usecase/tag";
+export type {
+  TechnologyOutput as Technology,
+  TechnologyWithProductCountOutput as TechnologyWithProductCount,
+} from "../usecase/technology";
+export type { HealthOutput as HealthStatus } from "../usecase/health";
+export type {
+  UploadedImageOutput as UploadedImage,
+  UploadedMediaOutput as UploadedMedia,
+} from "../usecase/media";

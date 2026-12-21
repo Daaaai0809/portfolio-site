@@ -1,10 +1,20 @@
 {
   "name": "portfolio-site",
   "private": true,
-  "workspaces": [
-    "app/*",
-    "pkg/*"
-  ],
+  "workspaces": {
+    "packages": [
+      "app/*",
+      "pkg/*"
+    ],
+    "catalog": {
+      "void": "1.17.1",
+      "@void/react": "1.17.1",
+      "react": "^19.3.1",
+      "react-dom": "^19.3.1",
+      "@types/react": "^19.2.0",
+      "@types/react-dom": "^19.2.0"
+    }
+  },
   "type": "module",
   "scripts": {
     "lint": "wireit",
@@ -12,13 +22,18 @@
     "format": "wireit",
     "format:check": "wireit",
     "typecheck": "wireit",
+    "test": "wireit",
     "build": "wireit",
     "build:web": "wireit",
     "build:admin": "wireit",
     "start": "wireit",
     "start:web": "wireit",
     "start:admin": "wireit",
-    "db:generate": "wireit",
+    "storybook": "wireit",
+    "build:storybook": "wireit",
+    "storybook:web": "wireit",
+    "build:storybook:web": "wireit",
+    "db:generate": "bun run --cwd app/web generate",
     "db:migrate:local": "wireit"
   },
   "wireit": {
@@ -36,11 +51,21 @@
     },
     "typecheck": {
       "dependencies": [
-        "./pkg/db:typecheck",
         "./pkg/schema:typecheck",
         "./pkg/markdown:typecheck",
+        "./pkg/ui:typecheck",
+        "./pkg/void-config:typecheck",
         "./app/web:typecheck",
         "./app/admin:typecheck"
+      ]
+    },
+    "test": {
+      "dependencies": [
+        "./pkg/markdown:test",
+        "./pkg/ui:test",
+        "./pkg/void-config:test",
+        "./app/web:test",
+        "./app/admin:test"
       ]
     },
     "build": {
@@ -75,9 +100,24 @@
         "./app/admin:dev"
       ]
     },
-    "db:generate": {
+    "storybook": {
       "dependencies": [
-        "./pkg/db:generate"
+        "./pkg/ui:storybook"
+      ]
+    },
+    "build:storybook": {
+      "dependencies": [
+        "./pkg/ui:build:storybook"
+      ]
+    },
+    "storybook:web": {
+      "dependencies": [
+        "./app/web:storybook"
+      ]
+    },
+    "build:storybook:web": {
+      "dependencies": [
+        "./app/web:build:storybook"
       ]
     },
     "db:migrate:local": {
@@ -91,5 +131,10 @@
     "oxlint": "^1.97.0",
     "typescript": "^7.0.2",
     "wireit": "^0.15.0"
-  }
+  },
+  "engines": {
+    "bun": ">=1.4.0",
+    "node": "^24.22.0 || >=26.12.0"
+  },
+  "packageManager": "bun@1.4.5"
 }
