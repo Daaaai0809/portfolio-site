@@ -13,3 +13,4 @@ export {
   type CardTitleProps,
 } from "./card";
 export { LinkCard, type LinkCardProps } from "./link-card";
+export { ImageCard, type ImageCardProps } from "./image-card";
