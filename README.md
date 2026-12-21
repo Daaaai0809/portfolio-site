@@ -26,6 +26,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 - admin は DB / R2 の binding を持たず、必ず web の `AdminService` (`app/web/src/rpc/admin-service.ts`) を経由して操作する
 - admin は Access の JWT (`Cf-Access-Jwt-Assertion`) を検証し、ログインしたのが `ALLOWED_GITHUB_LOGIN` (Daaaai0809) かどうかも確認する
 - admin は Access を経由しない経路を作らないため、`workers_dev` / `preview_urls` を無効にしている
+- web の dev 環境 (`portfolio-web-dev`) も Access (admin と同じ GitHub IdP・ポリシー) で保護し、`dev-web.kabos-dev.com` だけで配信する (`workers_dev` / `preview_urls` は無効)。Worker 側では JWT を検証しない (production は公開サイトのため)
 
 ## 技術スタック
 
@@ -163,11 +164,11 @@ export default defineConfig({
 
 ## 環境
 
-| 環境                                    | Worker                                  | D1                | R2                       | ドメイン                                                                       |
-| --------------------------------------- | --------------------------------------- | ----------------- | ------------------------ | ------------------------------------------------------------------------------ |
-| local                                   | portfolio-web / portfolio-admin         | portfolio (local) | portfolio-assets (local) | localhost:5173 / localhost:5174                                                |
-| dev (`PORTFOLIO_ENV=dev`)               | portfolio-web-dev / portfolio-admin-dev | portfolio-dev     | portfolio-assets-dev     | web: workers.dev / admin: dev-admin.kabos-dev.com / CDN: dev-cdn.kabos-dev.com |
-| production (`PORTFOLIO_ENV=production`) | portfolio-web / portfolio-admin         | portfolio         | portfolio-assets         | web: kabos-dev.com / admin: admin.kabos-dev.com / CDN: cdn.kabos-dev.com       |
+| 環境                                    | Worker                                  | D1                | R2                       | ドメイン                                                                                          |
+| --------------------------------------- | --------------------------------------- | ----------------- | ------------------------ | ------------------------------------------------------------------------------------------------- |
+| local                                   | portfolio-web / portfolio-admin         | portfolio (local) | portfolio-assets (local) | localhost:5173 / localhost:5174                                                                   |
+| dev (`PORTFOLIO_ENV=dev`)               | portfolio-web-dev / portfolio-admin-dev | portfolio-dev     | portfolio-assets-dev     | web: dev-web.kabos-dev.com (Access) / admin: dev-admin.kabos-dev.com / CDN: dev-cdn.kabos-dev.com |
+| production (`PORTFOLIO_ENV=production`) | portfolio-web / portfolio-admin         | portfolio         | portfolio-assets         | web: kabos-dev.com / admin: admin.kabos-dev.com / CDN: cdn.kabos-dev.com                          |
 
 ## デプロイ
 
@@ -185,7 +186,7 @@ cd app/admin && bun run deploy:dev
   - 前回の実行が途中で止まって `void.lock.json` が残っていると実行しない。どの環境の記録かを確認して `void.lock.<env>.json` に移す
   - D1 の ID などは `void.config.ts` に書いているため、現状では Void が記録するものはなく、`void.lock.<env>.json` は作られない
   - `void secret put` などリモートを操作するほかのコマンドも同じ理由で `bun run void:dev <引数>` / `bun run void:prod <引数>` から実行する
-- admin は workers.dev / Preview URL を無効にしているため、readiness の確認も Access を通る。Access の Service Token (`portfolio-deploy`。admin の Access Application に Service Auth のポリシーで許可している) を環境変数で渡す
+- admin と web の dev は workers.dev / Preview URL を無効にしているため、readiness の確認も Access を通る。Access の Service Token (`portfolio-deploy`。admin と web の dev の Access Application に Service Auth のポリシーで許可している) を環境変数で渡す (web の dev は `CF_ACCESS_READINESS_ORIGIN=https://dev-web.kabos-dev.com`)
 
   ```sh
   cd app/admin && read -rs CF_ACCESS_CLIENT_ID && read -rs CF_ACCESS_CLIENT_SECRET && export CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET CF_ACCESS_READINESS_ORIGIN=https://dev-admin.kabos-dev.com && bun run deploy:dev
@@ -211,13 +212,13 @@ cd app/admin && bun run deploy:dev
   - 最後に完了した deploy が失敗・中止のとき (web だけ deploy されて admin が失敗した等、一部だけ deploy された可能性がある)・完了した deploy がまだないとき・差分を取れないとき (force push)・手動実行 (`workflow_dispatch`) は両方を deploy する
   - ファイルの移動は、移動元と移動先の両方を変更として扱う (`git diff --no-renames`)
 - void deploy は Node で動かすため、`actions/setup-node` で Node 26 (最新) を入れる
-- web の deploy には `CLOUDFLARE_WORKERS_SUBDOMAIN` (workers.dev のアカウントのサブドメイン) を渡す。void deploy はアップロードしたバージョンの起動を workers.dev の URL で確認し、プレビュー用 URL がないときはサブドメインから URL を組み立てるが、サブドメインはローカルにしか保存されないため (admin は `workers_dev: false` のため不要)
+- web の production の deploy には `CLOUDFLARE_WORKERS_SUBDOMAIN` (workers.dev のアカウントのサブドメイン) を渡す。void deploy はアップロードしたバージョンの起動を workers.dev の URL で確認し、プレビュー用 URL がないときはサブドメインから URL を組み立てるが、サブドメインはローカルにしか保存されないため (admin と web の dev は `workers_dev: false` のため不要。代わりに Access の Service Token と `CF_ACCESS_READINESS_ORIGIN` を渡す)
 - secret は GitHub の Environment (`dev` / `production`) ごとに登録する
 
   | secret                                            | 内容                                                                                                                      |
   | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
   | `CLOUDFLARE_API_TOKEN`                            | Workers Scripts (初回の作成は Admin、以降は Edit)・Workers Routes (kabos-dev.com のゾーン)・D1・R2 の権限を持つ API Token |
-  | `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | admin の readiness の確認に使う Access の Service Token (`portfolio-deploy`)                                              |
+  | `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | admin と web (dev) の readiness の確認に使う Access の Service Token (`portfolio-deploy`)                                 |
 
 ### 作成済みの Cloudflare のリソース
 

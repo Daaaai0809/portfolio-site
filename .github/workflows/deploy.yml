@@ -6,6 +6,7 @@
 #   最後に完了した実行が失敗・中止なら、一部だけ deploy された可能性があるため両方を deploy する
 # - 手動実行 (workflow_dispatch) では、実行したブランチの環境に両方を deploy する
 # - secret は GitHub の Environment (dev / production) ごとに登録する: CLOUDFLARE_API_TOKEN / CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET
+#   (CF_ACCESS_* は admin と、dev の web の readiness の確認に使う)
 name: deploy
 
 on:
@@ -98,10 +99,15 @@ jobs:
         working-directory: app/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          # NOTE: void deploy はアップロードしたバージョンの起動を workers.dev の URL で確認する。プレビュー用 URL がないときは
+          # NOTE: production では、void deploy はアップロードしたバージョンの起動を workers.dev の URL で確認する。プレビュー用 URL がないときは
           #       アカウントのサブドメインから URL を組み立てるが、サブドメインはローカルにしか保存されないため CI では渡す (#97)
-          #       (portfolio-web-dev.<サブドメイン>.workers.dev のサブドメイン。秘密情報ではない)
+          #       (portfolio-web.<サブドメイン>.workers.dev のサブドメイン。秘密情報ではない。workers.dev を無効にした dev では使われない)
           CLOUDFLARE_WORKERS_SUBDOMAIN: daaaai0809
+          # NOTE: dev は Access で保護し workers.dev を無効にしているため、起動の確認 (readiness) は dev-web.kabos-dev.com を
+          #       Access の Service Token で通る (#150)。production は Access で保護しないため渡さない
+          CF_ACCESS_CLIENT_ID: ${{ needs.changes.outputs.target == 'dev' && secrets.CF_ACCESS_CLIENT_ID || '' }}
+          CF_ACCESS_CLIENT_SECRET: ${{ needs.changes.outputs.target == 'dev' && secrets.CF_ACCESS_CLIENT_SECRET || '' }}
+          CF_ACCESS_READINESS_ORIGIN: ${{ needs.changes.outputs.target == 'dev' && 'https://dev-web.kabos-dev.com' || '' }}
           SCRIPT: ${{ needs.changes.outputs.target == 'production' && 'deploy:prod' || 'deploy:dev' }}
         run: bun run "$SCRIPT"
 
