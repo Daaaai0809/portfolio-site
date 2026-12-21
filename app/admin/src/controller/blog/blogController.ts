@@ -1,4 +1,4 @@
-import { appError, err, type LinkCards, type Paginated, type Result } from "@portfolio/schema";
+import type { LinkCards, Paginated, Result } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
 import type {
@@ -9,6 +9,7 @@ import type {
   IBlogInteractor,
 } from "../../usecase/blog";
 import { BaseController } from "../baseController";
+import { type MediaUploadRequest, toMediaUploadFile } from "../mediaUpload";
 import { mapOk } from "../response";
 import { toListQuery } from "./blogParams";
 import type {
@@ -54,15 +55,6 @@ const toResponse = (blog: BlogOutput): BlogResponse => ({
 
 const toMediaResponse = (media: BlogMediaOutput): BlogMediaResponse => ({ url: media.url });
 
-/** アップロードのリクエスト (本文はファイルの中身そのもの) */
-export type MediaUploadRequest = {
-  /** Content-Type ヘッダー (ファイルの形式) */
-  contentType: string | null;
-  /** Content-Length ヘッダー */
-  contentLength: string | null;
-  body: ReadableStream<Uint8Array> | null;
-};
-
 /** ブログの管理画面の入り口。ページ (SSR) と API のルートから呼び出す */
 @injectable()
 export class BlogController extends BaseController {
@@ -107,27 +99,12 @@ export class BlogController extends BaseController {
     return this.valid(() => this.interactor.linkCards(strings(field(body, "urls"))));
   }
 
-  /**
-   * 本文に挿入するメディア (画像・動画) をアップロードする
-   * NOTE: 動画は大きいため、本文 (ファイルの中身) を multipart にせずそのまま受け取り、読み込まずに保存先へ流す
-   */
+  /** 本文に挿入するメディア (画像・動画) をアップロードする */
   uploadMedia(request: MediaUploadRequest): Promise<Result<BlogMediaResponse>> {
     return this.valid(async () => {
-      const size = Number(request.contentLength);
-      if (!request.body || !request.contentLength || !Number.isSafeInteger(size)) {
-        await request.body?.cancel().catch(() => {});
-        return err(
-          appError("VALIDATION_ERROR", "ファイルを選び直してください", {
-            data: ["ファイルのサイズが分かりません"],
-          }),
-        );
-      }
-      // NOTE: Content-Type のパラメーター (; charset=... など) は除く
-      const contentType = (request.contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
-      return mapOk(
-        await this.interactor.uploadMedia({ contentType, size, data: request.body }),
-        toMediaResponse,
-      );
+      const file = await toMediaUploadFile(request);
+      if (!file.ok) return file;
+      return mapOk(await this.interactor.uploadMedia(file.data), toMediaResponse);
     });
   }
 }

@@ -7,10 +7,10 @@ import {
 import { Button, Input, Popover, Select } from "@portfolio/ui/components";
 import { type FormEvent, useState } from "react";
 import type { BlogTag } from "../../../domain/blog/blog";
-import * as styles from "../../../styles/blogs.css";
-import { SORT_OPTIONS, STATUS_LABEL } from "../shared/format";
+import * as styles from "../../../styles/contents.css";
+import { SORT_OPTIONS, STATUS_LABEL } from "../../shared/format";
 import { type BlogListState, DEFAULT_LIST_STATE } from "../shared/list-query";
-import { TagPicker } from "../tag-picker/tag-picker";
+import { ChipPicker } from "../../shared/chip-picker/chip-picker";
 
 export type BlogFiltersProps = {
   /** いまの検索条件 */
@@ -72,8 +72,9 @@ export const BlogFilters = ({ state, tags, onChange }: BlogFiltersProps) => {
           variant="secondary"
         >
           <div className={styles.popoverBody}>
-            <TagPicker
-              tags={tags}
+            <ChipPicker
+              items={tags}
+              emptyMessage="タグはまだありません。"
               selected={state.tagIds}
               label="絞り込むタグ"
               onChange={(tagIds) => apply({ tagIds })}

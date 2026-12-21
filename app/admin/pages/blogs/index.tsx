@@ -1,7 +1,7 @@
 import "@portfolio/ui/styles";
 import { Link, useRouter } from "@void/react";
 import { BlogList } from "../../src/components/blog/blog-list/blog-list";
-import * as styles from "../../src/styles/blogs.css";
+import * as styles from "../../src/styles/contents.css";
 import type { Props } from "./index.server";
 
 /** ブログの一覧 (検索・絞り込み・並び順・ページ送り・削除) */

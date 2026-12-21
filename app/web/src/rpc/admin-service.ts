@@ -5,7 +5,9 @@ import type { CareerController } from "../controller/career/careerController";
 import type { HealthController } from "../controller/health/healthController";
 import type { LinkCardController } from "../controller/linkCard/linkCardController";
 import type { MediaController } from "../controller/media/mediaController";
+import type { ProductController } from "../controller/product/productController";
 import type { TagController } from "../controller/tag/tagController";
+import type { TechnologyController } from "../controller/technology/technologyController";
 import { createContainer } from "../di/container";
 import { TOKENS } from "../di/tokens";
 import type {
@@ -15,12 +17,15 @@ import type {
   CareerReorderInput,
   ImageUploadInput,
   MediaUploadInput,
+  ProductInput,
+  ProductListQueryInput,
   TagInput,
+  TechnologyInput,
 } from "@portfolio/schema";
 
 // NOTE: Admin Worker 専用の RPC エントリポイント。Service Binding (PORTFOLIO_WEB) 経由でのみ呼び出され、公開ルートからは到達しない
 // 各メソッドは DI コンテナ (audience: "admin") の Controller を呼び出す薄い入り口。例外を投げずに Result を返す
-// Product などのメソッドをここに追加する
+// 機能を追加したら、そのメソッドをここに追加する
 export class AdminService extends WorkerEntrypoint<WebBindings> {
   // NOTE: # の private メソッドは RPC として公開されない。WorkerEntrypoint の ctx (ExecutionContext) と名前が衝突しないようにする
   #careers(): CareerController {
@@ -33,6 +38,16 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 
   #tags(): TagController {
     return createContainer(this.env, "admin").get<TagController>(TOKENS.TAG_CONTROLLER);
+  }
+
+  #products(): ProductController {
+    return createContainer(this.env, "admin").get<ProductController>(TOKENS.PRODUCT_CONTROLLER);
+  }
+
+  #technologies(): TechnologyController {
+    return createContainer(this.env, "admin").get<TechnologyController>(
+      TOKENS.TECHNOLOGY_CONTROLLER,
+    );
   }
 
   #media(): MediaController {
@@ -130,6 +145,60 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
     return this.#tags().delete(id);
   }
 
+  /** 使用技術の一覧 (技術名の順) と、技術ごとの Product の件数 (下書きを含む)。アイコンの URL は解決済み */
+  async listTechnologies() {
+    return this.#technologies().list();
+  }
+
+  /** 使用技術の詳細と、紐づく Product の件数 (下書きを含む)。削除の確認に使う */
+  async getTechnology(id: string) {
+    return this.#technologies().get(id);
+  }
+
+  /** 使用技術を作成する。技術名が重複したら CONFLICT。アイコンは先に uploadImage (種別 technologies) で保存し、そのキーを渡す */
+  async createTechnology(input: TechnologyInput) {
+    return this.#technologies().create(input);
+  }
+
+  /** 使用技術を編集する (すべての項目を置き換える)。アイコンを差し替え・削除したら古い画像も R2 から削除する */
+  async updateTechnology(id: string, input: TechnologyInput) {
+    return this.#technologies().update(id, input);
+  }
+
+  /** 使用技術を物理削除する (Product との紐づけも消える。Product は残る)。アイコンも R2 から削除する */
+  async deleteTechnology(id: string) {
+    return this.#technologies().delete(id);
+  }
+
+  /** Product の一覧 (下書きを含む)。タイトルの部分一致・使用技術の AND・状態・ソート・ページネーション */
+  async listProducts(query: ProductListQueryInput = {}) {
+    return this.#products().list(query);
+  }
+
+  /** Product の詳細 (下書きを含む。閲覧数は増やさない) */
+  async getProduct(id: string) {
+    return this.#products().get(id);
+  }
+
+  /**
+   * Product を作成する。公開状態で作るなら作成日時を投稿日にする
+   * 使用技術は既存の ID (technologyIds) と新しい技術名 (newTechnologyNames) で指定する。新しい技術名はその場で登録する
+   * サムネイルは先に uploadImage (種別 products) で保存し、そのキーを渡す
+   */
+  async createProduct(input: ProductInput) {
+    return this.#products().create(input);
+  }
+
+  /** Product を編集する (すべての項目と使用技術を置き換える)。サムネイルを差し替え・削除したら古い画像も R2 から削除する */
+  async updateProduct(id: string, input: ProductInput) {
+    return this.#products().update(id, input);
+  }
+
+  /** Product を物理削除する (使用技術との紐づけも消える。使用技術は残る)。サムネイルも R2 から削除する */
+  async deleteProduct(id: string) {
+    return this.#products().delete(id);
+  }
+
   /** ブログの一覧 (下書きを含む)。タイトルの部分一致・タグの AND・状態・ソート・ページネーション */
   async listBlogs(query: BlogListQueryInput = {}) {
     return this.#blogs().list(query);
@@ -158,7 +227,16 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
 
 export type { BlogOutput as Blog, BlogSummaryOutput as BlogSummary } from "../usecase/blog";
 export type { CareerOutput as Career } from "../usecase/career";
+export type {
+  ProductOutput as Product,
+  ProductSummaryOutput as ProductSummary,
+  ProductTechnologyOutput as ProductTechnology,
+} from "../usecase/product";
 export type { TagOutput as Tag, TagWithBlogCountOutput as TagWithBlogCount } from "../usecase/tag";
+export type {
+  TechnologyOutput as Technology,
+  TechnologyWithProductCountOutput as TechnologyWithProductCount,
+} from "../usecase/technology";
 export type { HealthOutput as HealthStatus } from "../usecase/health";
 export type {
   UploadedImageOutput as UploadedImage,
