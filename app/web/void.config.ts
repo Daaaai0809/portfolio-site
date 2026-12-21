@@ -71,7 +71,11 @@ export default defineConfig({
       { name: "viewport", content: "width=device-width, initial-scale=1.0" },
     ],
     // NOTE: Web フォント (Noto Sans JP) を読み込む (@portfolio/ui/fonts)
-    link: [...fontLinks, { rel: "icon", href: "/favicon.ico" }],
+    link: [
+      ...fontLinks,
+      { rel: "icon", href: "/favicon.ico", sizes: "any" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+    ],
   },
   worker: {
     compatibility_date: "2026-12-01",
