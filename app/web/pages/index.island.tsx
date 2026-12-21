@@ -24,7 +24,7 @@ const CAREER_ID = "career";
  */
 export default function Home({ careers, blogs, products }: Props) {
   return (
-    <main>
+    <main className={styles.main}>
       <ProfileHero id={PROFILE_ID} />
       <div className={styles.sections}>
         <section id={CAREER_ID} className={styles.section} aria-labelledby="career-heading">

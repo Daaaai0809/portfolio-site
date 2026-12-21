@@ -1,0 +1,107 @@
+import { space, vars } from "@portfolio/ui/vars";
+import { style } from "@vanilla-extract/css";
+
+/** 画面の上端からヘッダーまでの余白 */
+const HEADER_TOP = space(3);
+/** ヘッダーの高さ */
+const HEADER_HEIGHT = space(14);
+
+/**
+ * 固定したヘッダーが占める高さ (上端の余白 + ヘッダー + 下の余白)
+ * NOTE: ヘッダーの下に隠れないよう、ページの先頭の余白・アンカーへの移動 (scroll-padding-top) に使う
+ */
+export const HEADER_SPACE = `calc(${HEADER_TOP} + ${HEADER_HEIGHT} + ${space(4)})`;
+
+/**
+ * 画面の上部に固定するヘッダー (常に最前面)
+ * NOTE: 横幅いっぱいには広げず、Home のセクションの中身 (min(100%, 64rem) から左右の余白 space(6) を引いた幅) に合わせる
+ */
+export const header = style({
+  position: "fixed",
+  insetBlockStart: HEADER_TOP,
+  insetInline: 0,
+  zIndex: 1000,
+  width: `calc(min(100%, 64rem) - ${space(6)} * 2)`,
+  height: HEADER_HEIGHT,
+  marginInline: "auto",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: space(4),
+  paddingInline: space(3),
+  // NOTE: 浮いているように見せる (半透明の背景 + 背景のぼかし + 角丸 + 影)
+  border: `1px solid color-mix(in oklab, ${vars.color.border} 70%, transparent)`,
+  borderRadius: vars.radius.full,
+  backgroundColor: `color-mix(in oklab, ${vars.color.surface} 72%, transparent)`,
+  backdropFilter: "blur(12px) saturate(1.4)",
+  WebkitBackdropFilter: "blur(12px) saturate(1.4)",
+  boxShadow: vars.shadow.lg,
+  color: vars.color.foreground,
+  "@media": {
+    "(max-width: 30rem)": { paddingInline: space(2), gap: space(2) },
+  },
+});
+
+/** フォーカスの枠 (リンク共通) */
+const focusRing = {
+  "&:focus-visible": {
+    outline: `2px solid ${vars.color.ring}`,
+    outlineOffset: "2px",
+  },
+} as const;
+
+/** メインアイコン (Home へのリンク) */
+export const logoLink = style({
+  display: "inline-flex",
+  alignItems: "center",
+  flexShrink: 1,
+  minWidth: 0,
+  paddingInline: space(2),
+  paddingBlock: space(1),
+  borderRadius: vars.radius.full,
+  color: vars.color.foreground,
+  textDecoration: "none",
+  selectors: focusRing,
+});
+
+export const logo = style({
+  display: "block",
+  height: space(7),
+  width: "auto",
+  maxWidth: "100%",
+  "@media": {
+    "(max-width: 30rem)": { height: space(5) },
+  },
+});
+
+export const nav = style({ flexShrink: 0 });
+
+export const navList = style({
+  display: "flex",
+  alignItems: "center",
+  gap: space(1),
+  listStyle: "none",
+});
+
+/** テキストリンク (About / Blog / Product)。hover で背景を塗る */
+export const navLink = style({
+  display: "inline-block",
+  paddingInline: space(4),
+  paddingBlock: space(2),
+  borderRadius: vars.radius.full,
+  fontSize: vars.fontSize.sm,
+  fontWeight: vars.fontWeight.medium,
+  lineHeight: vars.lineHeight.tight,
+  color: vars.color.foreground,
+  textDecoration: "none",
+  transitionProperty: "background-color, color",
+  transitionDuration: "150ms",
+  selectors: {
+    "&:hover": { backgroundColor: vars.color.surfaceHover },
+    ...focusRing,
+  },
+  "@media": {
+    "(max-width: 30rem)": { paddingInline: space(2), fontSize: vars.fontSize.xs },
+    "(prefers-reduced-motion: reduce)": { transition: "none" },
+  },
+});
