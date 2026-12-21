@@ -22,6 +22,7 @@ import {
   readAccessConfig,
 } from "../infra/cloudflareAccess/auth/accessConfig";
 import { AccessAuthenticator } from "../infra/cloudflareAccess/auth/authenticator";
+import { type GithubEnv, readGithubToken } from "../infra/github/githubConfig";
 import type { AdminServiceStub } from "../infra/portfolioWeb/adminService";
 import { BlogRepository } from "../infra/portfolioWeb/blog/blogRepository";
 import { CareerRepository } from "../infra/portfolioWeb/career/careerRepository";
@@ -40,8 +41,8 @@ import { type ITagInteractor, TagInteractor } from "../usecase/tag";
 import { type ITechnologyInteractor, TechnologyInteractor } from "../usecase/technology";
 import { TOKENS } from "./tokens";
 
-/** DI コンテナが使う binding (web の AdminService への Service Binding と、Access の検証の worker.vars) */
-export type AdminBindings = { PORTFOLIO_WEB: AdminServiceStub } & AccessEnv;
+/** DI コンテナが使う binding (web の AdminService への Service Binding と、Access の検証の worker.vars・secret) */
+export type AdminBindings = { PORTFOLIO_WEB: AdminServiceStub } & AccessEnv & GithubEnv;
 
 /**
  * リクエストごとの DI コンテナを作る
@@ -58,6 +59,8 @@ export const createContainer = (env: AdminBindings): Container => {
     .toDynamicValue(
       (context) => context.get<AccessConfig>(TOKENS.ACCESS_CONFIG).allowedGithubLogin,
     );
+  // NOTE: GitHub のトークンも認証で使うときにだけ読む (未設定は例外にし、未認証では呼ばない)
+  container.bind<string>(TOKENS.GITHUB_TOKEN).toDynamicValue(() => readGithubToken(env));
 
   // Infra
   container.bind<ICareerRepository>(TOKENS.CAREER_REPOSITORY).to(CareerRepository);

@@ -10,5 +10,7 @@ declare module "void" {
     CF_ACCESS_TEAM_DOMAIN: string;
     CF_ACCESS_AUD: string;
     ALLOWED_GITHUB_LOGIN: string;
+    // NOTE: secret (env.ts で宣言)。ローカル開発では未設定のため optional
+    GITHUB_TOKEN?: string;
   }
 }
