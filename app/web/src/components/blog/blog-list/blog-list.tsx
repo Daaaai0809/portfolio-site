@@ -10,7 +10,7 @@ export type BlogListProps = {
   headingLevel?: 2 | 3;
 };
 
-/** ブログの記事の一覧 (タイトル・投稿日・閲覧数・タグを 1 件ずつ縦に並べる) */
+/** ブログの記事の一覧 (1 件ずつ、タイトルの下にタグ (左)・投稿日と閲覧数 (右) を並べる) */
 export const BlogList = ({ items, headingLevel = 2 }: BlogListProps) => {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
@@ -22,8 +22,14 @@ export const BlogList = ({ items, headingLevel = 2 }: BlogListProps) => {
               {item.title}
             </a>
           </Heading>
-          <BlogMeta publishedAt={item.publishedAt} views={item.views} />
-          <BlogTags tags={item.tags} label={`「${item.title}」のタグ`} />
+          <div className={styles.itemFooter}>
+            <BlogTags tags={item.tags} label={`「${item.title}」のタグ`} />
+            <BlogMeta
+              publishedAt={item.publishedAt}
+              views={item.views}
+              className={styles.itemMeta}
+            />
+          </div>
         </li>
       ))}
     </ol>

@@ -162,6 +162,15 @@ export const itemLink = style({
   },
 });
 
+/** 一覧の記事の下の段 (タグを左、投稿日・閲覧数を右端に置く。狭いと折り返す) */
+export const itemFooter = style({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "flex-end",
+  justifyContent: "space-between",
+  gap: `${space(2)} ${space(4)}`,
+});
+
 /** 投稿日・編集日・閲覧数の並び */
 export const meta = style({
   display: "flex",
@@ -178,6 +187,12 @@ export const metaItem = style({ display: "flex", gap: space(1.5) });
 export const metaTerm = style({ fontWeight: vars.fontWeight.medium });
 
 export const metaValue = style({ margin: 0 });
+
+/**
+ * 一覧の記事の投稿日・閲覧数 (タグがない・折り返したときも右端に寄せる)
+ * NOTE: meta の margin: 0 を上書きするため、meta より後に定義する
+ */
+export const itemMeta = style({ marginInlineStart: "auto", justifyContent: "flex-end" });
 
 // ---- 記事 ----
 
