@@ -60,6 +60,7 @@
     "test": {
       "dependencies": [
         "./pkg/markdown:test",
+        "./pkg/ui:test",
         "./pkg/void-config:test",
         "./app/web:test",
         "./app/admin:test"
