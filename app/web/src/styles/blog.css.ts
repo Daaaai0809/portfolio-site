@@ -1,5 +1,6 @@
 import { space, vars } from "@portfolio/ui/vars";
 import { style } from "@vanilla-extract/css";
+import { HEADER_SPACE } from "./site-header.css";
 
 // ---- ページの枠 ----
 
@@ -65,8 +66,9 @@ export const articleMain = style({
 
 /**
  * ほかの記事の一覧の置き場所。画面が広いと左に固定し、画面の高さに収めて一覧の中だけでスクロールする
- * NOTE: ページを開いた直後 (固定される前、ページの上の余白 space(16) の下にある状態) でも一覧の下端が画面に収まるよう、
- *       高さは「画面の高さ - 上の余白 - 下の余白 space(8)」にする (ページをスクロールしなくても一覧の最後まで見られる)
+ * NOTE: ページを開いた直後 (固定される前、固定ヘッダーの分 HEADER_SPACE とページの上の余白 space(16) の下にある状態) でも
+ *       一覧の下端が画面に収まるよう、高さは「画面の高さ - ヘッダーの分 - 上の余白 - 下の余白 space(8)」にする
+ *       (ページをスクロールしなくても一覧の最後まで見られる)。固定する位置はヘッダーのすぐ下 (HEADER_SPACE)
  */
 export const sideArea = style({
   gridArea: "side",
@@ -75,9 +77,9 @@ export const sideArea = style({
   "@media": {
     [SIDE_LIST_LAYOUT]: {
       position: "sticky",
-      top: space(8),
+      top: HEADER_SPACE,
       alignSelf: "start",
-      height: `calc(100svh - ${space(24)})`,
+      height: `calc(100svh - ${HEADER_SPACE} - ${space(24)})`,
     },
   },
 });
@@ -265,10 +267,11 @@ export const tocArea = style({
   "@media": {
     [TOC_LAYOUT]: {
       // NOTE: 本文を読み進めても目次が見えるよう、右側に固定する (目次が画面より長いときはスクロールさせる)
+      // NOTE: 固定ヘッダーの下に固定する
       position: "sticky",
-      top: space(8),
+      top: HEADER_SPACE,
       alignSelf: "start",
-      maxHeight: `calc(100svh - ${space(16)})`,
+      maxHeight: `calc(100svh - ${HEADER_SPACE} - ${space(8)})`,
       overflowY: "auto",
     },
   },
