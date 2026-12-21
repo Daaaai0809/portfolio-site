@@ -1,0 +1,40 @@
+import * as styles from "../../../styles/site-header.css";
+import { SiteLogo } from "./site-logo";
+
+/** メニューの項目 (About / Blog / Product) */
+export const SITE_MENU_ITEMS = [
+  { label: "About", href: "/#career" },
+  { label: "Blog", href: "/blog" },
+  { label: "Product", href: "/products" },
+] as const;
+
+export type SiteHeaderProps = {
+  className?: string;
+};
+
+/**
+ * 公開サイトの全ページ共通のヘッダーメニュー
+ *
+ * - 左端にメインアイコン (Home へのリンク)、右に About・Blog・Product のテキストリンク
+ * - 画面の上部に固定し、常に最前面に表示する。幅は Home のセクションの中身と同じ
+ * - リンクは通常の <a> にする (island のページ間の移動は新しいドキュメントの読み込みになるため)
+ * - ブラウザ上の状態を持たないため、island にしなくてよい (pages/layout.tsx で静的に描画する)
+ */
+export const SiteHeader = ({ className }: SiteHeaderProps) => (
+  <header className={[styles.header, className].filter(Boolean).join(" ")}>
+    <a href="/" className={styles.logoLink} aria-label="Daaaai0809 Portfolio (Home)">
+      <SiteLogo className={styles.logo} />
+    </a>
+    <nav className={styles.nav} aria-label="メインメニュー">
+      <ul className={styles.navList}>
+        {SITE_MENU_ITEMS.map((item) => (
+          <li key={item.href}>
+            <a href={item.href} className={styles.navLink}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </header>
+);

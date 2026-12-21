@@ -1,5 +1,6 @@
 import { space, vars } from "@portfolio/ui/vars";
 import { style } from "@vanilla-extract/css";
+import { HEADER_SPACE } from "./site-header.css";
 
 /** 1 画面分の高さのセクション。背景はベースカラーの紫のグラデーション (テーマによらず固定) */
 export const section = style({
@@ -8,7 +9,9 @@ export const section = style({
   gridTemplateColumns: "minmax(0, 1fr)",
   placeItems: "center",
   minHeight: "100svh",
-  padding: space(6),
+  paddingInline: space(6),
+  // NOTE: 固定したヘッダーの下に重なるため、カードがヘッダーに隠れないよう上下にヘッダーの分の余白を取る (上下同じにして中央に置く)
+  paddingBlock: HEADER_SPACE,
   // NOTE: 両端をベースカラー (950) にし、中央に少し明るい紫 (800) の斜めの帯を入れる
   backgroundColor: vars.color.primary[950],
   backgroundImage: `linear-gradient(135deg, ${vars.color.primary[950]} 0%, ${vars.color.primary[800]} 50%, ${vars.color.primary[950]} 100%)`,
