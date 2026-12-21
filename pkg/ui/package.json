@@ -6,7 +6,8 @@
     "./styles": "./src/styles/index.ts",
     "./vars": "./src/styles/tokens.ts",
     "./components": "./src/components/index.ts",
-    "./stylesheet": "./src/components/stylesheet.tsx"
+    "./stylesheet": "./src/components/stylesheet.tsx",
+    "./fonts": "./src/fonts.ts"
   },
   "scripts": {
     "typecheck": "wireit",

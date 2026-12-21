@@ -104,7 +104,8 @@ createGlobalTheme(":root", vars, {
     ...lightRoles,
   },
   font: {
-    sans: '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+    // NOTE: Noto Sans JP は Web フォント (Google Fonts) を読み込む (@portfolio/ui/fonts)。読み込めないときは OS のフォントを使う
+    sans: '"Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
     mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
   },
   fontSize: {
