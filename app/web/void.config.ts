@@ -1,5 +1,6 @@
 import { fontLinks } from "@portfolio/ui/fonts";
 import { defineConfig } from "void/config";
+import { THEME_SCRIPT } from "./src/lib/theme";
 
 // NOTE: ポートフォリオ本体の Worker。公開サイトと Admin Worker 向け RPC (AdminService) を同一 Worker で配信する
 // Void は wrangler の名前付き環境 (env.dev / env.production) に対応していないため、PORTFOLIO_ENV で値を切り替える
@@ -76,6 +77,9 @@ export default defineConfig({
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
+    // NOTE: テーマ (Light / Dark) の反映と、ヘッダーのトグルでの切り替え (src/lib/theme.ts)。
+    //       保存したテーマを描画前に反映し、読み込み時の配色のちらつきを防ぐため <head> に入れる
+    script: [{ innerHTML: THEME_SCRIPT }],
   },
   worker: {
     compatibility_date: "2026-12-01",

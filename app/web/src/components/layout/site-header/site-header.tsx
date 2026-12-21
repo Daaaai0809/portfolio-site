@@ -1,4 +1,5 @@
 import * as styles from "../../../styles/site-header.css";
+import { ThemeToggle } from "../theme-toggle/theme-toggle";
 import { SiteLogo } from "./site-logo";
 
 /** メニューの項目 (About / Blog / Product) */
@@ -15,10 +16,10 @@ export type SiteHeaderProps = {
 /**
  * 公開サイトの全ページ共通のヘッダーメニュー
  *
- * - 左端にメインアイコン (Home へのリンク)、右に About・Blog・Product のテキストリンク
+ * - 左端にメインアイコン (Home へのリンク)、右に About・Blog・Product のテキストリンク、その右端にテーマの切り替え
  * - 画面の上部に固定し、常に最前面に表示する。幅は Home のセクションの中身と同じ
  * - リンクは通常の <a> にする (island のページ間の移動は新しいドキュメントの読み込みになるため)
- * - ブラウザ上の状態を持たないため、island にしなくてよい (pages/layout.tsx で静的に描画する)
+ * - island にしない (pages/layout.tsx で静的に描画する)。テーマの切り替えは <head> のインラインスクリプトが行う (lib/theme.ts)
  */
 export const SiteHeader = ({ className }: SiteHeaderProps) => (
   <header className={[styles.header, className].filter(Boolean).join(" ")}>
@@ -35,6 +36,9 @@ export const SiteHeader = ({ className }: SiteHeaderProps) => (
           </li>
         ))}
       </ul>
+      <div className={styles.themeToggle}>
+        <ThemeToggle />
+      </div>
     </nav>
   </header>
 );
