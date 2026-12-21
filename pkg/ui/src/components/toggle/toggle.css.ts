@@ -1,6 +1,8 @@
 import { style } from "@vanilla-extract/css";
+
+// NOTE: つまみの動き。動き出しは速く、終わりに少し行き過ぎてから戻る (バネのような動き)
+const springEasing = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 import { recipe } from "@vanilla-extract/recipes";
-import { springEasing } from "../../styles/easing";
 import { space, vars } from "../../styles/tokens";
 
 export const field = style({ display: "grid", gap: space(1) });

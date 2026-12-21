@@ -1,0 +1,285 @@
+import "reflect-metadata";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { Blog, type BlogProps, type NewBlog, UnknownTagError } from "../../domain/blog/blog";
+import type {
+  BlogFilter,
+  BlogSearchCondition,
+  IBlogRepository,
+} from "../../domain/blog/blogRepository";
+import { BlogInteractor } from ".";
+
+// NOTE: Infra (repository) はメモリ上のモックに置き換え、ビジネスロジックだけを確かめる
+//       (検索の SQL は infra の repository のテストで確かめる)
+
+const TAGS: Record<string, string> = {
+  "0193b2c4-0000-7000-8000-0000000000a1": "TypeScript",
+  "0193b2c4-0000-7000-8000-0000000000a2": "Go",
+};
+const [TS, GO] = Object.keys(TAGS) as [string, string];
+const MISSING_ID = "0193b2c4-0000-7000-8000-000000000000";
+const BROWSER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140.0.0.0 Safari/537.36";
+
+class InMemoryBlogRepository implements IBlogRepository {
+  records: BlogProps[] = [];
+  conditions: BlogSearchCondition[] = [];
+
+  async search(condition: BlogSearchCondition) {
+    this.conditions.push(condition);
+    const matched = this.records.filter((r) => !condition.status || r.status === condition.status);
+    return {
+      blogs: matched.slice(condition.offset, condition.offset + condition.limit).map(toEntity),
+      total: matched.length,
+    };
+  }
+  async findById(id: string, filter: BlogFilter = {}) {
+    const record = this.find(id, filter);
+    return record && toEntity(record);
+  }
+  async incrementViews(id: string, filter: BlogFilter = {}) {
+    const record = this.find(id, filter);
+    if (!record) return undefined;
+    record.views += 1;
+    return toEntity(record);
+  }
+  async create(id: string, blog: NewBlog) {
+    const now = new Date();
+    const record: BlogProps = {
+      id,
+      title: blog.title,
+      body: blog.body,
+      status: blog.status,
+      publishedAt: blog.publishedAt,
+      views: 0,
+      tags: this.tagsOf(blog.tagIds),
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.records.push(record);
+    return toEntity(record);
+  }
+  async update(blog: Blog) {
+    const record = this.records.find((r) => r.id === blog.id);
+    if (!record) return undefined;
+    Object.assign(record, {
+      title: blog.title,
+      body: blog.body,
+      status: blog.status,
+      publishedAt: blog.publishedAt,
+      tags: this.tagsOf(blog.tagIds),
+      updatedAt: new Date(),
+    });
+    return toEntity(record);
+  }
+  async delete(id: string) {
+    const blog = await this.findById(id);
+    this.records = this.records.filter((r) => r.id !== id);
+    return blog;
+  }
+
+  private find(id: string, { status }: BlogFilter) {
+    return this.records.find((r) => r.id === id && (!status || r.status === status));
+  }
+  private tagsOf(tagIds: string[]) {
+    return tagIds.map((id) => {
+      const name = TAGS[id];
+      if (!name) throw new UnknownTagError();
+      return { id, name };
+    });
+  }
+}
+
+const toEntity = (record: BlogProps) => new Blog({ ...record, tags: [...record.tags] });
+
+let repository: InMemoryBlogRepository;
+let interactor: BlogInteractor;
+
+const input = (overrides: Record<string, unknown> = {}) => ({
+  title: "タイトル",
+  body: "# 本文",
+  status: "published",
+  ...overrides,
+});
+
+const created = async (overrides: Record<string, unknown> = {}) => {
+  const result = await interactor.create(input(overrides));
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  return result.data;
+};
+
+beforeEach(() => {
+  repository = new InMemoryBlogRepository();
+  interactor = new BlogInteractor(repository);
+});
+
+describe("create", () => {
+  test("UUID v7 の ID で作成し、公開状態なら投稿日を設定する。本文は Markdown のまま返す", async () => {
+    const blog = await created({ title: "  タイトル  ", tagIds: [TS, TS] });
+    expect(blog.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
+    expect(blog).toMatchObject({
+      title: "タイトル",
+      body: "# 本文",
+      status: "published",
+      views: 0,
+      tags: [{ id: TS, name: "TypeScript" }],
+    });
+    expect(blog.publishedAt).toBeInstanceOf(Date);
+    expect(blog.ogImagePath).toBe(`/blog/${blog.id}/og.png?v=${blog.updatedAt.getTime()}`);
+  });
+
+  test("下書きなら投稿日は null。公開状態を省略したら下書きにする", async () => {
+    expect(await created({ status: "draft" })).toMatchObject({ publishedAt: null });
+    expect(await created({ status: undefined })).toMatchObject({
+      status: "draft",
+      publishedAt: null,
+    });
+  });
+
+  test("タイトル・本文が無ければフィールドごとのエラーを返す", async () => {
+    expect(await interactor.create(input({ title: " ", body: "\n" }))).toMatchObject({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        fieldErrors: { title: ["タイトルを入力してください"], body: ["本文を入力してください"] },
+      },
+    });
+  });
+
+  test("存在しないタグを指定したら tagIds のエラーを返す", async () => {
+    expect(await interactor.create(input({ tagIds: [MISSING_ID] }))).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION_ERROR", fieldErrors: { tagIds: ["タグを選び直してください"] } },
+    });
+  });
+});
+
+describe("update", () => {
+  test("すべての項目とタグを置き換え、初めて公開したときに投稿日を設定する", async () => {
+    const draft = await created({ status: "draft", tagIds: [TS] });
+    const result = await interactor.update(draft.id, input({ title: "公開", tagIds: [GO] }));
+    expect(result).toMatchObject({
+      ok: true,
+      data: { title: "公開", status: "published", tags: [{ id: GO, name: "Go" }] },
+    });
+    if (!result.ok) return;
+    expect(result.data.publishedAt).toBeInstanceOf(Date);
+  });
+
+  test("公開後に下書きへ戻して公開し直しても投稿日は変えない", async () => {
+    const blog = await created();
+    await interactor.update(blog.id, input({ status: "draft" }));
+    const republished = await interactor.update(blog.id, input({ status: "published" }));
+    expect(republished).toMatchObject({ ok: true, data: { publishedAt: blog.publishedAt } });
+  });
+
+  test("存在しなければ NOT_FOUND、存在しないタグなら VALIDATION_ERROR", async () => {
+    expect(await interactor.update(MISSING_ID, input())).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
+    const blog = await created();
+    expect(await interactor.update(blog.id, input({ tagIds: [MISSING_ID] }))).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION_ERROR" },
+    });
+  });
+});
+
+describe("get / getPublished", () => {
+  test("getPublished は公開済みだけを返し、閲覧数を 1 増やす", async () => {
+    const blog = await created();
+    expect(await interactor.getPublished(blog.id, { userAgent: BROWSER })).toMatchObject({
+      ok: true,
+      data: { views: 1 },
+    });
+    const draft = await created({ status: "draft" });
+    expect(await interactor.getPublished(draft.id, { userAgent: BROWSER })).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
+    expect(repository.records.find((r) => r.id === draft.id)?.views).toBe(0);
+  });
+
+  test("bot の User-Agent では閲覧数を増やさない", async () => {
+    const blog = await created();
+    expect(await interactor.getPublished(blog.id, { userAgent: "Twitterbot/1.0" })).toMatchObject({
+      ok: true,
+      data: { views: 0 },
+    });
+    expect(await interactor.getPublished(blog.id, {})).toMatchObject({
+      ok: true,
+      data: { views: 0 },
+    });
+  });
+
+  test("get は下書きも返し、閲覧数は増やさない", async () => {
+    const draft = await created({ status: "draft" });
+    expect(await interactor.get(draft.id)).toMatchObject({ ok: true, data: { views: 0 } });
+    expect(await interactor.get("not-an-id")).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
+  });
+});
+
+describe("list", () => {
+  test("公開サイトは公開済みだけを検索し、状態の絞り込みは無視する", async () => {
+    await created();
+    await created({ status: "draft" });
+    const result = await interactor.list({ status: "draft" }, { includeDrafts: false });
+    expect(result).toMatchObject({
+      ok: true,
+      data: { total: 1, page: 1, perPage: 20, totalPages: 1 },
+    });
+    expect(repository.conditions.at(-1)?.status).toBe("published");
+  });
+
+  test("admin は状態で絞り込め、未指定なら下書きを含めて検索する", async () => {
+    await created();
+    await created({ status: "draft" });
+    expect(await interactor.list({}, { includeDrafts: true })).toMatchObject({
+      ok: true,
+      data: { total: 2 },
+    });
+    expect(await interactor.list({ status: "draft" }, { includeDrafts: true })).toMatchObject({
+      ok: true,
+      data: { total: 1 },
+    });
+  });
+
+  test("検索条件を整えて渡す (不正な値は既定値、ページから offset を求める)", async () => {
+    await interactor.list(
+      { keyword: " 入門 ", tagIds: TS, page: "3", perPage: "50", sort: "views", order: "bad" },
+      { includeDrafts: true },
+    );
+    expect(repository.conditions.at(-1)).toEqual({
+      keyword: "入門",
+      tagIds: [TS],
+      status: undefined,
+      sort: "views",
+      order: "desc",
+      offset: 100,
+      limit: 50,
+    });
+  });
+
+  test("一覧の項目は本文を含めず、タグと OGP 画像のパスを含める", async () => {
+    await created({ tagIds: [TS] });
+    const result = await interactor.list({}, { includeDrafts: false });
+    if (!result.ok) throw new Error("failed");
+    const [item] = result.data.items;
+    expect(item).not.toHaveProperty("body");
+    expect(item).toMatchObject({ tags: [{ name: "TypeScript" }] });
+    expect(item?.ogImagePath).toStartWith("/blog/");
+  });
+});
+
+describe("delete", () => {
+  test("物理削除し、存在しなければ NOT_FOUND", async () => {
+    const blog = await created();
+    expect(await interactor.delete(blog.id)).toEqual({ ok: true, data: null });
+    expect(await interactor.delete(blog.id)).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
+  });
+});

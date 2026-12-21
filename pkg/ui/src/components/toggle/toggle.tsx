@@ -1,26 +1,26 @@
-import type { Child, JSX } from "hono/jsx";
-import { useId } from "hono/jsx";
+import type { ComponentProps, ReactNode } from "react";
+import { useId } from "react";
 import * as styles from "./toggle.css";
 
 export type ToggleProps = Omit<
-  JSX.IntrinsicElements["input"],
-  "type" | "role" | "class" | "size" | "children"
+  ComponentProps<"input">,
+  "type" | "role" | "className" | "size" | "children"
 > & {
   /** フォームの name。チェックしたときだけ value (既定: "on") が送信される */
   name?: string;
   /** 省略時は name。どちらもないときは自動で付ける (補足テキストとの関連付けに使う) */
   id?: string;
-  label: Child;
+  label: ReactNode;
   /** ON のときに表示する状態の文字 (例: 公開) */
-  onLabel?: Child;
+  onLabel?: ReactNode;
   /** OFF のときに表示する状態の文字 (例: 下書き) */
-  offLabel?: Child;
+  offLabel?: ReactNode;
   /** スイッチの下に出す補足テキスト (aria-describedby) */
-  description?: Child;
+  description?: ReactNode;
   size?: "sm" | "md";
   /** ラベルをスイッチの右 (end、既定) と左 (start) のどちらに置くか */
   labelPosition?: "start" | "end";
-  class?: string;
+  className?: string;
 };
 
 /**
@@ -39,7 +39,7 @@ export const Toggle = ({
   description,
   size,
   labelPosition,
-  class: className,
+  className,
   ...rest
 }: ToggleProps) => {
   // NOTE: name も id もないとき (フォームで送信しないトグル) も補足テキストを関連付けられるよう、id を自動で付ける。
@@ -50,29 +50,29 @@ export const Toggle = ({
   const hasState = onLabel !== undefined || offLabel !== undefined;
 
   return (
-    <div class={[styles.field, className].filter(Boolean).join(" ")}>
-      <label class={styles.root({ labelPosition })}>
+    <div className={[styles.field, className].filter(Boolean).join(" ")}>
+      <label className={styles.root({ labelPosition })}>
         <input
           {...rest}
           type="checkbox"
           role="switch"
           id={controlId}
           name={name}
-          class={styles.control({ size })}
+          className={styles.control({ size })}
           aria-describedby={descriptionId}
         />
-        <span class={styles.text}>
-          <span class={styles.label}>{label}</span>
+        <span className={styles.text}>
+          <span className={styles.label}>{label}</span>
           {hasState ? (
             <span aria-hidden="true">
-              <span class={styles.stateOn}>{onLabel}</span>
-              <span class={styles.stateOff}>{offLabel}</span>
+              <span className={styles.stateOn}>{onLabel}</span>
+              <span className={styles.stateOff}>{offLabel}</span>
             </span>
           ) : null}
         </span>
       </label>
       {description ? (
-        <p class={styles.description} id={descriptionId}>
+        <p className={styles.description} id={descriptionId}>
           {description}
         </p>
       ) : null}
