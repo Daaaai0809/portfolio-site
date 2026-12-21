@@ -55,9 +55,19 @@ export const articleLayout = style({
   },
 });
 
-export const articleMain = style({ gridArea: "article", minWidth: 0 });
+export const articleMain = style({
+  gridArea: "article",
+  display: "grid",
+  alignContent: "start",
+  gap: space(8),
+  minWidth: 0,
+});
 
-/** ほかの記事の一覧の置き場所。画面が広いと左に固定し、画面の高さに収めて一覧の中だけでスクロールする */
+/**
+ * ほかの記事の一覧の置き場所。画面が広いと左に固定し、画面の高さに収めて一覧の中だけでスクロールする
+ * NOTE: ページを開いた直後 (固定される前、ページの上の余白 space(16) の下にある状態) でも一覧の下端が画面に収まるよう、
+ *       高さは「画面の高さ - 上の余白 - 下の余白 space(8)」にする (ページをスクロールしなくても一覧の最後まで見られる)
+ */
 export const sideArea = style({
   gridArea: "side",
   display: "grid",
@@ -67,7 +77,7 @@ export const sideArea = style({
       position: "sticky",
       top: space(8),
       alignSelf: "start",
-      height: `calc(100svh - ${space(16)})`,
+      height: `calc(100svh - ${space(24)})`,
     },
   },
 });

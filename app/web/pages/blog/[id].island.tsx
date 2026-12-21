@@ -10,11 +10,12 @@ import type { Props } from "./[id].server";
 export default function BlogDetail({ blog, linkCards, toc, others }: Props) {
   return (
     <main className={styles.articlePage}>
-      <a className={styles.backLink} href={BLOG_LIST_PATH}>
-        ← ブログの一覧へ
-      </a>
+      {/* NOTE: 一覧へのリンクは記事の列に置き、ほかの記事の一覧をページの上端から始める (一覧の高さを画面に収めるため) */}
       <div className={styles.articleLayout}>
         <div className={styles.articleMain}>
+          <a className={styles.backLink} href={BLOG_LIST_PATH}>
+            ← ブログの一覧へ
+          </a>
           <BlogArticle {...blog} linkCards={linkCards} toc={toc} />
         </div>
         {others.length > 0 ? (
