@@ -5,6 +5,9 @@ import BlogCarousel from "../src/components/blog/blog-carousel/blog-carousel" wi
 import CareerTimeline from "../src/components/career/career-timeline/career-timeline" with {
   island: "load",
 };
+import ProductCarousel from "../src/components/product/product-carousel/product-carousel" with {
+  island: "load",
+};
 import HomeScroll from "../src/components/home/home-scroll/home-scroll" with { island: "load" };
 import { ProfileHero } from "../src/components/profile/profile-hero/profile-hero";
 import * as styles from "../src/styles/home.css";
@@ -19,7 +22,7 @@ const CAREER_ID = "career";
  * 上から プロフィール → 経歴 → ブログ → Product の順に並べる。
  * 経歴・ブログ・Product の中身は各 Issue (#24 / #64 / #65) で入れる
  */
-export default function Home({ careers, blogs }: Props) {
+export default function Home({ careers, blogs, products }: Props) {
   return (
     <main>
       <ProfileHero id={PROFILE_ID} />
@@ -52,6 +55,13 @@ export default function Home({ careers, blogs }: Props) {
           <h2 id="products-heading" className={styles.heading}>
             Product
           </h2>
+          {products === null ? (
+            <p className={styles.message}>Product を読み込めませんでした</p>
+          ) : products.length === 0 ? (
+            <p className={styles.message}>まだ Product がありません</p>
+          ) : (
+            <ProductCarousel items={products} />
+          )}
         </section>
       </div>
       <HomeScroll profileId={PROFILE_ID} careerId={CAREER_ID} />
