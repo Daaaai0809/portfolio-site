@@ -25,6 +25,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 
 - admin は DB / R2 の binding を持たず、必ず web の `AdminService` (`app/web/src/rpc/admin-service.ts`) を経由して操作する
 - admin は Access の JWT (`Cf-Access-Jwt-Assertion`) を検証し、ログインしたのが `ALLOWED_GITHUB_LOGIN` (Daaaai0809) かどうかも確認する
+  - JWT には GitHub のログイン名が含まれないため、Access の get-identity で取った GitHub の数値 ID を GitHub API でログイン名に変換する。未認証の GitHub API は IP ごとに 60 回 / 時の制限があり、Workers の共有 IP ではすぐ上限に達して 403 になるため、secret `GITHUB_TOKEN` を付けて呼ぶ
 - admin は Access を経由しない経路を作らないため、`workers_dev` / `preview_urls` を無効にしている
 - web の dev 環境 (`portfolio-web-dev`) も Access (admin と同じ GitHub IdP・ポリシー) で保護し、`dev-web.kabos-dev.com` だけで配信する (`workers_dev` / `preview_urls` は無効)。Worker 側では JWT を検証しない (production は公開サイトのため)
 
@@ -236,3 +237,16 @@ cd app/admin && bun run deploy:dev
   - どちらの Application もポリシー `portfolio-admin-owner` (メールアドレス + GitHub のログイン) / `portfolio-deploy` (Service Auth) を使う
   - `accessTeamDomain` / `accessAud` (AUD タグ) は `app/admin/void.config.ts` に環境ごとに設定している
 - 秘密情報は `env.ts` で宣言し、`bun run void:dev secret put <NAME>` で登録する。リポジトリには含めない (ローカルでは `.env` を使う。`.env` は git 管理外)
+
+  | アプリ | secret         | 内容                                                                                                                                                                                                          |
+  | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | admin  | `GITHUB_TOKEN` | ログイン名の取得 (`GET /user/{id}`) に付ける GitHub のトークン。公開情報の取得のみのため、権限なし (Public repositories (read-only)) の fine-grained PAT でよい。ローカル開発は Access の検証をしないため不要 |
+
+  ```sh
+  cd app/admin && bun run void:dev secret put GITHUB_TOKEN   # production は void:prod
+  ```
+
+  - `void secret` は保存されたデプロイ先 (`.void/project.json`。git 管理外) で送り先を決める。保存されていないと Void のプラットフォーム向けとみなし、「Not logged in. Run void account login first.」で止まる (`deploy:dev` / `deploy:prod` は `--platform cloudflare` を付けているため保存がなくても動く)。各アプリのディレクトリで一度だけ `bun --bun void connect --platform cloudflare` を実行し、デプロイ先を Cloudflare として保存しておく
+    - `void connect` は local の設定で `void.lock.json` を作るため、実行後に削除する (残っていると `void:dev` / `void:prod` が止まる。dev / production の記録ではない)
+
+  - 未設定のまま deploy すると、admin のすべてのページが 500 になる (未認証では呼ばない)。deploy の前に登録する
