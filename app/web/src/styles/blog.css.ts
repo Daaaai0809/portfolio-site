@@ -32,7 +32,45 @@ export const message = style({
 });
 
 /** 記事のページの枠 (本文の右側に目次を置くため、一覧より広くする) */
-export const articlePage = style([page, { width: "min(100%, 72rem)" }]);
+export const articlePage = style([page, { width: "min(100%, 90rem)" }]);
+
+/** ほかの記事の一覧を左に置く幅 (これより狭いと、一覧を記事の下に置く) */
+const SIDE_LIST_LAYOUT = "screen and (min-width: 80rem)";
+
+/**
+ * 記事のページの並び (ほかの記事の一覧・記事)
+ * 画面が広いと、ほかの記事の一覧 (左) と記事 (右) の 2 列にする。狭いと記事 → 一覧の 1 列
+ */
+export const articleLayout = style({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gridTemplateAreas: '"article" "side"',
+  gap: space(12),
+  "@media": {
+    [SIDE_LIST_LAYOUT]: {
+      gridTemplateColumns: "15rem minmax(0, 1fr)",
+      gridTemplateAreas: '"side article"',
+      columnGap: space(10),
+    },
+  },
+});
+
+export const articleMain = style({ gridArea: "article", minWidth: 0 });
+
+/** ほかの記事の一覧の置き場所。画面が広いと左に固定し、画面の高さに収めて一覧の中だけでスクロールする */
+export const sideArea = style({
+  gridArea: "side",
+  display: "grid",
+  minHeight: 0,
+  "@media": {
+    [SIDE_LIST_LAYOUT]: {
+      position: "sticky",
+      top: space(8),
+      alignSelf: "start",
+      height: `calc(100svh - ${space(16)})`,
+    },
+  },
+});
 
 // ---- タグ ----
 
@@ -151,6 +189,58 @@ export const article = style({
 });
 
 export const articleBody = style({ gridArea: "body", minWidth: 0 });
+
+// ---- ほかの記事の一覧 ----
+
+export const sideList = style({
+  display: "grid",
+  gridTemplateRows: "auto minmax(0, 1fr)",
+  gap: space(3),
+  minHeight: 0,
+  maxHeight: "100%",
+  padding: space(4),
+  border: `1px solid ${vars.color.border}`,
+  borderRadius: vars.radius.lg,
+  backgroundColor: vars.color.surface,
+});
+
+/** 一覧の中だけでスクロールする (端まで来てもページはスクロールさせない) */
+export const sideListItems = style({
+  display: "grid",
+  alignContent: "start",
+  gap: space(1),
+  minHeight: 0,
+  margin: 0,
+  padding: 0,
+  listStyle: "none",
+  overflowY: "auto",
+  overscrollBehavior: "contain",
+});
+
+export const sideListLink = style({
+  display: "grid",
+  gap: space(0.5),
+  padding: space(2),
+  borderRadius: vars.radius.md,
+  color: vars.color.foreground,
+  textDecoration: "none",
+  selectors: {
+    "&:hover": { backgroundColor: vars.color.surfaceHover },
+    "&:focus-visible": { outline: `2px solid ${vars.color.ring}`, outlineOffset: "-2px" },
+  },
+});
+
+export const sideListTitle = style({
+  fontSize: vars.fontSize.sm,
+  lineHeight: vars.lineHeight.normal,
+  overflowWrap: "anywhere",
+});
+
+export const sideListDate = style({
+  fontSize: vars.fontSize.xs,
+  color: vars.color.muted,
+  fontVariantNumeric: "tabular-nums",
+});
 
 // ---- 目次 ----
 
