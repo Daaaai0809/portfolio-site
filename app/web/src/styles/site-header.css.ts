@@ -97,7 +97,10 @@ export const navLink = style({
   transitionProperty: "background-color, color",
   transitionDuration: "150ms",
   selectors: {
-    "&:hover": { backgroundColor: vars.color.surfaceHover },
+    // NOTE: ヘッダーの背景 (半透明の surface) の上でもわかるよう、文字色を混ぜた背景にする (ライト / ダークのどちらでも見える)
+    "&:hover": {
+      backgroundColor: `color-mix(in oklab, ${vars.color.foreground} 14%, transparent)`,
+    },
     ...focusRing,
   },
   "@media": {
