@@ -1,6 +1,7 @@
 import { extractLinkCardUrls } from "@portfolio/markdown";
 import type { LinkCards } from "@portfolio/schema";
 import { defineHandler, defineHead, type InferProps } from "void";
+import type { ProductDetailItem } from "../../src/components/product/product-detail/product-detail";
 import type { LinkCardController } from "../../src/controller/linkCard/linkCardController";
 import type { ProductController } from "../../src/controller/product/productController";
 import { createContainer } from "../../src/di/container";
@@ -40,7 +41,7 @@ export const loader = defineHandler(async (c) => {
       updatedAt: updatedAt.toISOString(),
       views,
       summary,
-    },
+    } satisfies ProductDetailItem,
     linkCards: linkCards?.ok ? linkCards.data : ({} satisfies LinkCards),
   };
 });
