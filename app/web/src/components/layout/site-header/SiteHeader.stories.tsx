@@ -1,13 +1,32 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as styles from "../../../styles/site-header.stories.css";
+import { useEffect } from "react";
+import { THEME_SCRIPT, THEME_SYNC_EVENT } from "../../../lib/theme";
 import { SiteHeader } from "./site-header";
 import { SiteLogo } from "./site-logo";
+
+// NOTE: アプリでは <head> に入れるテーマのスクリプトを、Storybook では一度だけ実行する
+let themeScriptLoaded = false;
+
+/** テーマのスクリプトを動かし、描画したトグルの状態を表示中のテーマに合わせる */
+const ThemeScript = () => {
+  useEffect(() => {
+    if (!themeScriptLoaded) {
+      themeScriptLoaded = true;
+      new Function(THEME_SCRIPT)();
+    }
+    document.dispatchEvent(new Event(THEME_SYNC_EVENT));
+  });
+  return null;
+};
 
 /**
  * 公開サイトの全ページ共通のヘッダーメニュー
  *
  * 画面の上部に固定し、スクロールしても位置が変わらない (プロフィール風の背景の下をスクロールして確認する)。
  * 幅は Home のセクションの中身と同じ。狭い画面 (30rem 以下) ではロゴと文字を小さくする。
+ * 右端のトグルで Light / Dark を切り替えられる (ON = Dark)。切り替えた値は localStorage に保存する
+ * (アプリと同じく <head> のスクリプト (THEME_SCRIPT) で動かす。保存した値を消すときは localStorage の theme を削除する)。
  * ツールバーの Viewport で画面の幅、Theme でライト / ダークを切り替えられる
  */
 const meta = {
@@ -22,6 +41,7 @@ const meta = {
     (Story) => (
       <>
         <Story />
+        <ThemeScript />
         <div className={styles.hero} />
         <div className={styles.body}>
           {Array.from({ length: 12 }, (_, i) => `dummy-${i}`).map((key) => (
