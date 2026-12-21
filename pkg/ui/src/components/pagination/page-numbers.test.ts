@@ -1,0 +1,40 @@
+import { describe, expect, test } from "bun:test";
+import { pageNumbers, pageRange } from "./page-numbers";
+
+describe("pageNumbers", () => {
+  test("ページが少ないときはすべて並べる", () => {
+    expect(pageNumbers(1, 1)).toEqual([1]);
+    expect(pageNumbers(2, 5)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  test("離れたページは省略する", () => {
+    expect(pageNumbers(1, 10)).toEqual([1, 2, 3, "gap", 10]);
+    expect(pageNumbers(10, 10)).toEqual([1, "gap", 8, 9, 10]);
+    expect(pageNumbers(6, 12)).toEqual([1, "gap", 4, 5, 6, 7, 8, "gap", 12]);
+  });
+
+  test("省略が 1 ページだけならページ番号を出す", () => {
+    expect(pageNumbers(4, 10)).toEqual([1, 2, 3, 4, 5, 6, "gap", 10]);
+    expect(pageNumbers(5, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  test("前後の数を変えられる", () => {
+    expect(pageNumbers(5, 9, 1)).toEqual([1, "gap", 4, 5, 6, "gap", 9]);
+  });
+
+  test("ページがなければ空", () => {
+    expect(pageNumbers(1, 0)).toEqual([]);
+  });
+});
+
+describe("pageRange", () => {
+  test("いまのページの範囲", () => {
+    expect(pageRange(1, 20, 45)).toEqual({ from: 1, to: 20 });
+    expect(pageRange(3, 20, 45)).toEqual({ from: 41, to: 45 });
+  });
+
+  test("0 件・範囲外", () => {
+    expect(pageRange(1, 20, 0)).toEqual({ from: 0, to: 0 });
+    expect(pageRange(5, 20, 45)).toEqual({ from: 45, to: 45 });
+  });
+});

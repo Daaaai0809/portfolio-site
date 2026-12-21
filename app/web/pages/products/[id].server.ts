@@ -1,0 +1,52 @@
+import { extractLinkCardUrls } from "@portfolio/markdown";
+import type { LinkCards } from "@portfolio/schema";
+import { defineHandler, defineHead, type InferProps } from "void";
+import type { LinkCardController } from "../../src/controller/linkCard/linkCardController";
+import type { ProductController } from "../../src/controller/product/productController";
+import { createContainer } from "../../src/di/container";
+import { TOKENS } from "../../src/di/tokens";
+import { PROFILE } from "../../src/lib/profile";
+
+export const loader = defineHandler(async (c) => {
+  const container = createContainer(c.env, "public");
+  // NOTE: 公開済みだけを返す (存在しない・下書き・UUID でない id は NOT_FOUND)。閲覧数を 1 増やす (bot は除く)
+  const product = await container
+    .get<ProductController>(TOKENS.PRODUCT_CONTROLLER)
+    .get(c.req.param("id") ?? "", { userAgent: c.req.header("user-agent") });
+  if (!product.ok) {
+    if (product.error.code === "NOT_FOUND") return c.notFound();
+    // NOTE: 読み込めなかったときは、ページの中にメッセージを出す (応答は 500)
+    c.status(500);
+    return { product: null, linkCards: {} satisfies LinkCards };
+  }
+
+  // NOTE: 概要の「URL だけの行」のリンクカードの OGP。取得できなくても URL / ホスト名だけのリンクカードで表示する
+  const urls = extractLinkCardUrls(product.data.summary);
+  const linkCards =
+    urls.length > 0
+      ? await container.get<LinkCardController>(TOKENS.LINK_CARD_CONTROLLER).getLinkCards(urls)
+      : undefined;
+
+  const { id, title, thumbnailUrl, technologies, publishedAt, updatedAt, views, summary } =
+    product.data;
+  return {
+    product: {
+      id,
+      title,
+      thumbnailUrl,
+      technologies: technologies.map(({ id, name, iconUrl }) => ({ id, name, iconUrl })),
+      // NOTE: 公開済みなら投稿日はある。念のため、ない場合は編集日にする
+      publishedAt: (publishedAt ?? updatedAt).toISOString(),
+      updatedAt: updatedAt.toISOString(),
+      views,
+      summary,
+    },
+    linkCards: linkCards?.ok ? linkCards.data : ({} satisfies LinkCards),
+  };
+});
+
+export type Props = InferProps<typeof loader>;
+
+export const head = defineHead<Props>((_c, props) => ({
+  title: props.product ? `${props.product.title} | ${PROFILE.name}` : `Product | ${PROFILE.name}`,
+}));
