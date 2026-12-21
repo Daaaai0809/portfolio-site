@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { decideHomeScroll, keyToDirection, type ScrollDirection } from "./scroll";
+import { decideHomeScroll, keyToDirection, type ScrollDirection, swipeDirection } from "./scroll";
 
 export type HomeScrollProps = {
   /** プロフィールセクションの id */
@@ -12,8 +12,6 @@ export type HomeScrollProps = {
 const COOLDOWN_MS = 500;
 /** スムーズスクロールが終わらなかったときに入力の無視をやめるまでの時間 (ms) */
 const MAX_SCROLL_MS = 1500;
-/** スワイプとみなす移動量 (px) */
-const SWIPE_THRESHOLD = 10;
 
 /** キー入力をそのまま渡す要素 (入力欄・ボタン・リンク等。Space などを要素自身が使う) */
 const isInteractive = (target: EventTarget | null) =>
@@ -40,7 +38,8 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     /** この時刻までは自動スクロール中 (またはその直後) として、入力を止める */
     let lockedUntil = 0;
-    let touchStartY: number | undefined;
+    /** 今のスワイプの開始位置。通常のスクロールとして扱うと決めたスワイプでは undefined */
+    let touchStart: { x: number; y: number } | undefined;
     /** 今のスワイプで自動スクロールした (指を離すまで、残りの移動を止める) */
     let swipeHandled = false;
 
@@ -81,31 +80,41 @@ export default function HomeScroll({ profileId, careerId }: HomeScrollProps) {
     };
 
     const onTouchStart = (event: TouchEvent) => {
-      touchStartY = event.touches.length === 1 ? event.touches[0]?.clientY : undefined;
+      const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+      touchStart = touch ? { x: touch.clientX, y: touch.clientY } : undefined;
       swipeHandled = false;
     };
 
     const onTouchMove = (event: TouchEvent) => {
-      if (touchStartY === undefined) return;
       // NOTE: 自動スクロールを始めたスワイプは、指を離すまで残りの移動でスクロールさせない
       //       (アニメーション中・直後に既定のスクロールが混ざり、経歴の最上部からずれるのを防ぐ)
       if (swipeHandled) {
-        event.preventDefault();
+        if (event.cancelable) event.preventDefault();
         return;
       }
-      const current = event.touches[0]?.clientY;
-      if (current === undefined) return;
-      const delta = touchStartY - current;
-      if (Math.abs(delta) < SWIPE_THRESHOLD) return;
-      // NOTE: 指を上に動かす (delta > 0) と下方向のスクロール
-      if (handle(delta > 0 ? "down" : "up")) {
+      if (touchStart === undefined) return;
+      // NOTE: ブラウザのスクロールが既に始まったスワイプ (touchmove を止められない) からは自動スクロールを始めない
+      //       (止められない既定のスクロールがアニメーションと混ざり、行き先からずれるため)
+      if (!event.cancelable) {
+        touchStart = undefined;
+        return;
+      }
+      const touch = event.touches[0];
+      if (!touch) return;
+      const direction = swipeDirection(touchStart, { x: touch.clientX, y: touch.clientY });
+      if (direction === undefined) return;
+      if (direction !== "horizontal" && handle(direction)) {
         event.preventDefault();
         swipeHandled = true;
+        return;
       }
+      // NOTE: 自動スクロールしないと決めたスワイプは、指を離すまで通常のスクロールとして扱う
+      //       (途中で経歴の最上部を通っても、止められないスクロールの最中に自動スクロールを始めない)
+      touchStart = undefined;
     };
 
     const onTouchEnd = () => {
-      touchStartY = undefined;
+      touchStart = undefined;
       swipeHandled = false;
     };
 

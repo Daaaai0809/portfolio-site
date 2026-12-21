@@ -27,6 +27,31 @@ export const decideHomeScroll = (
   return undefined;
 };
 
+/**
+ * スワイプとみなす移動量 (px)
+ *
+ * NOTE: ブラウザが自前のスクロールを始めると、その後の touchmove は止められない (cancelable でなくなる)。
+ *       ブラウザがスクロールを始める前 (タッチの遊びの範囲内) に向きを決められるよう、小さめにする
+ */
+export const SWIPE_THRESHOLD = 4;
+
+/**
+ * タッチの移動からスワイプの向きを決める
+ *
+ * @returns 縦方向なら up / down (指を上に動かすと down)、横方向なら horizontal、移動が小さいうちは undefined
+ */
+export const swipeDirection = (
+  start: { x: number; y: number },
+  current: { x: number; y: number },
+  threshold = SWIPE_THRESHOLD,
+): ScrollDirection | "horizontal" | undefined => {
+  const dx = start.x - current.x;
+  const dy = start.y - current.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return undefined;
+  if (Math.abs(dx) > Math.abs(dy)) return "horizontal";
+  return dy > 0 ? "down" : "up";
+};
+
 /** 下方向のスクロールになるキー (Space は Shift なし) */
 const downKeys = new Set(["ArrowDown", "PageDown", " "]);
 /** 上方向のスクロールになるキー (Shift + Space を含む) */

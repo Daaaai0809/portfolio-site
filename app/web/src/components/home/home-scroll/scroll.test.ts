@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decideHomeScroll, keyToDirection } from "./scroll";
+import { decideHomeScroll, keyToDirection, swipeDirection } from "./scroll";
 
 const careerTop = 800;
 const none = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
@@ -49,5 +49,22 @@ describe("keyToDirection", () => {
     expect(keyToDirection("ArrowDown", { ...none, metaKey: true })).toBeUndefined();
     expect(keyToDirection("Home", none)).toBeUndefined();
     expect(keyToDirection("a", none)).toBeUndefined();
+  });
+});
+
+describe("swipeDirection", () => {
+  const start = { x: 100, y: 300 };
+
+  test("移動が小さいうちは決めない", () => {
+    expect(swipeDirection(start, { x: 102, y: 297 })).toBeUndefined();
+  });
+
+  test("指を上に動かすと下方向、下に動かすと上方向", () => {
+    expect(swipeDirection(start, { x: 100, y: 290 })).toBe("down");
+    expect(swipeDirection(start, { x: 100, y: 310 })).toBe("up");
+  });
+
+  test("横方向の移動が大きいときは horizontal", () => {
+    expect(swipeDirection(start, { x: 80, y: 295 })).toBe("horizontal");
   });
 });
