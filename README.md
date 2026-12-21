@@ -247,5 +247,6 @@ cd app/admin && bun run deploy:dev
   ```
 
   - `void secret` は保存されたデプロイ先 (`.void/project.json`。git 管理外) で送り先を決める。保存されていないと Void のプラットフォーム向けとみなし、「Not logged in. Run void account login first.」で止まる (`deploy:dev` / `deploy:prod` は `--platform cloudflare` を付けているため保存がなくても動く)。各アプリのディレクトリで一度だけ `bun --bun void connect --platform cloudflare` を実行し、デプロイ先を Cloudflare として保存しておく
+    - `void connect` は local の設定で `void.lock.json` を作るため、実行後に削除する (残っていると `void:dev` / `void:prod` が止まる。dev / production の記録ではない)
 
   - 未設定のまま deploy すると、admin のすべてのページが 500 になる (未認証では呼ばない)。deploy の前に登録する
