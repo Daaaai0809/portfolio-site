@@ -1,6 +1,7 @@
 import { PER_PAGE_OPTIONS, type SortKey, type SortOrder } from "@portfolio/schema";
 import { FilterChips, ListQueryForm } from "@portfolio/ui/components";
 import { BLOG_LIST_PARAMS } from "../../../controller/blog/blogParams";
+import { LIST_SORT_OPTIONS, toSortValue } from "../../../lib/list-sort";
 import { BLOG_LIST_PATH } from "../shared/blog-path";
 
 /** 絞り込みに出すタグ */
@@ -24,17 +25,6 @@ export type BlogListFormProps = {
   filtered: boolean;
   className?: string;
 };
-
-const SORT_OPTIONS = [
-  { value: "publishedAt", label: "投稿日" },
-  { value: "updatedAt", label: "編集日" },
-  { value: "views", label: "閲覧数" },
-] satisfies { value: SortKey; label: string }[];
-
-const ORDER_OPTIONS = [
-  { value: "desc", label: "降順" },
-  { value: "asc", label: "昇順" },
-] satisfies { value: SortOrder; label: string }[];
 
 const PER_PAGE_SELECT_OPTIONS = PER_PAGE_OPTIONS.map((n) => ({
   value: String(n),
@@ -70,12 +60,12 @@ export const BlogListForm = ({
         label: "タイトル",
       }}
       selects={[
-        { name: BLOG_LIST_PARAMS.sort, label: "並び順", options: SORT_OPTIONS, defaultValue: sort },
         {
-          name: BLOG_LIST_PARAMS.order,
-          label: "順序",
-          options: ORDER_OPTIONS,
-          defaultValue: order,
+          // NOTE: 並び順と順序を 1 つの選択肢にまとめ、sort=<並び順>:<順序> で送る (blogParams の toListQuery で分ける)
+          name: BLOG_LIST_PARAMS.sort,
+          label: "並び順",
+          options: LIST_SORT_OPTIONS,
+          defaultValue: toSortValue(sort, order),
         },
         {
           name: BLOG_LIST_PARAMS.perPage,
