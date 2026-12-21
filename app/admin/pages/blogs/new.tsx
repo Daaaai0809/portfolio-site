@@ -3,7 +3,7 @@ import "@portfolio/markdown/styles";
 import { Link, useRouter } from "@void/react";
 import { BlogEditor } from "../../src/components/blog/blog-editor/blog-editor";
 import { editHref } from "../../src/components/blog/shared/list-query";
-import * as styles from "../../src/styles/blogs.css";
+import * as styles from "../../src/styles/contents.css";
 import type { Props } from "./new.server";
 
 /** ブログの新規作成。保存したら作成したブログの編集ページに移る */

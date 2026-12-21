@@ -7,8 +7,8 @@ export const NAV_ITEMS: readonly { label: string; href?: string }[] = [
   { label: "経歴", href: "/careers" },
   { label: "ブログ", href: "/blogs" },
   { label: "タグ", href: "/tags" },
-  { label: "Product" },
-  { label: "使用技術" },
+  { label: "Product", href: "/products" },
+  { label: "使用技術", href: "/technologies" },
 ];
 
 /** path が項目のページ (またはその配下) か */

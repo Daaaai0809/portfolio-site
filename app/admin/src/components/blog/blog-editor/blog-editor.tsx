@@ -4,16 +4,16 @@ import { type FormEvent, useRef, useState } from "react";
 import type { BlogTag } from "../../../domain/blog/blog";
 import { BlogApiClient, type IBlogApiClient } from "../../../repositories/blog/blogApiClient";
 import { type ITagApiClient, TagApiClient } from "../../../repositories/tag/tagApiClient";
-import * as styles from "../../../styles/blogs.css";
+import * as styles from "../../../styles/contents.css";
 import type { BlogRequest, BlogResponse } from "../../../controller/blog/schema";
 import { type LinkComponent, PlainLink } from "../../link";
-import { BlogPreview } from "../blog-preview/blog-preview";
-import { formatDateTime, STATUS_LABEL } from "../shared/format";
+import { MarkdownPreview } from "../../shared/markdown-preview/markdown-preview";
+import { formatDateTime, STATUS_LABEL } from "../../shared/format";
 import { BLOGS_PATH } from "../shared/list-query";
-import { MarkdownToolbar } from "../markdown-toolbar/markdown-toolbar";
+import { MarkdownToolbar } from "../../shared/markdown-toolbar/markdown-toolbar";
 import { NewTagField } from "../new-tag-field/new-tag-field";
-import { useLeaveGuard } from "./use-leave-guard";
-import { TagPicker } from "../tag-picker/tag-picker";
+import { useLeaveGuard } from "../../shared/use-leave-guard";
+import { ChipPicker } from "../../shared/chip-picker/chip-picker";
 
 export type BlogEditorProps = {
   /** 編集するブログ。未指定なら新規作成 */
@@ -232,7 +232,13 @@ export const BlogEditor = ({
           </div>
           {tab === "preview" ? (
             <div id="blog-panel-preview" role="tabpanel" aria-labelledby="blog-tab-preview">
-              <BlogPreview title={form.title} body={form.body} api={api} />
+              <MarkdownPreview
+                title={form.title}
+                body={form.body}
+                label="本文のプレビュー"
+                emptyMessage="本文を入力するとここに表示します。"
+                api={api}
+              />
             </div>
           ) : null}
           {bodyErrors.length > 0 ? (
@@ -246,8 +252,9 @@ export const BlogEditor = ({
           <span className={styles.fieldLabel} id="blog-tags-label">
             タグ
           </span>
-          <TagPicker
-            tags={tags}
+          <ChipPicker
+            items={tags}
+            emptyMessage="タグはまだありません。"
             selected={form.tagIds}
             label="付けるタグ"
             describedBy={tagErrors.length > 0 ? TAGS_ERROR_ID : undefined}
