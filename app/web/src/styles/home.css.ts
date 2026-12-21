@@ -21,10 +21,11 @@ export const heading = style({
 });
 
 /**
- * 経歴セクション
- * NOTE: プロフィールから自動スクロールした後に画面の最上部に来るため、1 画面分の高さを確保する
+ * プロフィールの下のセクション (経歴・ブログ・Product) をまとめる枠
+ * NOTE: プロフィールから自動スクロールした後に経歴の最上部が画面の最上部に来るよう、まとめて 1 画面分の高さを確保する。
+ *       経歴のセクションだけに高さを持たせると、経歴が少ないときにブログとの間に大きな空白ができるため、余りはページの下端に出す
  */
-export const career = style({ minHeight: "100svh" });
+export const sections = style({ minHeight: "100svh" });
 
 /** セクションの中身がない・読み込めなかったときのメッセージ */
 export const message = style({
