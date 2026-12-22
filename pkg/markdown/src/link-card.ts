@@ -6,6 +6,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { parseYouTubeUrl, youTubeEmbed } from "./media";
+import { remarkMediaLabel } from "./media-label";
 import { sanitizeSchema } from "./sanitize-schema";
 
 /** リンクカードの目印の属性。Markdown コンポーネントがこの要素を LinkCard に置き換える */
@@ -95,6 +96,7 @@ export const rehypeLinkCard = () => (tree: Root) => {
 export const extractor = unified()
   .use(remarkParse)
   .use(remarkGfm)
+  .use(remarkMediaLabel)
   .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: "" })
   .use(rehypeRaw)
   .use(rehypeSanitize, sanitizeSchema)
