@@ -1,16 +1,12 @@
 import { space, vars } from "@portfolio/ui/vars";
-import { keyframes, style } from "@vanilla-extract/css";
+import { style } from "@vanilla-extract/css";
+import { REVEAL_INTERVAL, revealAnimation } from "./reveal.css";
 
 /**
  * 表示する順番 (0 始まり)。アニメーションの開始を順番に遅らせる
  * NOTE: 値は要素の style で渡す (CareerTimeline)
  */
 export const orderProperty = "--career-timeline-order";
-
-const reveal = keyframes({
-  from: { opacity: 0, transform: `translateY(${space(4)})` },
-  to: { opacity: 1, transform: "none" },
-});
 
 export const root = style({});
 
@@ -34,8 +30,8 @@ export const item = style({
       opacity: 0,
       selectors: {
         [`${root}[data-revealed] &`]: {
-          animation: `${reveal} 480ms cubic-bezier(0.2, 0.7, 0.3, 1) both`,
-          animationDelay: `calc(var(${orderProperty}, 0) * 120ms)`,
+          animation: revealAnimation,
+          animationDelay: `calc(var(${orderProperty}, 0) * ${REVEAL_INTERVAL})`,
         },
       },
     },
