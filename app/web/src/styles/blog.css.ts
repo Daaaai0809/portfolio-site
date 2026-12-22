@@ -133,50 +133,26 @@ export const tagSmall = style([
 // ---- 一覧 ----
 
 export const list = style({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gap: space(4),
   margin: 0,
   padding: 0,
   listStyle: "none",
-  borderTop: `1px solid ${vars.color.border}`,
 });
 
 /**
- * 一覧の 1 件 (記事全体をクリックで記事へ移れるようにする)
- * NOTE: タグはタグの一覧へのリンクのため、記事全体を <a> で包まず、タイトルのリンク (itemLink) の ::after を記事全体に広げる
+ * 一覧の 1 件 (横長のカード)。枠・角丸・影・hover・フォーカスは Card (@portfolio/ui) の見た目を使う
+ * NOTE: タグはタグの一覧へのリンクのため、記事全体を <a> で包まず、タイトルのリンク (CardLink) の ::after をカード全体に広げる
  */
-export const item = style({
-  position: "relative",
-  display: "grid",
-  gap: space(2),
-  paddingBlock: space(5),
-  paddingInline: space(4),
-  borderBottom: `1px solid ${vars.color.border}`,
-  transitionProperty: "background-color",
-  transitionDuration: "200ms",
-  transitionTimingFunction: "ease-out",
-  selectors: {
-    "&:hover": { backgroundColor: vars.color.surfaceHover },
-  },
-});
+export const item = style({});
 
-export const itemTitle = style({
-  margin: 0,
-  fontSize: vars.fontSize.lg,
-  fontWeight: vars.fontWeight.bold,
-  lineHeight: vars.lineHeight.tight,
-});
-
+/** 記事のタイトルのリンク (カードの hover で色を変える) */
 export const itemLink = style({
-  color: vars.color.foreground,
-  textDecoration: "none",
   transitionProperty: "color",
-  transitionDuration: "200ms",
-  transitionTimingFunction: "ease-out",
+  transitionDuration: "150ms",
   selectors: {
-    // リンクの範囲を記事全体に広げる
-    "&::after": { content: '""', position: "absolute", inset: 0 },
     [`${item}:hover &`]: { color: vars.color.link },
-    "&:focus-visible": { outline: "none" },
-    "&:focus-visible::after": { outline: `2px solid ${vars.color.ring}`, outlineOffset: "-2px" },
   },
 });
 
@@ -189,7 +165,7 @@ export const itemFooter = style({
   gap: `${space(2)} ${space(4)}`,
 });
 
-// タグのリンクだけを記事全体に広げたリンク (itemLink の ::after) より前に出し、タグをクリックできるようにする
+// タグのリンクだけをカード全体に広げたリンク (CardLink の ::after) より前に出し、タグをクリックできるようにする
 globalStyle(`${itemFooter} a`, { position: "relative", zIndex: 1 });
 
 /** 投稿日・編集日・閲覧数の並び */
