@@ -12,13 +12,7 @@ import type {
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 type BlogMethod =
-  | "list"
-  | "get"
-  | "getPublishedSummary"
-  | "getPublishedContent"
-  | "create"
-  | "update"
-  | "delete";
+  "list" | "get" | "getPublishedSummary" | "getPublishedContent" | "create" | "update" | "delete";
 
 /**
  * 公開サイトは一覧と詳細の取得、公開済みの概要 (OGP 画像のルート)・全文 (RSS のルート) の取得のみ。

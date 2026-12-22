@@ -7,13 +7,7 @@
  * - removeIcon: "on" なら登録済みのアイコンを外す (編集のみ)
  */
 export type CareerFormField =
-  | "organization"
-  | "department"
-  | "summary"
-  | "startDate"
-  | "endDate"
-  | "icon"
-  | "removeIcon";
+  "organization" | "department" | "summary" | "startDate" | "endDate" | "icon" | "removeIcon";
 
 /** 並べ替えのリクエスト (JSON) */
 export type CareerReorderRequest = {
