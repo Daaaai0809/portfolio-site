@@ -1,4 +1,5 @@
 import type { PublishStatus } from "@portfolio/schema";
+import { productOgImagePath } from "../../domain/ogImage/ogImage";
 import type { Product } from "../../domain/product/product";
 
 /** Product に紐づく使用技術 */
@@ -26,6 +27,8 @@ export type ProductSummaryOutput = {
   createdAt: Date;
   /** 編集日 */
   updatedAt: Date;
+  /** OGP 画像のパス (`/products/:id/og.png?v=<編集日>`) */
+  ogImagePath: string;
 };
 
 /** Product の詳細 */
@@ -60,6 +63,7 @@ export const toSummaryOutput = (
   })),
   createdAt: product.createdAt,
   updatedAt: product.updatedAt,
+  ogImagePath: productOgImagePath(product.id, product.updatedAt),
 });
 
 export const toOutput = (product: Product, urls: ImageUrlResolver): ProductOutput => ({

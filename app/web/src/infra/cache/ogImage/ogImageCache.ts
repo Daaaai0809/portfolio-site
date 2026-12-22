@@ -1,7 +1,7 @@
 import { injectable } from "inversify";
 import type { IOgImageCache } from "../../../domain/ogImage/ogImageCache";
 
-// NOTE: ブログの OGP 画像は表示時に生成して Cache API (caches.default) に保存する (#63 で決定)。R2 には保存しない
+// NOTE: ブログ・Product の OGP 画像は表示時に生成して Cache API (caches.default) に保存する (#63 で決定)。R2 には保存しない
 const CACHE_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 const cacheKey = (path: string) => new Request(`https://og-image.cache${path}`);

@@ -11,12 +11,16 @@ import type {
 } from "../../usecase/product";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
-type ProductMethod = "list" | "get" | "create" | "update" | "delete";
+type ProductMethod = "list" | "get" | "getPublishedSummary" | "create" | "update" | "delete";
 
-/** 公開サイトは一覧と詳細の取得のみ。それ以外は admin (AdminService) からのみ呼び出せる */
+/**
+ * 公開サイトは一覧と詳細の取得、公開済みの概要 (OGP 画像のルート) の取得のみ。
+ * それ以外は admin (AdminService) からのみ呼び出せる
+ */
 const PERMISSIONS: Permissions<ProductMethod> = {
   list: ["public", "admin"],
   get: ["public", "admin"],
+  getPublishedSummary: ["public"],
   create: ["admin"],
   update: ["admin"],
   delete: ["admin"],
@@ -47,6 +51,11 @@ export class ProductController extends BaseController<ProductMethod> {
     return this.valid("get", () =>
       this.audience === "admin" ? this.interactor.get(id) : this.interactor.getPublished(id, view),
     );
+  }
+
+  /** 公開済みの Product の概要。閲覧数は増やさない (/products/:id/og.png のルートで、公開中の確認とタイトル・編集日の取得に使う) */
+  getPublishedSummary(id: string): Promise<Result<ProductSummaryOutput>> {
+    return this.valid("getPublishedSummary", () => this.interactor.getPublishedSummary(id));
   }
 
   create(input: ProductContentInput): Promise<Result<ProductOutput>> {
