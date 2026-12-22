@@ -88,7 +88,7 @@ export const youTubeEmbed = (video: YouTubeVideo): Element => ({
   ],
 });
 
-/** 動画として表示するファイルの拡張子 (画像の記法 `![説明](URL)` で書く) */
+/** 動画として表示するファイルの拡張子 (画像の記法 `![説明](URL)` / `!{ラベル}(URL)[説明]` で書く) */
 const VIDEO_EXTENSION = /\.(?:mp4|webm)$/i;
 
 /** 画像の記法の URL が動画のファイルか (パスの拡張子で判定する。クエリ・フラグメントは見ない) */
