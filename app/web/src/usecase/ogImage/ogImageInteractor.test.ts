@@ -1,8 +1,8 @@
 import "reflect-metadata";
 import { describe, expect, mock, test } from "bun:test";
-import { blogOgImagePath } from "../../domain/ogImage/ogImage";
+import { blogOgImagePath, productOgImagePath } from "../../domain/ogImage/ogImage";
 import type { IOgImageCache } from "../../domain/ogImage/ogImageCache";
-import type { IOgImageRenderer } from "../../domain/ogImage/ogImageRenderer";
+import type { IOgImageRenderer, OgImageContent } from "../../domain/ogImage/ogImageRenderer";
 import { OgImageInteractor } from ".";
 
 // NOTE: 画像の生成 (wasm・Google Fonts) とキャッシュはモックにし、呼ばれた回数とタイトルだけを確かめる
@@ -22,7 +22,9 @@ class InMemoryOgImageCache implements IOgImageCache {
 }
 
 const setup = () => {
-  const render = mock(async (title: string) => new TextEncoder().encode(`png:${title}`));
+  const render = mock(async ({ title, label }: OgImageContent) =>
+    new TextEncoder().encode(`png:${title}:${label}`),
+  );
   const renderer: IOgImageRenderer = { render };
   const cache = new InMemoryOgImageCache();
   return { interactor: new OgImageInteractor(renderer, cache), render, cache };
@@ -42,8 +44,8 @@ describe("OgImageInteractor.getBlogOgImage", () => {
     const first = await interactor.getBlogOgImage({ id, title: "タイトル", updatedAt });
     const second = await interactor.getBlogOgImage({ id, title: "タイトル", updatedAt });
 
-    expect(first.ok && decode(first.data)).toBe("png:タイトル");
-    expect(second.ok && decode(second.data)).toBe("png:タイトル");
+    expect(first.ok && decode(first.data)).toBe("png:タイトル:Blog");
+    expect(second.ok && decode(second.data)).toBe("png:タイトル:Blog");
     expect(render).toHaveBeenCalledTimes(1);
     expect([...cache.store.keys()]).toEqual([blogOgImagePath(id, updatedAt)]);
   });
@@ -57,7 +59,7 @@ describe("OgImageInteractor.getBlogOgImage", () => {
       updatedAt: new Date(updatedAt.getTime() + 1000),
     });
 
-    expect(result.ok && decode(result.data)).toBe("png:新しいタイトル");
+    expect(result.ok && decode(result.data)).toBe("png:新しいタイトル:Blog");
     expect(render).toHaveBeenCalledTimes(2);
   });
 
@@ -97,5 +99,21 @@ describe("OgImageInteractor.getBlogOgImage", () => {
 
     await expect(interactor.getBlogOgImage({ id, title: "タイトル", updatedAt })).rejects.toThrow();
     expect(cache.store.size).toBe(0);
+  });
+});
+
+describe("OgImageInteractor.getProductOgImage", () => {
+  test("右下を Product にして生成し、Product のパスで保存する", async () => {
+    const { interactor, render, cache } = setup();
+    const input = { id, title: "タイトル", updatedAt };
+    const first = await interactor.getProductOgImage(input);
+    await interactor.getProductOgImage(input);
+
+    expect(first.ok && decode(first.data)).toBe("png:タイトル:Product");
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(productOgImagePath(id, updatedAt)).toBe(
+      `/products/${id}/og.png?v=${updatedAt.getTime()}`,
+    );
+    expect([...cache.store.keys()]).toEqual([productOgImagePath(id, updatedAt)]);
   });
 });

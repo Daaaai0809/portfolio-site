@@ -6,7 +6,7 @@ import { parseListQuery, toListQuery } from "../../src/controller/product/produc
 import type { TechnologyController } from "../../src/controller/technology/technologyController";
 import { createContainer } from "../../src/di/container";
 import { TOKENS } from "../../src/di/tokens";
-import { PROFILE } from "../../src/lib/profile";
+import { pageHead } from "../../src/lib/page-ogp";
 
 const toTechnologyItem = ({ id, name, iconUrl }: TechnologyItem): TechnologyItem => ({
   id,
@@ -53,4 +53,4 @@ export const loader = defineHandler(async (c) => {
 
 export type Props = InferProps<typeof loader>;
 
-export const head = defineHead(() => ({ title: `Product | ${PROFILE.name}` }));
+export const head = defineHead((c) => pageHead("products", c.req.url));
