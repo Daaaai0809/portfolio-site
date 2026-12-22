@@ -50,10 +50,16 @@ describe("markdownToFeedHtml", () => {
     expect(html).toContain('<a href="https://example.org/">');
   });
 
-  test("srcset の URL も絶対 URL にする", () => {
+  test.each([
+    ["/a.png 1x, /b.png 2x", "https://example.com/a.png 1x, https://example.com/b.png 2x"],
+    ["/a.png 1x,/b.png 2x", "https://example.com/a.png 1x, https://example.com/b.png 2x"],
+    ["/a.png, /b.png 2x", "https://example.com/a.png, https://example.com/b.png 2x"],
+    ["/w_1,h_2/a.png 480w", "https://example.com/w_1,h_2/a.png 480w"],
+    ["/a.png", "https://example.com/a.png"],
+  ])("srcset の URL も絶対 URL にする: %s", (srcset, expected) => {
     expect(
-      render('<picture><source srcset="/a.png 1x, /b.png 2x"><img src="/a.png" alt=""></picture>'),
-    ).toContain("https://example.com/a.png 1x, https://example.com/b.png 2x");
+      render(`<picture><source srcset="${srcset}"><img src="/a.png" alt=""></picture>`),
+    ).toContain(`srcset="${expected}"`);
   });
 
   test("危険な HTML は落とす", () => {

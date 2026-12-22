@@ -48,6 +48,17 @@ const toAbsolute = (value: string, baseUrl: string): string => {
   }
 };
 
+// NOTE: URL は空白までの文字で、末尾のカンマは区切り (URL の途中のカンマは URL の一部)。記述子 (1x・480w) の後のカンマには空白がなくてもよい
+const SRCSET_CANDIDATE = /([^\s,](?:\S*[^\s,])?)([^,]*)(?:,|$)/g;
+
+/** srcset (「URL 記述子」をカンマで並べたもの。<picture> の <source> が持つ) の URL を絶対 URL にする */
+const toAbsoluteSrcSet = (value: string, baseUrl: string): string =>
+  [...value.matchAll(SRCSET_CANDIDATE)]
+    .map(([, url = "", descriptor = ""]) =>
+      [toAbsolute(url, baseUrl), descriptor.trim()].filter(Boolean).join(" "),
+    )
+    .join(", ");
+
 /** 相対 URL・ページ内リンク (`#...`) を、ページの URL を基準にした絶対 URL にする */
 const rehypeAbsoluteUrls = (baseUrl: string) => (tree: Root) => {
   visit(tree, "element", ({ properties }) => {
@@ -55,15 +66,8 @@ const rehypeAbsoluteUrls = (baseUrl: string) => (tree: Root) => {
       const value = properties[name];
       if (typeof value === "string") properties[name] = toAbsolute(value, baseUrl);
     }
-    // NOTE: srcset は「URL 幅」をカンマで並べたもの (<picture> の <source> が持つ)
     if (typeof properties.srcSet === "string") {
-      properties.srcSet = properties.srcSet
-        .split(/,\s+/)
-        .map((candidate) => {
-          const [url = "", ...descriptors] = candidate.trim().split(/\s+/);
-          return [toAbsolute(url, baseUrl), ...descriptors].join(" ");
-        })
-        .join(", ");
+      properties.srcSet = toAbsoluteSrcSet(properties.srcSet, baseUrl);
     }
   });
 };
