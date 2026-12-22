@@ -1,0 +1,35 @@
+# PR で lint (bun lint)・整形漏れの確認 (bun fmt --check)・型チェック (bun check) を実行する
+name: check
+
+on: pull_request
+
+permissions:
+  contents: read
+
+# NOTE: 同じ PR に新しい push があれば、古いコミットの実行を止める
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: setup
+        uses: ./.github/actions/setup
+
+      # NOTE: 途中のチェックが失敗しても残りを実行し、すべての結果を 1 回で確認できるようにする
+      - name: lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run lint
+
+      - name: format
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run format:check
+
+      - name: typecheck
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run typecheck
