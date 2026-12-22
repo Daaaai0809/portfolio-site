@@ -168,14 +168,12 @@ export default defineConfig({
 
 ## CI (GitHub Actions)
 
-すべての PR で、次のチェックを別々のワークフローとして実行する (deploy は [自動 deploy](#自動-deploy-github-actions) を参照)。
+すべての PR で、次のワークフローを実行する (deploy は [自動 deploy](#自動-deploy-github-actions) を参照)。
 
-| ワークフロー                      | 実行するコマンド       |
-| --------------------------------- | ---------------------- |
-| `.github/workflows/test.yml`      | `bun run test`         |
-| `.github/workflows/lint.yml`      | `bun run lint`         |
-| `.github/workflows/format.yml`    | `bun run format:check` |
-| `.github/workflows/typecheck.yml` | `bun run typecheck`    |
+| ワークフロー                  | 実行するコマンド                                              |
+| ----------------------------- | ------------------------------------------------------------- |
+| `.github/workflows/test.yml`  | `bun run test`                                                |
+| `.github/workflows/check.yml` | `bun run lint` / `bun run format:check` / `bun run typecheck` |
 
 - Bun・Node.js の用意と依存のインストールは、共通の `.github/actions/setup` で行う。Bun のバージョンは `package.json` の `packageManager` に従う
 - wireit のキャッシュは CI では使わない (各チェックが数秒で終わるため)

@@ -1,4 +1,4 @@
-# PR のチェック (test / lint / format / typecheck) で共通の準備。actions/checkout の後に使う
+# PR のチェック (test / check) で共通の準備。actions/checkout の後に使う
 name: setup
 description: Bun と Node.js を用意し、依存をインストールする
 
