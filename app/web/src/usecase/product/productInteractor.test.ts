@@ -331,7 +331,7 @@ describe("update", () => {
   });
 });
 
-describe("get / getPublished", () => {
+describe("get / getPublished / getPublishedSummary", () => {
   test("getPublished は公開済みだけを返し、閲覧数を 1 増やす", async () => {
     const product = await created();
     expect(await interactor.getPublished(product.id, { userAgent: BROWSER })).toMatchObject({
@@ -355,6 +355,22 @@ describe("get / getPublished", () => {
       ok: true,
       data: { views: 0 },
     });
+  });
+
+  test("getPublishedSummary は公開済みの概要だけを返し、閲覧数は増やさない", async () => {
+    const product = await created();
+    const summary = await interactor.getPublishedSummary(product.id);
+    expect(summary).toMatchObject({ ok: true, data: { id: product.id, views: 0 } });
+    expect(summary.ok && "summary" in summary.data).toBe(false);
+    expect(repository.records.find((r) => r.id === product.id)?.views).toBe(0);
+
+    const draft = await created({ status: "draft" });
+    for (const id of [draft.id, "not-an-id"]) {
+      expect(await interactor.getPublishedSummary(id)).toMatchObject({
+        ok: false,
+        error: { code: "NOT_FOUND" },
+      });
+    }
   });
 
   test("get は下書きも返し、閲覧数は増やさない", async () => {

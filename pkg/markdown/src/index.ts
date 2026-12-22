@@ -7,4 +7,5 @@ export {
 export { extractHeadings, type Heading, type TocItem, toTocTree } from "./headings";
 export { markdownToHtml } from "./markdown-to-html";
 export { isVideoUrl, parseYouTubeUrl, type YouTubeVideo, youTubeEmbedUrl } from "./media";
+export { extractPlainText } from "./plain-text";
 export { sanitizeSchema } from "./sanitize-schema";

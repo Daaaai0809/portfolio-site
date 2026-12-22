@@ -49,6 +49,8 @@ export interface IProductInteractor {
   ): Promise<Result<Paginated<ProductSummaryOutput>>>;
   /** 公開済みの Product の詳細。閲覧数を 1 増やす (bot は除く)。下書き・存在しないなら NOT_FOUND */
   getPublished(id: string, view: ProductViewInput): Promise<Result<ProductOutput>>;
+  /** 公開済みの Product の概要 (summary を含まない)。閲覧数は増やさない (OGP 画像など、詳細を読む以外の用途で引く) */
+  getPublishedSummary(id: string): Promise<Result<ProductSummaryOutput>>;
   /** Product の詳細 (下書きを含む)。閲覧数は増やさない */
   get(id: string): Promise<Result<ProductOutput>>;
   /**
@@ -130,6 +132,13 @@ export class ProductInteractor implements IProductInteractor {
       ? await this.products.findById(id, filter)
       : await this.products.incrementViews(id, filter);
     return product ? ok(this.toOutput(product)) : notFound();
+  }
+
+  async getPublishedSummary(id: string): Promise<Result<ProductSummaryOutput>> {
+    const product = isId(id)
+      ? await this.products.findById(id, { status: "published" })
+      : undefined;
+    return product ? ok(toSummaryOutput(product, this.#urls)) : notFound();
   }
 
   async get(id: string): Promise<Result<ProductOutput>> {
