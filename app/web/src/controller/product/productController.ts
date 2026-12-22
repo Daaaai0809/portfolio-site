@@ -13,13 +13,7 @@ import type {
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 type ProductMethod =
-  | "list"
-  | "get"
-  | "getPublishedSummary"
-  | "create"
-  | "update"
-  | "delete"
-  | "deleteThumbnail";
+  "list" | "get" | "getPublishedSummary" | "create" | "update" | "delete" | "deleteThumbnail";
 
 /**
  * 公開サイトは一覧と詳細の取得、公開済みの概要 (OGP 画像のルート) の取得のみ。

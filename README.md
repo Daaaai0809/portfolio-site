@@ -39,7 +39,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 | ORM             | Drizzle                                         |
 | Package manager | bun (workspaces)                                |
 | Task runner     | wireit                                          |
-| Lint / Format   | oxlint / oxfmt                                  |
+| Lint / Format   | bun lint / bun fmt (設定は `bunfig.toml`)       |
 | UI カタログ     | Storybook (react-vite)                          |
 
 ## スタイル・デザイントークン・UI コンポーネント
@@ -67,7 +67,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 
 ## セットアップ
 
-必要なランタイム: Bun 1.4.0 以上 (`packageManager` は `bun@1.4.5`)。deploy などリモートを操作する Void の CLI は Node.js で動かすため、Node.js 24.22 以上 / 26.12 以上も必要。
+必要なランタイム: Bun 1.5.0 以上 (`packageManager` は `bun@1.5.0`)。deploy などリモートを操作する Void の CLI は Node.js で動かすため、Node.js 24.22 以上 / 26.12 以上も必要。
 
 ```sh
 bun install
@@ -155,8 +155,8 @@ export default defineConfig({
 | `bun run build`                       | web / admin をビルドする                                                                                                                                                     |
 | `bun run typecheck`                   | 全パッケージを型チェックする                                                                                                                                                 |
 | `bun run test`                        | テストを実行する (bun test)                                                                                                                                                  |
-| `bun run lint` / `lint:fix`           | oxlint                                                                                                                                                                       |
-| `bun run format` / `format:check`     | oxfmt                                                                                                                                                                        |
+| `bun run lint` / `lint:fix`           | bun lint (Bun 組み込みの linter)                                                                                                                                             |
+| `bun run format` / `format:check`     | bun fmt (Bun 組み込みの formatter)                                                                                                                                           |
 | `bun run db:generate [--name <名前>]` | `app/web/db/schema` からマイグレーションを生成する。既存のマイグレーションとの差分だけを次の番号で生成する (差分がなければ何も生成しない)。`--name` でファイル名を指定できる |
 | `bun run db:migrate:local`            | ローカルの D1 にマイグレーションを適用する (`void db migrate`)                                                                                                               |
 
