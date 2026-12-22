@@ -11,7 +11,10 @@ export interface IProductRepository {
   findById(id: string): Promise<Result<Product>>;
   /** 指定した ID で Product を作成する (サムネイルを先に saveThumbnail で保存できるよう、ID は呼び出し側で決める) */
   create(id: string, content: ProductContent): Promise<Result<Product>>;
-  /** Product (の内容) を保存する */
+  /**
+   * Product (の内容) を保存する
+   * 取得した後に登録済みのサムネイルが変わっていれば、サムネイル (thumbnailKeys) の VALIDATION_ERROR を返す (何も保存しない)
+   */
   update(product: Product): Promise<Result<Product>>;
   /** Product を物理削除する (サムネイル・使用技術との紐づけも消える。使用技術は残る) */
   delete(id: string): Promise<Result<null>>;

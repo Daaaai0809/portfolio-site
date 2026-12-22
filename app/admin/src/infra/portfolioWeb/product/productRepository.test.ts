@@ -83,6 +83,7 @@ describe("ProductRepository", () => {
           status: "draft",
           technologyIds: [TECHNOLOGY.id],
           newTechnologyNames: ["Rust"],
+          registeredThumbnailKeys: ["a.png", "b.png"],
         },
       ],
     ]);

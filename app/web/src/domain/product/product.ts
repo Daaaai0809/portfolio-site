@@ -183,3 +183,11 @@ export class UnknownTechnologyError extends Error {
     this.name = "UnknownTechnologyError";
   }
 }
+
+/** 登録済みのサムネイルが、呼び出し側の確認したものから変わっていた (repository が保存時に投げる) */
+export class ThumbnailsChangedError extends Error {
+  constructor() {
+    super("登録済みのサムネイルが変更されています");
+    this.name = "ThumbnailsChangedError";
+  }
+}

@@ -9,7 +9,10 @@ import { createContainer } from "../../../di/container";
 import { TOKENS } from "../../../di/tokens";
 import {
   newProduct,
+  type Product,
   type ProductContent,
+  type TechnologyToRegister,
+  ThumbnailsChangedError,
   UnknownTechnologyError,
 } from "../../../domain/product/product";
 import type { ProductSearchCondition } from "../../../domain/product/productRepository";
@@ -51,6 +54,12 @@ const create = (overrides: Partial<ProductContent> = {}, names: string[] = []) =
     newProduct(content(overrides), new Date()),
     names.map((name) => ({ id: newId(), name })),
   );
+
+/** 登録済みのサムネイルを確認したうえで保存する */
+const update = async (product: Product, technologies: TechnologyToRegister[]) => {
+  const current = await repository.findById(product.id);
+  return repository.update(product, technologies, current?.thumbnails.map((t) => t.key) ?? []);
+};
 
 const condition = (overrides: Partial<ProductSearchCondition> = {}): ProductSearchCondition => ({
   technologyIds: [],
@@ -133,12 +142,12 @@ describe("ProductRepository の保存", () => {
     const go = await addTechnology("Go");
     const product = await create({ technologyIds: [ts] });
     product.content = content({ title: "新", status: "draft", technologyIds: [go] });
-    const updated = await repository.update(product, [{ id: newId(), name: "Rust" }]);
+    const updated = await update(product, [{ id: newId(), name: "Rust" }]);
     expect(updated?.title).toBe("新");
     expect(updated?.technologies.map((t) => t.name)).toEqual(["Go", "Rust"]);
 
     await repository.delete(product.id);
-    expect(await repository.update(product, [{ id: newId(), name: "Zig" }])).toBeUndefined();
+    expect(await update(product, [{ id: newId(), name: "Zig" }])).toBeUndefined();
     expect(await count("technologies")).toBe(3);
   });
 
@@ -146,7 +155,7 @@ describe("ProductRepository の保存", () => {
     const ts = await addTechnology("TypeScript");
     const product = await create({ technologyIds: [ts] });
     product.content = content({ title: "新", technologyIds: [newId()] });
-    await expect(repository.update(product, [])).rejects.toBeInstanceOf(UnknownTechnologyError);
+    await expect(update(product, [])).rejects.toBeInstanceOf(UnknownTechnologyError);
     const current = await repository.findById(product.id);
     expect(current?.title).toBe("タイトル");
     expect(current?.technologyIds).toEqual([ts]);
@@ -196,24 +205,44 @@ describe("ProductRepository のサムネイル", () => {
     const product = await create({ thumbnails: [a, b, c] });
     const other = await create({ thumbnails: [thumbnail(5)] });
     product.thumbnails = [d, c, { ...a, id: newId() }];
-    expect((await repository.update(product, []))?.thumbnails).toEqual([d, c, a]);
+    expect((await update(product, []))?.thumbnails).toEqual([d, c, a]);
     expect((await repository.findById(other.id))?.thumbnails).toHaveLength(1);
 
     product.thumbnails = [];
-    expect((await repository.update(product, []))?.thumbnails).toEqual([]);
+    expect((await update(product, []))?.thumbnails).toEqual([]);
   });
 
   test("update に失敗したらサムネイルも変えない。Product が無ければ何も登録しない", async () => {
     const a = thumbnail(1);
     const product = await create({ thumbnails: [a] });
     product.content = content({ thumbnails: [thumbnail(2)], technologyIds: [newId()] });
-    await expect(repository.update(product, [])).rejects.toBeInstanceOf(UnknownTechnologyError);
+    await expect(update(product, [])).rejects.toBeInstanceOf(UnknownTechnologyError);
     expect((await repository.findById(product.id))?.thumbnails).toEqual([a]);
 
     await repository.delete(product.id);
     product.content = content({ thumbnails: [a] });
-    expect(await repository.update(product, [])).toBeUndefined();
+    expect(await update(product, [])).toBeUndefined();
     expect(await count("product_thumbnails")).toBe(0);
+  });
+
+  test("update は登録済みのサムネイルが確認したものと異なれば ThumbnailsChangedError を投げ、何も変えない", async () => {
+    const [a, b, c] = [thumbnail(1), thumbnail(2), thumbnail(3)];
+    const product = await create({ thumbnails: [a, b] });
+    product.content = content({ title: "新", thumbnails: [a, c] });
+    for (const registered of [[], [a.key], [a.key, c.key], [a.key, b.key, c.key]]) {
+      await expect(
+        repository.update(product, [{ id: newId(), name: "Rust" }], registered),
+      ).rejects.toBeInstanceOf(ThumbnailsChangedError);
+    }
+    const current = await repository.findById(product.id);
+    expect(current?.title).toBe("タイトル");
+    expect(current?.thumbnails).toEqual([a, b]);
+    expect(await count("technologies")).toBe(0);
+
+    // 順序は問わない
+    const updated = await repository.update(product, [], [b.key, a.key]);
+    expect(updated?.title).toBe("新");
+    expect(updated?.thumbnails).toEqual([a, c]);
   });
 
   test("deleteThumbnail は 1 枚だけを消して返し、編集日は変えない。ほかの Product のものは消さない", async () => {

@@ -7,8 +7,9 @@ import {
   type Paginated,
   parseInput,
   productCreateInputSchema,
-  productInputSchema,
+  PRODUCT_THUMBNAILS_CHANGED,
   productListQuerySchema,
+  productUpdateInputSchema,
   type Result,
   toOffset,
   toPaginated,
@@ -20,6 +21,7 @@ import {
   newProduct,
   type Product,
   type TechnologyToRegister,
+  ThumbnailsChangedError,
   UnknownTechnologyError,
 } from "../../domain/product/product";
 import type { IProductRepository } from "../../domain/product/productRepository";
@@ -65,6 +67,7 @@ export interface IProductInteractor {
   /**
    * Product を編集する (すべての項目と使用技術を置き換える)。初めて公開するときは、その日時を投稿日にする
    * thumbnailKeys から外したサムネイルは、画像も削除する
+   * 登録済みのサムネイルが registeredThumbnailKeys と異なれば、何も変えずに VALIDATION_ERROR を返す
    */
   update(id: string, input: ProductContentInput): Promise<Result<ProductOutput>>;
   /** Product を物理削除する (使用技術との紐づけも消える。使用技術は残る)。サムネイルも削除する */
@@ -84,6 +87,13 @@ const thumbnailNotFound = () =>
   err(
     appError("VALIDATION_ERROR", "サムネイルの画像が見つかりません", {
       thumbnailKeys: ["サムネイルの画像をアップロードし直してください"],
+    }),
+  );
+
+const thumbnailsChanged = () =>
+  err(
+    appError("VALIDATION_ERROR", PRODUCT_THUMBNAILS_CHANGED, {
+      thumbnailKeys: [PRODUCT_THUMBNAILS_CHANGED],
     }),
   );
 
@@ -172,22 +182,34 @@ export class ProductInteractor implements IProductInteractor {
   }
 
   async update(id: string, input: ProductContentInput): Promise<Result<ProductOutput>> {
-    const parsed = parseInput(productInputSchema, input);
+    const parsed = parseInput(productUpdateInputSchema, input);
     if (!parsed.ok) return parsed;
-    const { newTechnologyNames, thumbnailKeys, ...content } = parsed.data;
+    const { newTechnologyNames, thumbnailKeys, registeredThumbnailKeys, ...content } = parsed.data;
 
     const current = isId(id) ? await this.products.findById(id) : undefined;
     if (!current) return notFound();
     const previousThumbnails = current.thumbnails;
+    // NOTE: ここで一致しても保存までに変わりうるため、repository が保存と同じトランザクションの中でも比べる
+    if (
+      previousThumbnails.length !== registeredThumbnailKeys.length ||
+      previousThumbnails.some(({ key }) => !registeredThumbnailKeys.includes(key))
+    ) {
+      return thumbnailsChanged();
+    }
     const thumbnails = await this.resolveThumbnails(id, thumbnailKeys, previousThumbnails);
     if (!thumbnails) return thumbnailNotFound();
 
     current.content = { ...content, thumbnails };
     let product: Product | undefined;
     try {
-      product = await this.products.update(current, toRegister(newTechnologyNames));
+      product = await this.products.update(
+        current,
+        toRegister(newTechnologyNames),
+        registeredThumbnailKeys,
+      );
     } catch (e) {
       if (e instanceof UnknownTechnologyError) return unknownTechnology();
+      if (e instanceof ThumbnailsChangedError) return thumbnailsChanged();
       throw e;
     }
     if (!product) return notFound();

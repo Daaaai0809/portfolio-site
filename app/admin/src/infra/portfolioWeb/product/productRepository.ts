@@ -84,7 +84,10 @@ export class ProductRepository implements IProductRepository {
   async update(product: Product): Promise<Result<Product>> {
     return mapResult(
       await callAdminService(() =>
-        this.web.updateProduct(product.id, toRecordInput(product.content)),
+        this.web.updateProduct(product.id, {
+          ...toRecordInput(product.content),
+          registeredThumbnailKeys: product.thumbnails.map(({ key }) => key),
+        }),
       ),
       toProduct,
     );

@@ -1,7 +1,11 @@
-import type { ProductCreateInput, ProductInput, ProductListQueryInput } from "@portfolio/schema";
+import type {
+  ProductCreateInput,
+  ProductListQueryInput,
+  ProductUpdateInput,
+} from "@portfolio/schema";
 
-/** Product の編集の入力。すべての項目を置き換える */
-export type ProductContentInput = ProductInput;
+/** Product の編集の入力。すべての項目を置き換える。登録済みのサムネイルが registeredThumbnailKeys と異なれば保存しない */
+export type ProductContentInput = ProductUpdateInput;
 
 /** Product の作成の入力。サムネイルを先に保存したときは、そのときの Product の ID を id に指定する */
 export type ProductCreationInput = ProductCreateInput;

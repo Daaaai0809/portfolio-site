@@ -12,6 +12,7 @@ import {
   Product,
   type ProductTechnology,
   type TechnologyToRegister,
+  ThumbnailsChangedError,
   UnknownTechnologyError,
 } from "../../../domain/product/product";
 import type {
@@ -58,13 +59,16 @@ const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (c) => `\
 const filterConditions = ({ status }: ProductFilter): SQL[] =>
   status ? [eq(products.status, status)] : [];
 
-/** D1 のエラー (drizzle は cause に包む) を辿り、外部キーの制約の違反か調べる */
-const isForeignKeyViolation = (e: unknown): boolean => {
+/** D1 のエラー (drizzle は cause に包む) を辿り、メッセージが一致するか調べる */
+const hasErrorMessage = (e: unknown, pattern: RegExp): boolean => {
   for (let error = e; error instanceof Error; error = error.cause) {
-    if (/FOREIGN KEY constraint failed/.test(error.message)) return true;
+    if (pattern.test(error.message)) return true;
   }
   return false;
 };
+const FOREIGN_KEY_VIOLATION = /FOREIGN KEY constraint failed/;
+/** update で、登録済みのサムネイルが変わっていたときに起こす違反 */
+const TITLE_NOT_NULL_VIOLATION = /NOT NULL constraint failed: products\.title/;
 
 /** D1 の products テーブル (サムネイルは product_thumbnails、使用技術は product_technologies・technologies) */
 @injectable()
@@ -167,11 +171,21 @@ export class ProductRepository implements IProductRepository {
   async update(
     product: Product,
     technologiesToRegister: TechnologyToRegister[],
+    registeredThumbnailKeys: string[],
   ): Promise<Product | undefined> {
+    // NOTE: 確認してから保存するまでの間に変更されうるため、同じトランザクションの中で比べる
+    //       D1 の batch は途中の結果で中断できないため、異なれば title を null にして NOT NULL の違反を起こし、batch 全体を取り消す
+    const thumbnailsUnchanged = sql`(
+      select count(*) = ${registeredThumbnailKeys.length}
+        and count(*) = count(case when ${productThumbnails.imageKey} in (
+          select value from json_each(${JSON.stringify(registeredThumbnailKeys)})
+        ) then 1 end)
+      from ${productThumbnails} where ${productThumbnails.productId} = ${product.id}
+    )`;
     const update = this.db
       .update(products)
       .set({
-        title: product.title,
+        title: sql`case when ${thumbnailsUnchanged} then ${product.title} end`,
         summary: product.summary,
         status: product.status,
         publishedAt: product.publishedAt,
@@ -317,7 +331,8 @@ export class ProductRepository implements IProductRepository {
           ])
         : await this.db.batch([save, saveThumbnails, register, linkByIds, linkByNames]);
     } catch (e) {
-      if (isForeignKeyViolation(e)) throw new UnknownTechnologyError();
+      if (hasErrorMessage(e, FOREIGN_KEY_VIOLATION)) throw new UnknownTechnologyError();
+      if (hasErrorMessage(e, TITLE_NOT_NULL_VIOLATION)) throw new ThumbnailsChangedError();
       throw e;
     }
   }

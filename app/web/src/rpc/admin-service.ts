@@ -19,7 +19,7 @@ import type {
   ImageUploadInput,
   MediaUploadInput,
   ProductCreateInput,
-  ProductInput,
+  ProductUpdateInput,
   ProductListQueryInput,
   ProductThumbnailUploadInput,
   ProfileOrgInput,
@@ -217,8 +217,11 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
     return this.#products().create(input);
   }
 
-  /** Product を編集する (すべての項目と使用技術を置き換える)。サムネイルは表示順に並べたキーを渡し、外した画像は R2 からも削除する */
-  async updateProduct(id: string, input: ProductInput) {
+  /**
+   * Product を編集する (すべての項目と使用技術を置き換える)。サムネイルは表示順に並べたキーを渡し、外した画像は R2 からも削除する
+   * 登録済みのサムネイルが、確認したもの (registeredThumbnailKeys) から変わっていれば VALIDATION_ERROR を返す
+   */
+  async updateProduct(id: string, input: ProductUpdateInput) {
     return this.#products().update(id, input);
   }
 

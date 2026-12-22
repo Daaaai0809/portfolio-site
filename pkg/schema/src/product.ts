@@ -11,6 +11,8 @@ const SUMMARY_REQUIRED = "概要を入力してください";
 /** 1 つの Product に登録できるサムネイルの最大の枚数 */
 export const MAX_PRODUCT_THUMBNAILS = 5;
 export const TOO_MANY_PRODUCT_THUMBNAILS = `サムネイルは ${MAX_PRODUCT_THUMBNAILS} 枚まで登録できます`;
+export const PRODUCT_THUMBNAILS_CHANGED =
+  "登録済みのサムネイルが別の画面で変更されています。ページを再読み込みしてください";
 
 /**
  * Product の作成・編集の入力 (admin → AdminService)。編集はすべての項目を置き換える
@@ -50,6 +52,18 @@ export type ParsedProductInput = z.output<typeof productInputSchema>;
  */
 export const productCreateInputSchema = productInputSchema.extend({ id: idSchema.optional() });
 export type ProductCreateInput = z.input<typeof productCreateInputSchema>;
+
+/**
+ * Product の編集の入力
+ * - registeredThumbnailKeys: 呼び出し側が確認した、登録済みのサムネイルのキー (順序は問わない)
+ *   保存するときの登録済みのものと異なれば保存しない (確認した後に別の画面で追加された画像を、thumbnailKeys に無いために消すのを防ぐ)
+ */
+export const productUpdateInputSchema = productInputSchema.extend({
+  registeredThumbnailKeys: z
+    .array(productThumbnailKeySchema, { error: "登録済みのサムネイルの指定が正しくありません" })
+    .transform((keys) => [...new Set(keys)]),
+});
+export type ProductUpdateInput = z.input<typeof productUpdateInputSchema>;
 
 /** 1 つまたは複数の値 (URL クエリの `?technologyIds=a&technologyIds=b` も受け付ける) を配列にする */
 const toArray = (value: unknown): unknown[] =>

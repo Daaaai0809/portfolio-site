@@ -10,6 +10,7 @@ import {
   ok,
   type Paginated,
   parseInput,
+  PRODUCT_THUMBNAILS_CHANGED,
   productInputSchema,
   type Result,
   TOO_MANY_PRODUCT_THUMBNAILS,
@@ -199,11 +200,10 @@ export class ProductInteractor implements IProductInteractor {
   ): Promise<Result<{ keys: string[]; added: string[] }>> {
     if (inputs.length > MAX_PRODUCT_THUMBNAILS) return thumbnailError(TOO_MANY_PRODUCT_THUMBNAILS);
     // NOTE: 編集中に別の画面で追加・削除されていると、保存で意図せず画像が消えるため、登録済みのものが揃っているか確かめる
+    //       (この後の画像の保存中に変わった場合は、products.update がエラーを返す)
     const ids = new Set(inputs.flatMap((input) => ("id" in input ? [input.id] : [])));
     if (ids.size !== registered.length || registered.some(({ id }) => !ids.has(id))) {
-      return thumbnailError(
-        "登録済みのサムネイルが別の画面で変更されています。ページを再読み込みしてください",
-      );
+      return thumbnailError(PRODUCT_THUMBNAILS_CHANGED);
     }
 
     const keys: string[] = [];
