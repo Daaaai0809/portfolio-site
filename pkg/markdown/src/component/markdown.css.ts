@@ -195,6 +195,16 @@ globalStyle(scoped("video"), {
   height: "auto",
   borderRadius: "8px",
 });
+// NOTE: ラベル付きの画像・動画 (rehypeMediaLabel)。中央に置き、下にラベルを表示する
+globalStyle(scoped("[data-media-figure]"), { display: "block", textAlign: "center" });
+globalStyle(scoped("[data-media-figure] + [data-media-figure]"), { marginTop: "16px" });
+globalStyle(scoped("[data-media-caption]"), {
+  display: "block",
+  marginTop: "8px",
+  fontSize: "14px",
+  lineHeight: 1.6,
+  color: markdownVars.muted,
+});
 globalStyle(scoped("[data-youtube]"), {
   margin: "16px 0",
   aspectRatio: "16 / 9",

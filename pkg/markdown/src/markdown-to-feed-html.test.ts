@@ -42,6 +42,18 @@ describe("markdownToFeedHtml", () => {
     );
   });
 
+  test("ラベル付きの画像・動画は、改行を挟んで下にラベルを出す", () => {
+    const figure = '<span data-media-figure="" role="figure" aria-label="ラベル">';
+    const caption = '<br><span data-media-caption="">ラベル</span></span>';
+    expect(render("![図](/images/a.png){ラベル}")).toBe(
+      `<p>${figure}<img src="https://example.com/images/a.png" alt="図">${caption}</p>`,
+    );
+    const url = "https://cdn.example.com/a.mp4";
+    expect(render(`![デモ](${url}){ラベル}`)).toBe(
+      `<p>${figure}<a href="${url}">デモ</a>${caption}</p>`,
+    );
+  });
+
   test("相対 URL・ページ内リンクを絶対 URL にする", () => {
     const html = render("## 見出し\n\n[上へ](#見出し) [一覧](/blog) [外部](https://example.org/)");
     expect(html).toContain('<h2 id="見出し">');

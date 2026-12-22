@@ -10,6 +10,7 @@ import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
 import { isVideoUrl } from "./media";
+import { rehypeMediaLabel, remarkMediaLabel } from "./media-label";
 import { rehypeFragmentLinks } from "./rehype-fragment-links";
 import { sanitizeSchema } from "./sanitize-schema";
 
@@ -78,6 +79,7 @@ const rehypeAbsoluteUrls = (baseUrl: string) => (tree: Root) => {
  * サイトの CSS・JavaScript がない RSS リーダーでも読めるよう、markdownToHtml と違って次のようにする
  * - 数式は TeX の表記のまま `<code>` で出す (KaTeX の HTML は CSS がないと崩れるため)
  * - リンクカード・YouTube の動画になる「URL だけの行」と、動画のファイルは、通常のリンクにする
+ * - ラベル付きの画像・動画は、改行を挟んで下にラベルを出す
  * - 画像の拡大表示・コードのハイライトは付けない
  * - 相対 URL・ページ内リンクは絶対 URL にする
  *
@@ -89,9 +91,11 @@ export const markdownToFeedHtml = (markdown: string, pageUrl: string): string =>
       .use(remarkParse)
       .use(remarkGfm)
       .use(remarkMath)
+      .use(remarkMediaLabel)
       .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: "" })
       .use(rehypeRaw)
       .use(rehypeSanitize, sanitizeSchema)
+      .use(rehypeMediaLabel, { lineBreak: true })
       .use(rehypeVideoLink)
       .use(rehypeFragmentLinks)
       // NOTE: 見出しの id を、ページ内リンクの行き先であるサイトのページとそろえる

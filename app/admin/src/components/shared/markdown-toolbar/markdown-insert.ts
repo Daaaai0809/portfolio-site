@@ -196,13 +196,16 @@ const toAlt = (text: string): string =>
     .trim();
 
 /**
- * アップロードしたメディア (画像・動画) を、画像の記法 `![説明](URL)` の段落として挿入する
- * 説明は選択していた文字 (なければ fallbackAlt) にし、書き換えられるよう選択する
+ * アップロードしたメディア (画像・動画) を、ラベル付きの画像の記法 `![説明](URL){ラベル}` の段落として挿入する
+ * 説明は選択していた文字 (なければ fallbackAlt) にする。ラベルは仮の文字にし、書き換えられるよう選択する
  * NOTE: 動画のファイル (mp4 / webm) も画像の記法で書く。表示するときに <video> になる
  */
 export const insertMedia = (state: EditorState, url: string, fallbackAlt: string): Insertion => {
   const alt = toAlt(state.value.slice(state.start, state.end)) || toAlt(fallbackAlt) || "説明";
-  return block(state, `![${alt}](${url})`, 2, 2 + alt.length);
+  const label = "ラベル";
+  const media = `![${alt}](${url}){${label}}`;
+  const labelEnd = media.length - 1;
+  return block(state, media, labelEnd - label.length, labelEnd);
 };
 
 /** URL だけの行 (YouTube の埋め込みなど) を挿入し、カーソルを行の末尾に置く */
