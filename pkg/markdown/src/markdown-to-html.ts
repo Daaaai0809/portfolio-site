@@ -11,7 +11,7 @@ import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { rehypeLinkCard } from "./link-card";
 import { rehypeImageZoom, rehypeVideo } from "./media";
-import { rehypeMediaLabel, remarkLabeledMedia } from "./media-label";
+import { rehypeMediaLabel, remarkMediaLabel } from "./media-label";
 import { rehypeFragmentLinks } from "./rehype-fragment-links";
 import { sanitizeSchema } from "./sanitize-schema";
 
@@ -22,7 +22,7 @@ export const markdownProcessor = unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkMath)
-  .use(remarkLabeledMedia)
+  .use(remarkMediaLabel)
   // NOTE: id の接頭辞 (user-content-) は rehype-sanitize が付けるため、remark-rehype 側では付けない (二重に付くのを防ぐ)
   .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: "" })
   .use(rehypeRaw)
@@ -47,7 +47,7 @@ export const markdownProcessor = unified()
  *
  * 「URL だけの行」は <div data-link-card="URL"> (中は通常のリンク) になる。Markdown コンポーネントが LinkCard に置き換える。
  * YouTube の動画の URL だけの行は埋め込み (iframe)、画像の記法で書いた動画のファイル (mp4 / webm) は <video> になる。
- * `!{ラベル}(URL)[説明]` と書いた画像・動画は、下にラベルを表示する。
+ * `![説明](URL){ラベル}` と書いた画像・動画は、下にラベルを表示する。
  * 画像は押すと拡大表示する (ダイアログは本文の末尾に置く)
  */
 export const markdownToHtml = (markdown: string): string =>

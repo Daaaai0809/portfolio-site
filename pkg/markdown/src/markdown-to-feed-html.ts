@@ -10,7 +10,7 @@ import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
 import { isVideoUrl } from "./media";
-import { rehypeMediaLabel, remarkLabeledMedia } from "./media-label";
+import { rehypeMediaLabel, remarkMediaLabel } from "./media-label";
 import { rehypeFragmentLinks } from "./rehype-fragment-links";
 import { sanitizeSchema } from "./sanitize-schema";
 
@@ -91,7 +91,7 @@ export const markdownToFeedHtml = (markdown: string, pageUrl: string): string =>
       .use(remarkParse)
       .use(remarkGfm)
       .use(remarkMath)
-      .use(remarkLabeledMedia)
+      .use(remarkMediaLabel)
       .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: "" })
       .use(rehypeRaw)
       .use(rehypeSanitize, sanitizeSchema)

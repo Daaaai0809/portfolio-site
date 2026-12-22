@@ -1,162 +1,96 @@
 import type { Element, ElementContent, Root, RootContent } from "hast";
-import type { Image } from "mdast";
-import type { CompileContext, Extension as FromMarkdownExtension } from "mdast-util-from-markdown";
+import type { Extension as FromMarkdownExtension } from "mdast-util-from-markdown";
 import { decodeString } from "micromark-util-decode-string";
-import type {
-  Code,
-  Construct,
-  Effects,
-  Extension as MicromarkExtension,
-  State,
-  Token,
-} from "micromark-util-types";
+import type { Code, Construct, Extension as MicromarkExtension, State } from "micromark-util-types";
 import type { Processor } from "unified";
 
 declare module "micromark-util-types" {
   interface TokenTypeMap {
-    labeledMedia: "labeledMedia";
-    labeledMediaMarker: "labeledMediaMarker";
-    labeledMediaLabel: "labeledMediaLabel";
-    labeledMediaUrl: "labeledMediaUrl";
-    labeledMediaAlt: "labeledMediaAlt";
+    mediaLabel: "mediaLabel";
+    mediaLabelMarker: "mediaLabelMarker";
+    mediaLabelText: "mediaLabelText";
   }
 }
 
-const code = (character: string): number => character.charCodeAt(0);
+const OPEN = "{".charCodeAt(0);
+const CLOSE = "}".charCodeAt(0);
+const BACKSLASH = "\\".charCodeAt(0);
 
-const EXCLAMATION = code("!");
-const BACKSLASH = code("\\");
-const SPACE = code(" ");
-
-// NOTE: micromark は改行を -5〜-3、タブを -2・-1 で表す
-const isEnd = (value: Code): boolean => value === null || value < -2;
-const isSpace = (value: Code): boolean => value === -2 || value === -1 || value === SPACE;
-
-type Section = {
-  type: "labeledMediaLabel" | "labeledMediaUrl" | "labeledMediaAlt";
-  open: number;
-  close: number;
-};
-
-const LABEL: Section = { type: "labeledMediaLabel", open: code("{"), close: code("}") };
-const URL_SECTION: Section = { type: "labeledMediaUrl", open: code("("), close: code(")") };
-const ALT: Section = { type: "labeledMediaAlt", open: code("["), close: code("]") };
+// NOTE: micromark は改行を -5〜-3 で表す
+const isEnd = (code: Code): boolean => code === null || code < -2;
 
 /**
- * 括弧で囲んだ 1 区間を読む。中の括弧は、対になっているか `\` でエスケープしていれば使える
- * 改行は使えない。URL は空と空白も使えない
+ * 画像の直後の `{ラベル}` を読む。中の {} は、対になっているか `\` でエスケープしていれば使える。改行は使えない
+ * 画像の直後でない・閉じていない `{` は、文字のまま残す
  */
-const section = (
-  effects: Effects,
-  nok: State,
-  { type, open, close }: Section,
-  next: State,
-): State => {
-  const isUrl = type === "labeledMediaUrl";
-  let depth = 0;
+const mediaLabel: Construct = {
+  name: "mediaLabel",
+  tokenize(effects, ok, nok) {
+    // NOTE: 画像の記法は閉じた時点で image のまとまりになるため、直前のイベントで画像の直後か判定できる
+    const afterImage = this.events.at(-1)?.[1].type === "image";
+    let depth = 0;
 
-  const marker = (value: Code, after: State): State => {
-    effects.enter("labeledMediaMarker");
-    effects.consume(value);
-    effects.exit("labeledMediaMarker");
-    return after;
-  };
-  const start: State = (value) => (value === open ? marker(value, first) : nok(value));
-  const first: State = (value) => {
-    if (value === close) return isUrl ? nok(value) : marker(value, next);
-    effects.enter(type);
-    return inside(value);
-  };
-  const inside: State = (value) => {
-    if (isEnd(value) || (isUrl && isSpace(value))) return nok(value);
-    if (value === close && depth === 0) {
-      effects.exit(type);
-      return marker(value, next);
-    }
-    if (value === open) depth += 1;
-    if (value === close) depth -= 1;
-    effects.consume(value);
-    return value === BACKSLASH ? escaped : inside;
-  };
-  const escaped: State = (value) => {
-    if (value !== open && value !== close && value !== BACKSLASH) return inside(value);
-    effects.consume(value);
-    return inside;
-  };
-  return start;
-};
-
-const altConstruct: Construct = {
-  partial: true,
-  tokenize: (effects, ok, nok) => section(effects, nok, ALT, ok),
-};
-
-const labeledMedia: Construct = {
-  name: "labeledMedia",
-  tokenize: (effects, ok, nok) => {
-    const done: State = (value) => {
-      effects.exit("labeledMedia");
-      return ok(value);
+    const marker = (code: Code, after: State): State => {
+      effects.enter("mediaLabelMarker");
+      effects.consume(code);
+      effects.exit("mediaLabelMarker");
+      return after;
     };
-    // NOTE: [説明] は省略できる
-    const url = section(effects, nok, URL_SECTION, effects.attempt(altConstruct, done, done));
-    const label = section(effects, nok, LABEL, url);
-    return (value) => {
-      effects.enter("labeledMedia");
-      effects.enter("labeledMediaMarker");
-      effects.consume(value);
-      effects.exit("labeledMediaMarker");
-      return label;
+    const close = (code: Code): State => {
+      const after = marker(code, ok);
+      effects.exit("mediaLabel");
+      return after;
+    };
+    const first: State = (code) => {
+      if (code === CLOSE) return close(code);
+      effects.enter("mediaLabelText");
+      return inside(code);
+    };
+    const inside: State = (code) => {
+      if (isEnd(code)) return nok(code);
+      if (code === CLOSE && depth === 0) {
+        effects.exit("mediaLabelText");
+        return close(code);
+      }
+      if (code === OPEN) depth += 1;
+      if (code === CLOSE) depth -= 1;
+      effects.consume(code);
+      return code === BACKSLASH ? escaped : inside;
+    };
+    const escaped: State = (code) => {
+      if (code !== OPEN && code !== CLOSE && code !== BACKSLASH) return inside(code);
+      effects.consume(code);
+      return inside;
+    };
+    return (code) => {
+      if (!afterImage) return nok(code);
+      effects.enter("mediaLabel");
+      return marker(code, first);
     };
   },
 };
 
-const syntax: MicromarkExtension = { text: { [EXCLAMATION]: labeledMedia } };
-
-const update = (context: CompileContext, change: (image: Image) => void): void => {
-  const node = context.stack.at(-1);
-  if (node?.type === "image") change(node);
-};
+const syntax: MicromarkExtension = { text: { [OPEN]: mediaLabel } };
 
 const fromMarkdown: FromMarkdownExtension = {
-  enter: {
-    labeledMedia(token: Token) {
-      this.enter({ type: "image", url: "", title: null, alt: "" }, token);
-    },
-  },
   exit: {
-    labeledMediaLabel(token) {
+    mediaLabelText(token) {
       const label = decodeString(this.sliceSerialize(token)).trim();
-      if (!label) return;
-      update(this, (image) => {
-        image.data = { hProperties: { dataMediaLabel: label } };
-      });
-    },
-    labeledMediaUrl(token) {
-      const url = decodeString(this.sliceSerialize(token));
-      update(this, (image) => {
-        image.url = url;
-      });
-    },
-    labeledMediaAlt(token) {
-      const alt = decodeString(this.sliceSerialize(token));
-      update(this, (image) => {
-        image.alt = alt;
-      });
-    },
-    labeledMedia(token) {
-      this.exit(token);
+      const parent = this.stack.at(-1);
+      const image = parent && "children" in parent ? parent.children.at(-1) : undefined;
+      if (!label || (image?.type !== "image" && image?.type !== "imageReference")) return;
+      image.data = { ...image.data, hProperties: { dataMediaLabel: label } };
     },
   },
 };
 
 /**
- * ラベル付きの画像・動画の記法 `!{ラベル}(URL)[説明]` を画像として読む remark プラグイン
+ * 画像の記法に続けて書いたラベル `![説明](URL){ラベル}` を読む remark プラグイン
  *
- * ラベルは <img data-media-label> で持たせ、rehypeMediaLabel で表示用の要素にする。説明 (alt) は省略できる。
- * ラベルが空なら、`![説明](URL)` と同じ画像になる
+ * ラベルは <img data-media-label> で持たせ、rehypeMediaLabel で表示用の要素にする。
+ * `{ラベル}` がない・`{}` の中が空なら、ラベルのない通常の画像になる
  */
-export function remarkLabeledMedia(this: Processor) {
+export function remarkMediaLabel(this: Processor) {
   const data = this.data();
   (data.micromarkExtensions ??= []).push(syntax);
   (data.fromMarkdownExtensions ??= []).push(fromMarkdown);

@@ -107,7 +107,7 @@ describe("insertMedia / insertUrlLine", () => {
     expect(
       applyInsertion(state, insertMedia(state, "https://a.example/blogs/x.mp4", "demo")),
     ).toEqual({
-      value: "前\n\n!{ラベル}(https://a.example/blogs/x.mp4)[demo]\n\n後",
+      value: "前\n\n![demo](https://a.example/blogs/x.mp4){ラベル}\n\n後",
       selected: "ラベル",
     });
   });
@@ -115,7 +115,7 @@ describe("insertMedia / insertUrlLine", () => {
   test("選択していた文字を説明にし、[] は除く", () => {
     const state: EditorState = { value: "図 [1]", start: 0, end: 6 };
     expect(applyInsertion(state, insertMedia(state, "https://a.example/x.png", "file")).value).toBe(
-      "!{ラベル}(https://a.example/x.png)[図 1]",
+      "![図 1](https://a.example/x.png){ラベル}",
     );
   });
 
