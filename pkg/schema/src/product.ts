@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { idSchema } from "./id";
-import { imageKeySchema } from "./image";
+import { productThumbnailKeySchema } from "./image";
 import { paginationInputSchema } from "./pagination";
 import { sortInputSchema } from "./sort";
 import { PUBLISH_STATUSES, publishStatusSchema } from "./status";
@@ -8,16 +8,16 @@ import { PUBLISH_STATUSES, publishStatusSchema } from "./status";
 const TITLE_REQUIRED = "タイトルを入力してください";
 const SUMMARY_REQUIRED = "概要を入力してください";
 
-/** Product のサムネイル (R2 のオブジェクトキー)。種別 products の画像のみ受け付ける。未設定は null */
-export const productThumbnailKeySchema = imageKeySchema
-  .refine((key) => key.startsWith("products/"), "Product のサムネイルの画像ではありません")
-  .nullish()
-  .transform((key) => key ?? null);
+/** 1 つの Product に登録できるサムネイルの最大の枚数 */
+export const MAX_PRODUCT_THUMBNAILS = 5;
+export const TOO_MANY_PRODUCT_THUMBNAILS = `サムネイルは ${MAX_PRODUCT_THUMBNAILS} 枚まで登録できます`;
+export const PRODUCT_THUMBNAILS_CHANGED =
+  "登録済みのサムネイルが別の画面で変更されています。ページを再読み込みしてください";
 
 /**
  * Product の作成・編集の入力 (admin → AdminService)。編集はすべての項目を置き換える
  * - タイトル・概要は必須 (タイトルは前後の空白を除く。概要の Markdown はそのまま保存する)
- * - サムネイルは任意。先に画像のアップロード (種別 products) で保存し、そのキーを渡す
+ * - サムネイルは任意 (MAX_PRODUCT_THUMBNAILS 枚まで)。先に AdminService.uploadProductThumbnail で保存し、そのキーを表示順に渡す
  * - 公開状態は未指定なら下書き
  * - 使用技術は既存の ID (technologyIds) に加え、新しい技術名 (newTechnologyNames) も指定できる
  *   新しい技術名はその場で使用技術として登録して紐付ける (同じ名前の使用技術があればそれに紐付ける)
@@ -28,7 +28,11 @@ export const productInputSchema = z.object({
   summary: z
     .string({ error: SUMMARY_REQUIRED })
     .refine((summary) => summary.trim() !== "", SUMMARY_REQUIRED),
-  thumbnailKey: productThumbnailKeySchema,
+  thumbnailKeys: z
+    .array(productThumbnailKeySchema, { error: "サムネイルの指定が正しくありません" })
+    .nullish()
+    .transform((keys) => [...new Set(keys ?? [])])
+    .refine((keys) => keys.length <= MAX_PRODUCT_THUMBNAILS, TOO_MANY_PRODUCT_THUMBNAILS),
   status: z.enum(PUBLISH_STATUSES, { error: "公開状態の指定が正しくありません" }).default("draft"),
   technologyIds: z
     .array(idSchema, { error: "使用技術の指定が正しくありません" })
@@ -41,6 +45,25 @@ export const productInputSchema = z.object({
 });
 export type ProductInput = z.input<typeof productInputSchema>;
 export type ParsedProductInput = z.output<typeof productInputSchema>;
+
+/**
+ * Product の作成の入力
+ * - id: サムネイルのキーに Product の ID が入るため、サムネイルを先に保存するときは、その ID を指定する。省略したらサービス層で生成する
+ */
+export const productCreateInputSchema = productInputSchema.extend({ id: idSchema.optional() });
+export type ProductCreateInput = z.input<typeof productCreateInputSchema>;
+
+/**
+ * Product の編集の入力
+ * - registeredThumbnailKeys: 呼び出し側が確認した、登録済みのサムネイルのキー (順序は問わない)
+ *   保存するときの登録済みのものと異なれば保存しない (確認した後に別の画面で追加された画像を、thumbnailKeys に無いために消すのを防ぐ)
+ */
+export const productUpdateInputSchema = productInputSchema.extend({
+  registeredThumbnailKeys: z
+    .array(productThumbnailKeySchema, { error: "登録済みのサムネイルの指定が正しくありません" })
+    .transform((keys) => [...new Set(keys)]),
+});
+export type ProductUpdateInput = z.input<typeof productUpdateInputSchema>;
 
 /** 1 つまたは複数の値 (URL クエリの `?technologyIds=a&technologyIds=b` も受け付ける) を配列にする */
 const toArray = (value: unknown): unknown[] =>

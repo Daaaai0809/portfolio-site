@@ -8,13 +8,28 @@ export type ProductTechnology = {
   iconUrl: string;
 };
 
+/** Product のサムネイル */
+export type ProductThumbnail = {
+  id: string;
+  /** 画像のキー */
+  key: string;
+  /** 配信 URL */
+  url: string;
+};
+
+/** 保存するサムネイルの画像 */
+export type ProductThumbnailFile = {
+  contentType: string;
+  data: ArrayBuffer;
+};
+
 /** Product の内容 (作成・編集で指定する項目。編集はすべて置き換える) */
 export type ProductContent = {
   title: string;
   /** 概要 (Markdown) */
   summary: string;
-  /** サムネイルの画像のキー。未設定は null */
-  thumbnailKey: string | null;
+  /** サムネイルの画像のキー (表示順) */
+  thumbnailKeys: string[];
   status: PublishStatus;
   /** 紐付ける使用技術の ID */
   technologyIds: string[];
@@ -26,9 +41,7 @@ export type ProductContent = {
 export type ProductSummary = {
   readonly id: string;
   readonly title: string;
-  /** サムネイルの画像のキー。未設定は null */
-  readonly thumbnailKey: string | null;
-  /** サムネイルの配信 URL。未設定は null */
+  /** 先頭のサムネイルの配信 URL。未設定は null */
   readonly thumbnailUrl: string | null;
   readonly status: PublishStatus;
   /** 投稿日 (初回の公開日時)。null = 一度も公開していない */
@@ -44,6 +57,8 @@ export type ProductSummary = {
 /** Product を組み立てる値 (repository が web から受け取った値から作る) */
 export type ProductProps = Omit<ProductSummary, "technologies"> & {
   summary: string;
+  /** サムネイル (表示順) */
+  thumbnails: ProductThumbnail[];
   technologies: ProductTechnology[];
 };
 
@@ -52,7 +67,8 @@ export class Product {
   readonly #id: string;
   #title: string;
   #summary: string;
-  #thumbnailKey: string | null;
+  readonly #thumbnails: readonly ProductThumbnail[];
+  #thumbnailKeys: string[];
   readonly #thumbnailUrl: string | null;
   #status: PublishStatus;
   readonly #publishedAt: Date | null;
@@ -66,7 +82,8 @@ export class Product {
     this.#id = props.id;
     this.#title = props.title;
     this.#summary = props.summary;
-    this.#thumbnailKey = props.thumbnailKey;
+    this.#thumbnails = props.thumbnails;
+    this.#thumbnailKeys = props.thumbnails.map((thumbnail) => thumbnail.key);
     this.#thumbnailUrl = props.thumbnailUrl;
     this.#status = props.status;
     this.#publishedAt = props.publishedAt;
@@ -94,14 +111,20 @@ export class Product {
     this.#summary = value;
   }
 
-  get thumbnailKey(): string | null {
-    return this.#thumbnailKey;
-  }
-  set thumbnailKey(value: string | null) {
-    this.#thumbnailKey = value;
+  /** 登録済みのサムネイル (表示順。web から受け取った値。キーを変えても保存し直すまで変わらない) */
+  get thumbnails(): readonly ProductThumbnail[] {
+    return this.#thumbnails;
   }
 
-  /** サムネイルの配信 URL (web から受け取った値。キーを変えても保存し直すまで変わらない) */
+  /** サムネイルの画像のキー (表示順) */
+  get thumbnailKeys(): string[] {
+    return this.#thumbnailKeys;
+  }
+  set thumbnailKeys(value: string[]) {
+    this.#thumbnailKeys = value;
+  }
+
+  /** 先頭のサムネイルの配信 URL (web から受け取った値) */
   get thumbnailUrl(): string | null {
     return this.#thumbnailUrl;
   }
@@ -140,7 +163,7 @@ export class Product {
     return {
       title: this.#title,
       summary: this.#summary,
-      thumbnailKey: this.#thumbnailKey,
+      thumbnailKeys: this.#thumbnailKeys,
       status: this.#status,
       technologyIds: this.#technologies.map((technology) => technology.id),
       newTechnologyNames: this.#newTechnologyNames,
@@ -150,7 +173,7 @@ export class Product {
   set content(value: ProductContent) {
     this.title = value.title;
     this.summary = value.summary;
-    this.thumbnailKey = value.thumbnailKey;
+    this.thumbnailKeys = value.thumbnailKeys;
     this.status = value.status;
     this.#technologies = value.technologyIds.map(
       (id) =>

@@ -1,5 +1,6 @@
 import { Markdown } from "@portfolio/markdown/component";
 import type { LinkCards } from "@portfolio/schema";
+import type { ReactNode } from "react";
 import { productListHref } from "../../../controller/product/productParams";
 import { formatDate } from "../../../lib/date";
 import * as styles from "../../../styles/product-detail.css";
@@ -9,8 +10,8 @@ import { TechnologyChips, type TechnologyItem } from "../technology-list/technol
 export type ProductDetailItem = {
   id: string;
   title: string;
-  /** サムネイルの配信 URL。未設定は null (表示しない) */
-  thumbnailUrl: string | null;
+  /** サムネイルの配信 URL (表示順) */
+  thumbnailUrls: readonly string[];
   technologies: readonly TechnologyItem[];
   /** 投稿日 */
   publishedAt: string;
@@ -23,6 +24,8 @@ export type ProductDetailItem = {
 
 export type ProductDetailProps = {
   product: ProductDetailItem;
+  /** サムネイルの表示 (ProductThumbnails)。ブラウザ上で動くため、ページで island にしたものを渡す */
+  thumbnails?: ReactNode;
   /** 概要の「URL だけの行」の URL ごとの OGP */
   linkCards?: LinkCards;
 };
@@ -43,10 +46,10 @@ const technologyHref = (id: string) =>
 /**
  * Product の詳細
  *
- * タイトル・投稿日・編集日・閲覧数・サムネイル (未設定なら出さない)・使用技術・概要 (Markdown) を表示する。
+ * タイトル・投稿日・編集日・閲覧数・サムネイル (複数ならカルーセル。未設定なら出さない)・使用技術・概要 (Markdown) を表示する。
  * 使用技術を押すと、その技術で絞り込んだ一覧へ移る
  */
-export const ProductDetail = ({ product, linkCards }: ProductDetailProps) => (
+export const ProductDetail = ({ product, thumbnails, linkCards }: ProductDetailProps) => (
   <article className={styles.header}>
     <h1 className={styles.title}>{product.title}</h1>
     <dl className={styles.meta}>
@@ -67,9 +70,7 @@ export const ProductDetail = ({ product, linkCards }: ProductDetailProps) => (
         <dd className={styles.metaValue}>{viewsFormat.format(product.views)}</dd>
       </div>
     </dl>
-    {product.thumbnailUrl ? (
-      <img className={styles.thumbnail} src={product.thumbnailUrl} alt="" />
-    ) : null}
+    {thumbnails}
     <TechnologyChips
       technologies={product.technologies}
       hrefFor={(technology) => technologyHref(technology.id)}

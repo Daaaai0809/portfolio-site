@@ -9,6 +9,8 @@ import {
   mediaUploadInputSchema,
   ok,
   parseInput,
+  productThumbnailKeySchema,
+  productThumbnailUploadInputSchema,
   type Result,
   type VideoContentType,
 } from "@portfolio/schema";
@@ -21,9 +23,14 @@ import {
   mediaKey,
   VIDEO_SIGNATURE_LENGTH,
 } from "../../domain/media/mediaContent";
+import { productThumbnailKey } from "../../domain/product/thumbnail";
 import { type IStorage, StoredSizeMismatchError } from "../../domain/storage/storage";
 import { prependHead, readAll, readHead } from "./stream";
-import type { ImageUploadContentInput, MediaUploadContentInput } from "./input";
+import type {
+  ImageUploadContentInput,
+  MediaUploadContentInput,
+  ProductThumbnailUploadContentInput,
+} from "./input";
 import type { UploadedImageOutput, UploadedMediaOutput } from "./output";
 
 export interface IMediaInteractor {
@@ -32,6 +39,13 @@ export interface IMediaInteractor {
    * 差し替え時は、新しい画像を保存 → DB のキーを更新 → deleteImage で古い画像を削除 の順に行う
    */
   uploadImage(input: ImageUploadContentInput): Promise<Result<UploadedImageOutput>>;
+  /**
+   * Product のサムネイルの画像を検証して保存する。キーは `product/thumbnail/{Product の ID}/{UUID v7}.{拡張子}`
+   * Product がまだ無くてもよい (作成と同時に登録するときは、これから使う ID を指定して先に保存する)
+   */
+  uploadProductThumbnail(
+    input: ProductThumbnailUploadContentInput,
+  ): Promise<Result<UploadedMediaOutput>>;
   /**
    * メディア (画像・動画) を検証して保存する。キーは `{種別}/{UUID v7}.{拡張子}`
    * - 画像: uploadImage と同じ検証 (先頭のバイト列・SVG の安全性) をしてから保存する
@@ -81,6 +95,21 @@ export class MediaInteractor implements IMediaInteractor {
     return ok({ key, url: this.storage.getUrl(key) });
   }
 
+  async uploadProductThumbnail(
+    input: ProductThumbnailUploadContentInput,
+  ): Promise<Result<UploadedMediaOutput>> {
+    const parsed = parseInput(productThumbnailUploadInputSchema, input);
+    if (!parsed.ok) return parsed;
+    const { productId, contentType, data } = parsed.data;
+    const bytes = new Uint8Array(data);
+    const problem = findImageContentProblem(contentType, bytes);
+    if (problem) return contentError(problem, contentType);
+
+    const key = productThumbnailKey(productId, contentType);
+    await this.storage.put(key, bytes, contentType);
+    return ok({ key, url: this.storage.getUrl(key) });
+  }
+
   async uploadMedia(input: MediaUploadContentInput): Promise<Result<UploadedMediaOutput>> {
     const parsed = parseInput(mediaUploadInputSchema, input);
     if (!parsed.ok) {
@@ -101,7 +130,7 @@ export class MediaInteractor implements IMediaInteractor {
 
   async deleteImage(key: string | null | undefined): Promise<Result<null>> {
     if (key == null) return ok(null);
-    const parsed = imageKeySchema.safeParse(key);
+    const parsed = imageKeySchema.or(productThumbnailKeySchema).safeParse(key);
     if (!parsed.success) {
       return err(
         appError("VALIDATION_ERROR", "画像のキーの形式が正しくありません", { key: [key] }),

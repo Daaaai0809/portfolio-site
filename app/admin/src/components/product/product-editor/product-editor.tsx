@@ -1,14 +1,18 @@
-import type { FieldErrors, PublishStatus } from "@portfolio/schema";
+import {
+  type FieldErrors,
+  type PublishStatus,
+  TOO_MANY_PRODUCT_THUMBNAILS,
+} from "@portfolio/schema";
 import {
   Button,
-  ImageField,
+  ConfirmDialog,
   Textarea,
   TextField,
   Toaster,
   Toggle,
   toast,
 } from "@portfolio/ui/components";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import type {
   ProductFormField,
   ProductResponse,
@@ -29,6 +33,14 @@ import { useLeaveGuard } from "../../shared/use-leave-guard";
 import { PRODUCTS_PATH } from "../shared/list-query";
 import { NewTechnologyField } from "../technology-picker/new-technology-field";
 import { toChipItems } from "../technology-picker/technology-chips";
+import {
+  addFiles,
+  type EditorThumbnail,
+  releasePreviews,
+  sameThumbnails,
+  toEditorThumbnails,
+} from "../thumbnails-field/thumbnails";
+import { ThumbnailsField } from "../thumbnails-field/thumbnails-field";
 
 export type ProductEditorProps = {
   /** 編集する Product。未指定なら新規作成 */
@@ -59,8 +71,6 @@ type FormState = {
   technologyIds: string[];
   /** 保存時に登録する使用技術の名前 */
   newTechnologyNames: string[];
-  /** 登録済みのサムネイルを外す */
-  removeThumbnail: boolean;
 };
 
 const toForm = (product?: ProductResponse): FormState => ({
@@ -69,7 +79,6 @@ const toForm = (product?: ProductResponse): FormState => ({
   status: product?.status ?? "draft",
   technologyIds: product?.technologies.map((technology) => technology.id) ?? [],
   newTechnologyNames: [],
-  removeThumbnail: false,
 });
 
 const sameList = (a: readonly string[], b: readonly string[]) =>
@@ -79,12 +88,11 @@ const sameForm = (a: FormState, b: FormState) =>
   a.title === b.title &&
   a.summary === b.summary &&
   a.status === b.status &&
-  a.removeThumbnail === b.removeThumbnail &&
   sameList(a.technologyIds, b.technologyIds) &&
   sameList(a.newTechnologyNames, b.newTechnologyNames);
 
 /** 入力を API のリクエスト (multipart/form-data。項目は ProductFormField) にする */
-const toFormData = (form: FormState, thumbnail: File | null): FormData => {
+const toFormData = (form: FormState, thumbnails: readonly EditorThumbnail[]): FormData => {
   const data = new FormData();
   const set = (name: ProductFormField, value: string | File) => data.append(name, value);
   set("title", form.title);
@@ -92,8 +100,8 @@ const toFormData = (form: FormState, thumbnail: File | null): FormData => {
   set("status", form.status);
   for (const id of form.technologyIds) set("technologyIds", id);
   for (const name of form.newTechnologyNames) set("newTechnologyNames", name);
-  if (thumbnail) set("thumbnail", thumbnail);
-  if (form.removeThumbnail) set("removeThumbnail", "on");
+  // NOTE: 並べた順が表示順になる。登録済みのものは ID、新しく選んだものは画像を送る
+  for (const { id, file } of thumbnails) set("thumbnails", file ?? id);
   return data;
 };
 
@@ -103,7 +111,7 @@ const TECHNOLOGIES_ERROR_ID = "product-technologies-error";
 /**
  * Product のエディタ (作成・編集)
  *
- * - タイトル・サムネイル (任意)・概要 (Markdown)・使用技術 (複数選択)・公開状態 (トグル)
+ * - タイトル・サムネイル (任意・複数。登録済みのものの削除だけは、保存を待たずに反映する)・概要 (Markdown)・使用技術 (複数選択)・公開状態 (トグル)
  * - 概要は「編集 / プレビュー」のタブで切り替える。プレビューは公開サイトと同じ変換結果
  * - 一覧にない使用技術は名前を加えておき、保存時に登録して紐付ける
  * - 入力の誤りはフィールドごとに表示し、保存の結果はトーストで知らせる
@@ -119,10 +127,14 @@ export const ProductEditor = ({
   /** 保存済みの内容 */
   const [saved, setSaved] = useState<ProductResponse | undefined>(product);
   const [form, setForm] = useState<FormState>(() => toForm(product));
-  /** 選んだサムネイルのファイル (未選択なら null) */
-  const [thumbnail, setThumbnail] = useState<File | null>(null);
-  /** サムネイルの入力欄を作り直す (保存の後に選んだファイルを空にする) */
-  const [thumbnailKey, setThumbnailKey] = useState(0);
+  /** サムネイル (表示順。登録済みのものと、新しく選んだ保存前のもの) */
+  const [thumbnails, setThumbnails] = useState<EditorThumbnail[]>(() =>
+    toEditorThumbnails(product?.thumbnails),
+  );
+  /** 削除を確認している登録済みのサムネイル */
+  const [deletingThumbnail, setDeletingThumbnail] = useState<EditorThumbnail | null>(null);
+  /** サムネイルの削除の失敗。トーストはモーダルの後ろに隠れるため、確認のモーダル内に表示する */
+  const [thumbnailDeleteError, setThumbnailDeleteError] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
   /**
@@ -136,9 +148,16 @@ export const ProductEditor = ({
     useState<readonly ProductTechnologyResponse[]>(initialTechnologies);
   const summaryRef = useRef<HTMLTextAreaElement>(null);
 
-  const dirty = !sameForm(form, toForm(saved)) || thumbnail !== null;
+  const dirty = !sameForm(form, toForm(saved)) || !sameThumbnails(thumbnails, saved?.thumbnails);
 
   useLeaveGuard(dirty);
+
+  // NOTE: ページを離れるときに、保存しなかった画像のプレビューを解放する
+  const thumbnailsRef = useRef(thumbnails);
+  useEffect(() => {
+    thumbnailsRef.current = thumbnails;
+  }, [thumbnails]);
+  useEffect(() => () => releasePreviews(thumbnailsRef.current), []);
 
   const update = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }));
 
@@ -162,13 +181,51 @@ export const ProductEditor = ({
     return true;
   };
 
+  const addThumbnails = (files: File[]) => {
+    const added = addFiles(thumbnails, files);
+    setThumbnails(added.thumbnails);
+    if (added.rejected > 0) {
+      toast.caution(`${TOO_MANY_PRODUCT_THUMBNAILS} (${added.rejected} 枚は追加していません)`);
+    }
+  };
+
+  /** 保存前の画像は選択を取り消すだけにし、登録済みのものは確認してから削除する */
+  const removeThumbnail = (thumbnail: EditorThumbnail) => {
+    if (thumbnail.file) {
+      releasePreviews([thumbnail]);
+      setThumbnails((list) => list.filter(({ id }) => id !== thumbnail.id));
+      return;
+    }
+    setThumbnailDeleteError(null);
+    setDeletingThumbnail(thumbnail);
+  };
+
+  const confirmDeleteThumbnail = async () => {
+    const target = deletingThumbnail;
+    if (!target || !saved) return;
+    setThumbnailDeleteError(null);
+    const result = await api.deleteThumbnail(saved.id, target.id);
+    // NOTE: すでに別の画面で削除されていた (NOT_FOUND) ときも、この画面から取り除く
+    if (!result.ok && result.error.code !== "NOT_FOUND") {
+      setThumbnailDeleteError(result.error.message);
+      // NOTE: 例外を投げるとダイアログが開いたままになり、もう一度試せる
+      throw new Error(result.error.message);
+    }
+    // NOTE: 編集中のほかの項目は変えず、サムネイルだけを取り除く
+    const without = <T extends { id: string }>(list: readonly T[]) =>
+      list.filter(({ id }) => id !== target.id);
+    setSaved((current) => current && { ...current, thumbnails: without(current.thumbnails) });
+    setThumbnails(without);
+    toast.success("サムネイルを削除しました");
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // NOTE: タイトル欄の Enter でも送信されるため、ボタンを押せなくするだけでなくここでも止める
     if (mediaPending) return;
     setPending(true);
     try {
-      const data = toFormData(form, thumbnail);
+      const data = toFormData(form, thumbnails);
       const result = saved ? await api.update(saved.id, data) : await api.create(data);
       if (!result.ok) {
         const fieldErrors = result.error.fieldErrors ?? {};
@@ -181,8 +238,8 @@ export const ProductEditor = ({
       setErrors({});
       setSaved(result.data);
       setForm(toForm(result.data));
-      setThumbnail(null);
-      setThumbnailKey((key) => key + 1);
+      releasePreviews(thumbnails);
+      setThumbnails(toEditorThumbnails(result.data.thumbnails));
       // NOTE: 保存時に登録した使用技術を、選べる使用技術に加える
       setTechnologies((list) => {
         const known = new Set(list.map((technology) => technology.id));
@@ -202,8 +259,6 @@ export const ProductEditor = ({
 
   const summaryErrors = errors.summary ?? [];
   const technologyErrors = [...(errors.technologyIds ?? []), ...(errors.newTechnologyNames ?? [])];
-  const thumbnailUrl = saved?.thumbnailUrl ?? undefined;
-  const hasThumbnail = thumbnailUrl !== undefined;
 
   return (
     <div className={styles.page}>
@@ -247,35 +302,14 @@ export const ProductEditor = ({
           disabled={pending}
         />
 
-        <div
-          className={productStyles.thumbnailField}
-          // NOTE: ImageField は選んだファイルを外に渡さないため、入力欄の change をここで受け取る
-          onChange={(event) => {
-            const input = event.target as HTMLInputElement;
-            if (input.name === "thumbnail") setThumbnail(input.files?.[0] ?? null);
-          }}
-        >
-          <ImageField
-            key={thumbnailKey}
-            name="thumbnail"
-            label="サムネイル"
-            defaultSrc={form.removeThumbnail ? undefined : thumbnailUrl}
-            description="PNG / JPEG / WebP / SVG (5MB まで)。一覧や Product のページに表示します (任意)"
-            errors={errors}
-            disabled={pending}
-          />
-          {hasThumbnail ? (
-            <label className={productStyles.checkbox}>
-              <input
-                type="checkbox"
-                checked={form.removeThumbnail}
-                onChange={(event) => update({ removeThumbnail: event.currentTarget.checked })}
-                disabled={pending}
-              />
-              登録済みのサムネイルを外す (新しい画像を選んだときは差し替えます)
-            </label>
-          ) : null}
-        </div>
+        <ThumbnailsField
+          thumbnails={thumbnails}
+          onAdd={addThumbnails}
+          onReorder={setThumbnails}
+          onRemove={removeThumbnail}
+          errors={errors.thumbnails}
+          disabled={pending}
+        />
 
         <div className={styles.bodyField}>
           <div className={styles.bodyHeader}>
@@ -412,6 +446,27 @@ export const ProductEditor = ({
           </div>
         </div>
       </form>
+      <ConfirmDialog
+        id="product-thumbnail-delete-dialog"
+        open={deletingThumbnail !== null}
+        onClose={() => setDeletingThumbnail(null)}
+        onConfirm={confirmDeleteThumbnail}
+        title="サムネイルを削除しますか?"
+        description="「保存」を待たずに、すぐに画像を削除します。元に戻せません。編集中のほかの項目はそのまま残ります。"
+        confirmLabel="削除する"
+        tone="danger"
+      >
+        <div className={productStyles.thumbnailDeleteBody}>
+          {deletingThumbnail ? (
+            <img className={productStyles.thumbnailImage} src={deletingThumbnail.url} alt="" />
+          ) : null}
+          {thumbnailDeleteError ? (
+            <p className={styles.alert} role="alert">
+              削除できませんでした: {thumbnailDeleteError}
+            </p>
+          ) : null}
+        </div>
+      </ConfirmDialog>
       <Toaster />
     </div>
   );

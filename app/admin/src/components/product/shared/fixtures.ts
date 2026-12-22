@@ -3,6 +3,7 @@ import type {
   ProductResponse,
   ProductSummaryResponse,
   ProductTechnologyResponse,
+  ProductThumbnailResponse,
 } from "../../../controller/product/schema";
 import type { IProductApiClient } from "../../../repositories/product/productApiClient";
 import { DEFAULT_LIST_STATE, type ProductListState } from "./list-query";
@@ -58,11 +59,18 @@ https://developers.cloudflare.com/workers/
 | 画像 | R2 |
 `;
 
+/** 登録済みのサムネイル (表示順) */
+const sampleThumbnails: ProductThumbnailResponse[] = [
+  thumbnail("#3178c6", "#f38020", "Portfolio"),
+  thumbnail("#6f1e9b", "#210033", "Home"),
+  thumbnail("#00add8", "#0b3d4c", "Admin"),
+].map((url, i) => ({ id: `01a2830f-0bda-729e-85f7-00000000050${i + 1}`, url }));
+
 export const sampleProduct: ProductResponse = {
   id: "01a2830f-0bda-729e-85f7-000000000401",
   title: "ポートフォリオサイト",
-  thumbnailKey: "products/01a2830f-0bda-729e-85f7-000000000501.svg",
-  thumbnailUrl: thumbnail("#3178c6", "#f38020", "Portfolio"),
+  thumbnailUrl: sampleThumbnails[0]?.url ?? null,
+  thumbnails: sampleThumbnails,
   status: "published",
   publishedAt: "2026-12-01T03:00:00.000Z",
   views: 1234,
@@ -72,14 +80,13 @@ export const sampleProduct: ProductResponse = {
   summary: SAMPLE_SUMMARY,
 };
 
-const { summary: _summary, ...sampleProductSummary } = sampleProduct;
+const { summary: _summary, thumbnails: _thumbnails, ...sampleProductSummary } = sampleProduct;
 
 const summaries: ProductSummaryResponse[] = [
   sampleProductSummary,
   {
     id: "01a2830f-0bda-729e-85f7-000000000402",
     title: "CLI のタスク管理ツール",
-    thumbnailKey: "products/01a2830f-0bda-729e-85f7-000000000502.svg",
     thumbnailUrl: thumbnail("#00add8", "#0b3d4c", "tasks"),
     status: "published",
     publishedAt: "2026-11-20T01:00:00.000Z",
@@ -91,7 +98,6 @@ const summaries: ProductSummaryResponse[] = [
   {
     id: "01a2830f-0bda-729e-85f7-000000000403",
     title: "作りかけの Product (とても長いタイトルの例。一覧で折り返して表示されることを確認する)",
-    thumbnailKey: null,
     thumbnailUrl: null,
     status: "draft",
     publishedAt: null,
@@ -133,6 +139,8 @@ export const createMockApi = ({
 }: { delay?: number; fail?: (keyof IProductApiClient)[] } = {}): IProductApiClient => {
   const failure = (message: string) => err(appError("INTERNAL_ERROR", message));
   const technologies = [...sampleTechnologies];
+  /** Product ごとの登録済みのサムネイル */
+  const registered = new Map([[sampleProduct.id, sampleProduct.thumbnails]]);
   const save = (id: string, form: FormData, base?: ProductResponse) => {
     const title = text(form, "title").trim();
     const summary = text(form, "summary");
@@ -150,21 +158,21 @@ export const createMockApi = ({
     }
     const ids = form.getAll("technologyIds");
     const names = form.getAll("newTechnologyNames").map((name) => String(name).trim());
-    const file = form.get("thumbnail");
-    const hasFile = typeof file === "object" && file !== null && file.size > 0;
-    const removed = text(form, "removeThumbnail") === "on";
+    const thumbnails = form.getAll("thumbnails").flatMap((value) => {
+      if (typeof value !== "string") {
+        return [{ id: crypto.randomUUID(), url: URL.createObjectURL(value) }];
+      }
+      return registered.get(id)?.filter((thumbnail) => thumbnail.id === value) ?? [];
+    });
+    registered.set(id, thumbnails);
     const now = new Date().toISOString();
     const status = text(form, "status") === "published" ? "published" : "draft";
     return ok<ProductResponse>({
       id,
       title,
       summary,
-      thumbnailKey: hasFile ? "products/new.png" : removed ? null : (base?.thumbnailKey ?? null),
-      thumbnailUrl: hasFile
-        ? URL.createObjectURL(file)
-        : removed
-          ? null
-          : (base?.thumbnailUrl ?? null),
+      thumbnailUrl: thumbnails[0]?.url ?? null,
+      thumbnails,
       status,
       publishedAt: base?.publishedAt ?? (status === "published" ? now : null),
       views: base?.views ?? 0,
@@ -189,6 +197,15 @@ export const createMockApi = ({
     async delete() {
       await sleep(delay);
       if (fail.includes("delete")) return failure("削除に失敗しました (モック)");
+      return ok(null);
+    },
+    async deleteThumbnail(id, thumbnailId) {
+      await sleep(delay);
+      if (fail.includes("deleteThumbnail")) return failure("削除に失敗しました (モック)");
+      registered.set(
+        id,
+        (registered.get(id) ?? []).filter((thumbnail) => thumbnail.id !== thumbnailId),
+      );
       return ok(null);
     },
     async uploadMedia(file) {

@@ -9,7 +9,7 @@ const product = (overrides: Partial<ConstructorParameters<typeof Product>[0]> = 
     id: "0193b2c4-0000-7000-8000-000000000001",
     title: "タイトル",
     summary: "概要",
-    thumbnailKey: null,
+    thumbnails: [],
     status: "draft",
     publishedAt: null,
     views: 0,
@@ -53,7 +53,7 @@ describe("Product", () => {
     const content = {
       title: "T",
       summary: "S",
-      thumbnailKey: "products/a.png",
+      thumbnails: [{ id: "t1", key: "product/thumbnail/a/b.png" }],
       status: "published" as const,
       technologyIds: [],
     };
@@ -66,7 +66,7 @@ describe("Product", () => {
 
 describe("newProduct", () => {
   test("公開状態で作るなら作成日時を投稿日にし、下書きなら null にする", () => {
-    const content = { title: "T", summary: "S", thumbnailKey: null, technologyIds: [] };
+    const content = { title: "T", summary: "S", thumbnails: [], technologyIds: [] };
     expect(newProduct({ ...content, status: "published" }, PUBLISHED_AT).publishedAt).toEqual(
       PUBLISHED_AT,
     );
