@@ -4,7 +4,9 @@ import BlogListForm from "../../src/components/blog/blog-list-form/blog-list-for
   island: "load",
 };
 import { BlogList } from "../../src/components/blog/blog-list/blog-list";
+import { GetFeedsLink } from "../../src/components/layout/feed-link/feed-link";
 import { blogListHref } from "../../src/components/blog/shared/paths";
+import { BLOG_FEED_PATH } from "../../src/lib/feed-path";
 import * as styles from "../../src/styles/blog.css";
 import type { Props } from "./index.server";
 
@@ -37,6 +39,7 @@ export default function BlogIndex({ query, blogs, tags }: Props) {
         totalPages={blogs.totalPages}
         hrefFor={(page) => blogListHref({ ...query, page })}
       />
+      <GetFeedsLink href={BLOG_FEED_PATH} label="ブログの新着を RSS で購読する" />
     </main>
   );
 }
