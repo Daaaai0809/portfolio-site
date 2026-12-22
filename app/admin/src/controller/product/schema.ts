@@ -12,12 +12,7 @@ import type { PublishStatus } from "@portfolio/schema";
  *   編集では登録済みのものをすべて含める (削除は DELETE /api/products/:id/thumbnails/:thumbnailId で行う)
  */
 export type ProductFormField =
-  | "title"
-  | "summary"
-  | "status"
-  | "technologyIds"
-  | "newTechnologyNames"
-  | "thumbnails";
+  "title" | "summary" | "status" | "technologyIds" | "newTechnologyNames" | "thumbnails";
 
 /** リンクカードの OGP の取得のリクエスト (JSON) */
 export type ProductLinkCardsRequest = {

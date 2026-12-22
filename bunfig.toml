@@ -1,0 +1,34 @@
+# bun lint: 明らかに誤り・無意味なコード (correctness) だけをエラーにする
+[lint]
+# 型情報が必要なルールは実行しない (型チェックは typecheck で行う)
+typeAware = false
+ignorePatterns = ["**/dist/**", "**/.wrangler/**", "**/storybook-static/**"]
+
+[lint.categories]
+# NOTE: bun lint は設定がなくても既定のルール (各プラグインの推奨ルール) が有効になるため、いったんすべて止める
+all = "off"
+correctness = "error"
+
+[lint.rules]
+# NOTE: correctness は React・a11y などのプラグインのルールも含むため、使わないプラグインを止める
+"react/*" = "off"
+"react-hooks/*" = "off"
+"jsx-a11y/*" = "off"
+"import/*" = "off"
+"promise/*" = "off"
+"bun:test/*" = "off"
+# NOTE: カテゴリーの all = "off" では止まらない既定のルール
+"no-octal" = "off"
+"no-useless-assignment" = "off"
+"no-implied-eval" = "off"
+
+[fmt]
+printWidth = 100
+sortPackageJson = true
+ignorePatterns = [
+  "**/dist/**",
+  "**/.wrangler/**",
+  "**/migrations/**",
+  "**/storybook-static/**",
+  "bun.lock",
+]
