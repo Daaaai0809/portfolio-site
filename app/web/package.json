@@ -88,7 +88,7 @@
       ]
     },
     "typecheck": {
-      "command": "tsc -p tsconfig.json",
+      "command": "bun check -p tsconfig.json",
       "files": [
         "src/**",
         "pages/**",
