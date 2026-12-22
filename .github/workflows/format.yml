@@ -1,0 +1,23 @@
+# PR で整形漏れがないか (bun fmt --check) を確認する
+name: format
+
+on: pull_request
+
+permissions:
+  contents: read
+
+# NOTE: 同じ PR に新しい push があれば、古いコミットの実行を止める
+concurrency:
+  group: format-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - run: bun run format:check

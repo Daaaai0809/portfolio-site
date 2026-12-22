@@ -1,0 +1,18 @@
+# PR のチェック (test / lint / format / typecheck) で共通の準備。actions/checkout の後に使う
+name: setup
+description: Bun と Node.js を用意し、依存をインストールする
+
+runs:
+  using: composite
+  steps:
+    # NOTE: Bun のバージョンは package.json の packageManager に従う
+    - uses: oven-sh/setup-bun@v2
+
+    # NOTE: wireit は Node で動く。バージョンは package.json の engines に合わせる
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 26
+        check-latest: true
+
+    - run: bun install --frozen-lockfile
+      shell: bash

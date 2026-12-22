@@ -153,7 +153,7 @@ export default defineConfig({
 | `bun run storybook:web`               | app/web の Storybook (http://localhost:6007) を起動する                                                                                                                      |
 | `bun run build:storybook:web`         | app/web の Storybook を静的ビルドする (`app/web/storybook-static`)                                                                                                           |
 | `bun run build`                       | web / admin をビルドする                                                                                                                                                     |
-| `bun run typecheck`                   | 全パッケージを型チェックする                                                                                                                                                 |
+| `bun run typecheck`                   | 全パッケージを型チェックする (bun check)                                                                                                                                     |
 | `bun run test`                        | テストを実行する (bun test)                                                                                                                                                  |
 | `bun run lint` / `lint:fix`           | bun lint (Bun 組み込みの linter)                                                                                                                                             |
 | `bun run format` / `format:check`     | bun fmt (Bun 組み込みの formatter)                                                                                                                                           |
@@ -165,6 +165,20 @@ export default defineConfig({
 > bun は wireit が公式に対応するパッケージマネージャーではないため、実行時に `Wireit could not identify the npm user agent` という警告が出るが、動作に問題はない。
 
 > `db:generate` は wireit を通さず drizzle-kit を直接実行する。wireit は `output` に指定したファイルを実行前に削除するため既存のマイグレーションが消えてしまうこと、また bun が `--` を落とすため `--name` などの引数を wireit 経由では drizzle-kit に渡せないことが理由。
+
+## CI (GitHub Actions)
+
+すべての PR で、次のチェックを別々のワークフローとして実行する (deploy は [自動 deploy](#自動-deploy-github-actions) を参照)。
+
+| ワークフロー                      | 実行するコマンド       |
+| --------------------------------- | ---------------------- |
+| `.github/workflows/test.yml`      | `bun run test`         |
+| `.github/workflows/lint.yml`      | `bun run lint`         |
+| `.github/workflows/format.yml`    | `bun run format:check` |
+| `.github/workflows/typecheck.yml` | `bun run typecheck`    |
+
+- Bun・Node.js の用意と依存のインストールは、共通の `.github/actions/setup` で行う。Bun のバージョンは `package.json` の `packageManager` に従う
+- wireit のキャッシュは CI では使わない (各チェックが数秒で終わるため)
 
 ## 環境
 
