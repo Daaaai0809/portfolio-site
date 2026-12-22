@@ -20,6 +20,12 @@ Void + React で作ったポートフォリオサイトです。**Cloudflare Wor
 - 公開サイトと管理画面を分けた monorepo
 - D1 / R2 を使う
 
+![OGP の画像](/images/og/blog.png){ラベル付きの画像: 画像の下に中央揃えで表示する}
+
+ラベルのない画像:
+
+![OGP の画像](/images/og/blog.png)
+
 https://example.com/void
 
 \`\`\`ts
@@ -55,6 +61,7 @@ const product: ProductDetailItem = {
  *
  * - 上から タイトル → 投稿日・編集日・閲覧数 → サムネイル → 使用技術 → 概要 (Markdown) の順に並べる
  * - サムネイルは本文の幅いっぱいに 16:9 で表示する (比率が違う画像は中央を切り抜く)。未設定なら出さない
+ * - 概要の画像・動画は `![説明](URL){ラベル}` と書くと、下にラベルを表示する
  * - 使用技術を押すと、その技術で絞り込んだ一覧 (/products?tech=...) へ移る
  * - story ではページと同じ幅 (最大 48rem) の枠に置く
  */

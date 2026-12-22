@@ -109,3 +109,74 @@ describe("markdownToHtml (メディア)", () => {
     expect(markdownToHtml(`動画は https://youtu.be/${ID} です`)).not.toContain("<iframe");
   });
 });
+
+describe("markdownToHtml (ラベル付きのメディア)", () => {
+  const IMAGE = "https://assets.example.com/blogs/a_b_c.png";
+  const figure = (label: string) =>
+    `<span data-media-figure="" role="figure" aria-label="${label}">`;
+  const caption = (label: string) => `<span data-media-caption="">${label}</span></span>`;
+
+  test("画像の下にラベルを表示し、説明は alt にする。画像は拡大表示できる", () => {
+    const html = markdownToHtml(`![説明](${IMAGE}){構成図}`);
+    expect(html).toStartWith(`<p>${figure("構成図")}<button type="button"`);
+    expect(html).toContain(`<img src="${IMAGE}" alt="説明"></button>${caption("構成図")}</p>`);
+    expect(html).toContain('<dialog id="image-zoom-1"');
+    expect(html).not.toContain("data-media-label");
+  });
+
+  test("動画の下にもラベルを表示する", () => {
+    const html = markdownToHtml("![デモ](https://a.example/a.mp4){操作の様子}");
+    expect(html).toContain(`${figure("操作の様子")}<video src="https://a.example/a.mp4"`);
+    expect(html).toContain(`デモ</video>${caption("操作の様子")}`);
+  });
+
+  test("`{ラベル}` がない・`{}` の中が空なら、ラベルのない画像にする", () => {
+    const plain = markdownToHtml(`![図](${IMAGE})`);
+    expect(plain).not.toContain("data-media-caption");
+    expect(markdownToHtml(`![図](${IMAGE}){}`)).toBe(plain);
+    expect(markdownToHtml(`![図](${IMAGE}){ }`)).toBe(plain);
+  });
+
+  test("説明が空でも、title・参照の形で書いてもラベルを表示する", () => {
+    expect(markdownToHtml(`![](${IMAGE}){図} 後`)).toContain(`alt=""></button>${caption("図")} 後`);
+    expect(markdownToHtml(`![a](${IMAGE} "題"){図}`)).toContain(caption("図"));
+    expect(markdownToHtml(`![a][ref]{図}\n\n[ref]: ${IMAGE}`)).toContain(caption("図"));
+  });
+
+  test("ラベルは文字のまま表示する (対になった括弧・エスケープした括弧・記法・HTML)", () => {
+    expect(markdownToHtml(`![](${IMAGE}){a {b} c}`)).toContain(caption("a {b} c"));
+    expect(markdownToHtml(`![](${IMAGE}){a \\} b}`)).toContain(caption("a } b"));
+    expect(markdownToHtml(`![](${IMAGE}){**a** https://a.example}`)).toContain(
+      caption("**a** https://a.example"),
+    );
+    expect(markdownToHtml(`![](${IMAGE}){<b>x</b>}`)).toContain(caption("&#x3C;b>x&#x3C;/b>"));
+  });
+
+  test("文中・リンクの中・1 つの段落に複数でも書ける", () => {
+    const html = markdownToHtml(
+      `前 ![1](${IMAGE}){一} ![2](${IMAGE}){二}\n\n[![3](${IMAGE}){三}](https://b.example)`,
+    );
+    expect(html.match(/data-media-caption/g)).toHaveLength(3);
+    expect(html).toContain(`<a href="https://b.example">${figure("三")}<img`);
+  });
+
+  test("画像の直後でない・閉じていない {} は文字のまま表示する", () => {
+    for (const [markdown, text] of [
+      [`![図](${IMAGE}) {後}`, "{後}"],
+      [`![図](${IMAGE}){後`, "{後"],
+      [`![図](${IMAGE}){後\n}`, "{後\n}"],
+      [`![図](${IMAGE})\\{後}`, "{後}"],
+      ["[リンク](https://a.example){後}", "</a>{後}"],
+      ["f(x){**後**}", "f(x){<strong>後</strong>}"],
+      ["`![図](a.png){後}`", "![図](a.png){後}"],
+    ] as const) {
+      const html = markdownToHtml(markdown);
+      expect(html).not.toContain("data-media-caption");
+      expect(html).toContain(text);
+    }
+  });
+
+  test("危険な URL は落とす", () => {
+    expect(markdownToHtml("![x](javascript:alert){図}")).not.toContain("javascript:");
+  });
+});
