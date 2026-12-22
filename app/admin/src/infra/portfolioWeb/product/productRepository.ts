@@ -1,11 +1,22 @@
-import { ok, type Paginated, type ProductListQueryInput, type Result } from "@portfolio/schema";
+import {
+  ok,
+  type Paginated,
+  type ProductListQueryInput,
+  type ProductThumbnailUploadInput,
+  type Result,
+} from "@portfolio/schema";
 import type {
   Product as ProductOutput,
   ProductSummary as ProductSummaryOutput,
 } from "@portfolio/web/rpc";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
-import { Product, type ProductContent, type ProductSummary } from "../../../domain/product/product";
+import {
+  Product,
+  type ProductContent,
+  type ProductSummary,
+  type ProductThumbnailFile,
+} from "../../../domain/product/product";
 import type { IProductRepository } from "../../../domain/product/productRepository";
 import { type AdminServiceStub, callAdminService } from "../adminService";
 
@@ -20,7 +31,6 @@ const toDate = (value: Date | string): Date => new Date(value);
 const toSummary = (record: ProductSummaryRecord): ProductSummary => ({
   id: record.id,
   title: record.title,
-  thumbnailKey: record.thumbnailKey,
   thumbnailUrl: record.thumbnailUrl,
   status: record.status,
   publishedAt: record.publishedAt === null ? null : toDate(record.publishedAt),
@@ -35,12 +45,13 @@ const toProduct = (record: ProductRecord): Product =>
     ...toSummary(record),
     technologies: record.technologies.map(({ id, name, iconUrl }) => ({ id, name, iconUrl })),
     summary: record.summary,
+    thumbnails: record.thumbnails.map(({ id, key, url }) => ({ id, key, url })),
   });
 
 const toRecordInput = (content: ProductContent): ProductRecordInput => ({
   title: content.title,
   summary: content.summary,
-  thumbnailKey: content.thumbnailKey,
+  thumbnailKeys: content.thumbnailKeys,
   status: content.status,
   technologyIds: content.technologyIds,
   newTechnologyNames: content.newTechnologyNames,
@@ -63,9 +74,9 @@ export class ProductRepository implements IProductRepository {
     return mapResult(await callAdminService(() => this.web.getProduct(id)), toProduct);
   }
 
-  async create(content: ProductContent): Promise<Result<Product>> {
+  async create(id: string, content: ProductContent): Promise<Result<Product>> {
     return mapResult(
-      await callAdminService(() => this.web.createProduct(toRecordInput(content))),
+      await callAdminService(() => this.web.createProduct({ id, ...toRecordInput(content) })),
       toProduct,
     );
   }
@@ -81,5 +92,21 @@ export class ProductRepository implements IProductRepository {
 
   async delete(id: string): Promise<Result<null>> {
     return callAdminService(() => this.web.deleteProduct(id));
+  }
+
+  async saveThumbnail(
+    productId: string,
+    file: ProductThumbnailFile,
+  ): Promise<Result<{ key: string }>> {
+    // NOTE: Content-Type・中身の検証は web (AdminService) で行う
+    const input = { productId, ...file } as ProductThumbnailUploadInput;
+    return mapResult(
+      await callAdminService(() => this.web.uploadProductThumbnail(input)),
+      ({ key }) => ({ key }),
+    );
+  }
+
+  async deleteThumbnail(productId: string, thumbnailId: string): Promise<Result<null>> {
+    return callAdminService(() => this.web.deleteProductThumbnail(productId, thumbnailId));
   }
 }

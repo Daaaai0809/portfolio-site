@@ -18,8 +18,7 @@ const AT = new Date("2026-12-01T00:00:00.000Z");
 const record = {
   id: ID,
   title: "Portfolio",
-  thumbnailKey: "products/a.png",
-  thumbnailUrl: "https://assets.example.com/products/a.png",
+  thumbnailUrl: "https://assets.example.com/a.png",
   status: "draft" as const,
   publishedAt: null,
   views: 0,
@@ -27,6 +26,10 @@ const record = {
   createdAt: AT,
   updatedAt: AT,
   summary: "# 概要",
+  thumbnails: [
+    { id: "t1", key: "a.png", url: "https://assets.example.com/a.png" },
+    { id: "t2", key: "b.png", url: "https://assets.example.com/b.png" },
+  ],
 };
 
 const setup = (web: Partial<Record<string, (...args: unknown[]) => unknown>>) =>
@@ -38,18 +41,20 @@ describe("ProductRepository", () => {
     const repository = setup({
       listProducts: async (query) => {
         calls.push(query);
-        const { summary: _, ...summary } = record;
+        const { summary: _, thumbnails: __, ...summary } = record;
         return ok({ items: [summary], page: 1, perPage: 20, total: 1, totalPages: 1 });
       },
       getProduct: async () => ok({ ...record, createdAt: AT.toISOString() }),
     });
     const list = await repository.search({ keyword: "a" });
     expect(calls).toEqual([{ keyword: "a" }]);
-    const { summary: _, ...summary } = record;
+    const { summary: _, thumbnails: __, ...summary } = record;
     expect(list.ok && list.data.items[0]).toEqual(summary);
     const one = await repository.findById(ID);
     expect(one.ok && one.data.createdAt).toEqual(AT);
     expect(one.ok && one.data.summary).toBe("# 概要");
+    expect(one.ok && one.data.thumbnails).toEqual(record.thumbnails);
+    expect(one.ok && one.data.content.thumbnailKeys).toEqual(["a.png", "b.png"]);
   });
 
   test("編集は Product の内容 (使用技術は ID と新しい技術名) を渡す", async () => {
@@ -64,7 +69,7 @@ describe("ProductRepository", () => {
     product.content = {
       ...product.content,
       title: "更新",
-      thumbnailKey: null,
+      thumbnailKeys: ["b.png"],
       newTechnologyNames: ["Rust"],
     };
     await repository.update(product);
@@ -74,12 +79,40 @@ describe("ProductRepository", () => {
         {
           title: "更新",
           summary: "# 概要",
-          thumbnailKey: null,
+          thumbnailKeys: ["b.png"],
           status: "draft",
           technologyIds: [TECHNOLOGY.id],
           newTechnologyNames: ["Rust"],
         },
       ],
+    ]);
+  });
+
+  test("作成は ID を付けて渡し、サムネイルの保存・削除は Product の ID を渡す", async () => {
+    const calls: unknown[][] = [];
+    const repository = setup({
+      createProduct: async (...args) => {
+        calls.push(["create", ...args]);
+        return ok(record);
+      },
+      uploadProductThumbnail: async (...args) => {
+        calls.push(["upload", ...args]);
+        return ok({ key: "c.png", url: "https://assets.example.com/c.png" });
+      },
+      deleteProductThumbnail: async (...args) => {
+        calls.push(["delete", ...args]);
+        return ok(null);
+      },
+    });
+    const file = { contentType: "image/png", data: new ArrayBuffer(1) };
+    expect(await repository.saveThumbnail(ID, file)).toEqual(ok({ key: "c.png" }));
+    const { content } = new Product({ ...record, technologies: [TECHNOLOGY] });
+    await repository.create(ID, content);
+    expect(await repository.deleteThumbnail(ID, "t1")).toEqual(ok(null));
+    expect(calls).toEqual([
+      ["upload", { productId: ID, ...file }],
+      ["create", { id: ID, ...content }],
+      ["delete", ID, "t1"],
     ]);
   });
 });

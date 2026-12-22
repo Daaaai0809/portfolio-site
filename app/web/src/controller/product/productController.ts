@@ -3,6 +3,7 @@ import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
 import type {
   ProductContentInput,
+  ProductCreationInput,
   ProductListQuery,
   ProductOutput,
   ProductSummaryOutput,
@@ -11,7 +12,14 @@ import type {
 } from "../../usecase/product";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
-type ProductMethod = "list" | "get" | "getPublishedSummary" | "create" | "update" | "delete";
+type ProductMethod =
+  | "list"
+  | "get"
+  | "getPublishedSummary"
+  | "create"
+  | "update"
+  | "delete"
+  | "deleteThumbnail";
 
 /**
  * 公開サイトは一覧と詳細の取得、公開済みの概要 (OGP 画像のルート) の取得のみ。
@@ -24,6 +32,7 @@ const PERMISSIONS: Permissions<ProductMethod> = {
   create: ["admin"],
   update: ["admin"],
   delete: ["admin"],
+  deleteThumbnail: ["admin"],
 };
 
 /** Product の入り口。公開サイトのルートと AdminService (RPC) から呼び出す */
@@ -58,7 +67,7 @@ export class ProductController extends BaseController<ProductMethod> {
     return this.valid("getPublishedSummary", () => this.interactor.getPublishedSummary(id));
   }
 
-  create(input: ProductContentInput): Promise<Result<ProductOutput>> {
+  create(input: ProductCreationInput): Promise<Result<ProductOutput>> {
     return this.valid("create", () => this.interactor.create(input));
   }
 
@@ -68,5 +77,12 @@ export class ProductController extends BaseController<ProductMethod> {
 
   delete(id: string): Promise<Result<null>> {
     return this.valid("delete", () => this.interactor.delete(id));
+  }
+
+  /** 登録済みのサムネイルを 1 枚削除する */
+  deleteThumbnail(productId: string, thumbnailId: string): Promise<Result<null>> {
+    return this.valid("deleteThumbnail", () =>
+      this.interactor.deleteThumbnail(productId, thumbnailId),
+    );
   }
 }

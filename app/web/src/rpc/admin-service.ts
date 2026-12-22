@@ -18,8 +18,10 @@ import type {
   CareerReorderInput,
   ImageUploadInput,
   MediaUploadInput,
+  ProductCreateInput,
   ProductInput,
   ProductListQueryInput,
+  ProductThumbnailUploadInput,
   ProfileOrgInput,
   TagInput,
   TechnologyInput,
@@ -78,6 +80,14 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   /** 画像を R2 に保存し、キーと配信 URL を返す */
   async uploadImage(input: ImageUploadInput) {
     return this.#media().uploadImage(input);
+  }
+
+  /**
+   * Product のサムネイルの画像を R2 に保存し、キーと配信 URL を返す
+   * NOTE: Product を作成する前に保存するときは、これから使う ID を指定し、同じ ID を createProduct に渡す
+   */
+  async uploadProductThumbnail(input: ProductThumbnailUploadInput) {
+    return this.#media().uploadProductThumbnail(input);
   }
 
   /**
@@ -201,13 +211,13 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   /**
    * Product を作成する。公開状態で作るなら作成日時を投稿日にする
    * 使用技術は既存の ID (technologyIds) と新しい技術名 (newTechnologyNames) で指定する。新しい技術名はその場で登録する
-   * サムネイルは先に uploadImage (種別 products) で保存し、そのキーを渡す
+   * サムネイルは先に uploadProductThumbnail で保存し、そのときの Product の ID (id) と、表示順に並べたキー (thumbnailKeys) を渡す
    */
-  async createProduct(input: ProductInput) {
+  async createProduct(input: ProductCreateInput) {
     return this.#products().create(input);
   }
 
-  /** Product を編集する (すべての項目と使用技術を置き換える)。サムネイルを差し替え・削除したら古い画像も R2 から削除する */
+  /** Product を編集する (すべての項目と使用技術を置き換える)。サムネイルは表示順に並べたキーを渡し、外した画像は R2 からも削除する */
   async updateProduct(id: string, input: ProductInput) {
     return this.#products().update(id, input);
   }
@@ -215,6 +225,11 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
   /** Product を物理削除する (使用技術との紐づけも消える。使用技術は残る)。サムネイルも R2 から削除する */
   async deleteProduct(id: string) {
     return this.#products().delete(id);
+  }
+
+  /** Product のサムネイルを 1 枚削除する (R2 からも削除する) */
+  async deleteProductThumbnail(productId: string, thumbnailId: string) {
+    return this.#products().deleteThumbnail(productId, thumbnailId);
   }
 
   /** ブログの一覧 (下書きを含む)。タイトルの部分一致・タグの AND・状態・ソート・ページネーション */

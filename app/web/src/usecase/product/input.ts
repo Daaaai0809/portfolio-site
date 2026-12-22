@@ -1,7 +1,10 @@
-import type { ProductInput, ProductListQueryInput } from "@portfolio/schema";
+import type { ProductCreateInput, ProductInput, ProductListQueryInput } from "@portfolio/schema";
 
-/** Product の作成・編集の入力。編集はすべての項目を置き換える */
+/** Product の編集の入力。すべての項目を置き換える */
 export type ProductContentInput = ProductInput;
+
+/** Product の作成の入力。サムネイルを先に保存したときは、そのときの Product の ID を id に指定する */
+export type ProductCreationInput = ProductCreateInput;
 
 /** Product の一覧の検索条件 (URL クエリの文字列も受け付ける) */
 export type ProductListQuery = ProductListQueryInput;

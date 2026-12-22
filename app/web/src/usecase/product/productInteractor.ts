@@ -6,6 +6,7 @@ import {
   ok,
   type Paginated,
   parseInput,
+  productCreateInputSchema,
   productInputSchema,
   productListQuerySchema,
   type Result,
@@ -22,10 +23,12 @@ import {
   UnknownTechnologyError,
 } from "../../domain/product/product";
 import type { IProductRepository } from "../../domain/product/productRepository";
+import { isThumbnailKeyOf, type ProductThumbnail } from "../../domain/product/thumbnail";
 import type { IStorage } from "../../domain/storage/storage";
 import { DEFAULT_ICON_PATH } from "../../domain/technology/technology";
 import type {
   ProductContentInput,
+  ProductCreationInput,
   ProductListQuery,
   ProductListScope,
   ProductViewInput,
@@ -56,16 +59,18 @@ export interface IProductInteractor {
   /**
    * Product を作成する。公開状態で作るなら、作成日時を投稿日にする
    * 新しい技術名はその場で使用技術として登録して紐付ける (同じ名前の使用技術があればそれに紐付ける)
-   * サムネイルは先に画像のアップロード (種別 products) で保存し、そのキーを thumbnailKey に渡す
+   * サムネイルは先に IMediaInteractor.uploadProductThumbnail で保存し、そのときの Product の ID を id に、キーを表示順に thumbnailKeys に渡す
    */
-  create(input: ProductContentInput): Promise<Result<ProductOutput>>;
+  create(input: ProductCreationInput): Promise<Result<ProductOutput>>;
   /**
    * Product を編集する (すべての項目と使用技術を置き換える)。初めて公開するときは、その日時を投稿日にする
-   * サムネイルを差し替え・削除したら、使われなくなった古い画像を削除する
+   * thumbnailKeys から外したサムネイルは、画像も削除する
    */
   update(id: string, input: ProductContentInput): Promise<Result<ProductOutput>>;
   /** Product を物理削除する (使用技術との紐づけも消える。使用技術は残る)。サムネイルも削除する */
   delete(id: string): Promise<Result<null>>;
+  /** 登録済みのサムネイルを 1 枚削除する (画像も削除する)。その Product のものでなければ NOT_FOUND */
+  deleteThumbnail(productId: string, thumbnailId: string): Promise<Result<null>>;
 }
 
 const notFound = () => err(appError("NOT_FOUND", "Product が見つかりません"));
@@ -78,7 +83,7 @@ const unknownTechnology = () =>
 const thumbnailNotFound = () =>
   err(
     appError("VALIDATION_ERROR", "サムネイルの画像が見つかりません", {
-      thumbnailKey: ["サムネイルの画像をアップロードし直してください"],
+      thumbnailKeys: ["サムネイルの画像をアップロードし直してください"],
     }),
   );
 
@@ -95,7 +100,7 @@ export class ProductInteractor implements IProductInteractor {
     @inject(TOKENS.STORAGE) private readonly storage: IStorage,
   ) {
     this.#urls = {
-      thumbnailUrl: (key) => (key === null ? null : this.storage.getUrl(key)),
+      thumbnailUrl: (key) => this.storage.getUrl(key),
       iconUrl: (key) => (key === null ? DEFAULT_ICON_PATH : this.storage.getUrl(key)),
     };
   }
@@ -146,18 +151,17 @@ export class ProductInteractor implements IProductInteractor {
     return product ? ok(this.toOutput(product)) : notFound();
   }
 
-  async create(input: ProductContentInput): Promise<Result<ProductOutput>> {
-    const parsed = parseInput(productInputSchema, input);
+  async create(input: ProductCreationInput): Promise<Result<ProductOutput>> {
+    const parsed = parseInput(productCreateInputSchema, input);
     if (!parsed.ok) return parsed;
-    const { newTechnologyNames, ...content } = parsed.data;
-    if (content.thumbnailKey !== null && !(await this.storage.exists(content.thumbnailKey))) {
-      return thumbnailNotFound();
-    }
+    const { id = generateId(), newTechnologyNames, thumbnailKeys, ...content } = parsed.data;
+    const thumbnails = await this.resolveThumbnails(id, thumbnailKeys, []);
+    if (!thumbnails) return thumbnailNotFound();
 
     try {
       const product = await this.products.create(
-        generateId(),
-        newProduct(content, new Date()),
+        id,
+        newProduct({ ...content, thumbnails }, new Date()),
         toRegister(newTechnologyNames),
       );
       return ok(this.toOutput(product));
@@ -170,21 +174,15 @@ export class ProductInteractor implements IProductInteractor {
   async update(id: string, input: ProductContentInput): Promise<Result<ProductOutput>> {
     const parsed = parseInput(productInputSchema, input);
     if (!parsed.ok) return parsed;
-    const { newTechnologyNames, ...content } = parsed.data;
+    const { newTechnologyNames, thumbnailKeys, ...content } = parsed.data;
 
     const current = isId(id) ? await this.products.findById(id) : undefined;
     if (!current) return notFound();
-    const previousThumbnailKey = current.thumbnailKey;
-    const thumbnailChanged = content.thumbnailKey !== previousThumbnailKey;
-    if (
-      thumbnailChanged &&
-      content.thumbnailKey !== null &&
-      !(await this.storage.exists(content.thumbnailKey))
-    ) {
-      return thumbnailNotFound();
-    }
+    const previousThumbnails = current.thumbnails;
+    const thumbnails = await this.resolveThumbnails(id, thumbnailKeys, previousThumbnails);
+    if (!thumbnails) return thumbnailNotFound();
 
-    current.content = content;
+    current.content = { ...content, thumbnails };
     let product: Product | undefined;
     try {
       product = await this.products.update(current, toRegister(newTechnologyNames));
@@ -193,14 +191,26 @@ export class ProductInteractor implements IProductInteractor {
       throw e;
     }
     if (!product) return notFound();
-    if (thumbnailChanged) await this.deleteUnusedThumbnail(previousThumbnailKey);
+    await this.deleteThumbnailImages(
+      previousThumbnails.filter(({ key }) => !thumbnailKeys.includes(key)),
+    );
     return ok(this.toOutput(product));
   }
 
   async delete(id: string): Promise<Result<null>> {
     const product = isId(id) ? await this.products.delete(id) : undefined;
     if (!product) return notFound();
-    await this.deleteUnusedThumbnail(product.thumbnailKey);
+    await this.deleteThumbnailImages(product.thumbnails);
+    return ok(null);
+  }
+
+  async deleteThumbnail(productId: string, thumbnailId: string): Promise<Result<null>> {
+    const thumbnail =
+      isId(productId) && isId(thumbnailId)
+        ? await this.products.deleteThumbnail(productId, thumbnailId)
+        : undefined;
+    if (!thumbnail) return err(appError("NOT_FOUND", "サムネイルが見つかりません"));
+    await this.deleteThumbnailImages([thumbnail]);
     return ok(null);
   }
 
@@ -209,16 +219,38 @@ export class ProductInteractor implements IProductInteractor {
   }
 
   /**
-   * どの Product からも参照されなくなったサムネイルを削除する
+   * 指定したキーを表示順のサムネイルにする。登録済みのものは ID を保ち、新しいものには ID を付ける
+   * 新しい画像が保存されていない・ほかの Product の画像なら undefined
+   */
+  private async resolveThumbnails(
+    productId: string,
+    keys: string[],
+    registered: ProductThumbnail[],
+  ): Promise<ProductThumbnail[] | undefined> {
+    const thumbnails: ProductThumbnail[] = [];
+    for (const key of keys) {
+      const existing = registered.find((thumbnail) => thumbnail.key === key);
+      if (!existing && !(isThumbnailKeyOf(productId, key) && (await this.storage.exists(key)))) {
+        return undefined;
+      }
+      thumbnails.push(existing ?? { id: generateId(), key });
+    }
+    return thumbnails;
+  }
+
+  /**
+   * Product から外したサムネイルの画像を削除する (キーに Product の ID が入るため、ほかの Product からは参照されない)
    * NOTE: Product の更新・削除はすでに済んでいるため、削除に失敗しても操作自体は成功として扱う (画像が残るだけ)
    */
-  private async deleteUnusedThumbnail(thumbnailKey: string | null): Promise<void> {
-    if (thumbnailKey === null) return;
-    try {
-      if (await this.products.existsByThumbnailKey(thumbnailKey)) return;
-      await this.storage.delete(thumbnailKey);
-    } catch (e) {
-      console.warn("Product のサムネイルの削除に失敗しました", thumbnailKey, e);
-    }
+  private async deleteThumbnailImages(thumbnails: ProductThumbnail[]): Promise<void> {
+    await Promise.all(
+      thumbnails.map(async ({ key }) => {
+        try {
+          await this.storage.delete(key);
+        } catch (e) {
+          console.warn("Product のサムネイルの削除に失敗しました", key, e);
+        }
+      }),
+    );
   }
 }

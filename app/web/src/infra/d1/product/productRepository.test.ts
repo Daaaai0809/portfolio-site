@@ -25,8 +25,10 @@ let repository: ProductRepository;
 
 let seq = 0;
 const newId = () => `0193b2c4-0000-7000-8000-${String(++seq).padStart(12, "0")}`;
-const thumbnail = (n: number) =>
-  `products/0193b2c4-0000-7000-8000-${String(n).padStart(12, "0")}.png`;
+const key = (productId: string, n: number) =>
+  `product/thumbnail/${productId}/0193b2c4-0000-7000-8000-${String(n).padStart(12, "0")}.png`;
+/** 登録するサムネイル (リポジトリは Product の ID とキーの対応を確かめないため、ID は固定でよい) */
+const thumbnail = (n: number) => ({ id: newId(), key: key("p", n) });
 
 const addTechnology = async (name: string) => {
   const id = newId();
@@ -37,7 +39,7 @@ const addTechnology = async (name: string) => {
 const content = (overrides: Partial<ProductContent> = {}): ProductContent => ({
   title: "タイトル",
   summary: "概要",
-  thumbnailKey: null,
+  thumbnails: [],
   status: "published",
   technologyIds: [],
   ...overrides,
@@ -104,9 +106,8 @@ describe("ProductRepository の保存", () => {
   test("create は使用技術を紐付け、技術名の順に返す", async () => {
     const ts = await addTechnology("TypeScript");
     const go = await addTechnology("Go");
-    const product = await create({ technologyIds: [ts, go], thumbnailKey: thumbnail(1) });
+    const product = await create({ technologyIds: [ts, go] });
     expect(product.technologies.map((t) => t.name)).toEqual(["Go", "TypeScript"]);
-    expect(product.thumbnailKey).toBe(thumbnail(1));
     expect((await repository.findById(product.id))?.technologyIds).toEqual([go, ts]);
   });
 
@@ -162,14 +163,69 @@ describe("ProductRepository の保存", () => {
 
   test("delete は使用技術との紐づけを消し、使用技術は残す", async () => {
     const ts = await addTechnology("TypeScript");
-    const product = await create({ technologyIds: [ts], thumbnailKey: thumbnail(1) });
-    expect(await repository.existsByThumbnailKey(thumbnail(1))).toBe(true);
+    const thumbnails = [thumbnail(1), thumbnail(2)];
+    const product = await create({ technologyIds: [ts], thumbnails });
 
-    expect((await repository.delete(product.id))?.thumbnailKey).toBe(thumbnail(1));
+    expect((await repository.delete(product.id))?.thumbnails).toEqual(thumbnails);
     expect(await repository.delete(product.id)).toBeUndefined();
     expect(await count("product_technologies")).toBe(0);
     expect(await count("technologies")).toBe(1);
-    expect(await repository.existsByThumbnailKey(thumbnail(1))).toBe(false);
+    expect(await count("product_thumbnails")).toBe(0);
+  });
+});
+
+describe("ProductRepository のサムネイル", () => {
+  test("渡した順に保存して返す。一覧でも Product ごとに返す", async () => {
+    const [a, b, c] = [thumbnail(1), thumbnail(2), thumbnail(3)];
+    const product = await create({ title: "A", thumbnails: [c, a] });
+    await create({ title: "B", thumbnails: [b] });
+    await create({ title: "C" });
+    expect(product.thumbnails).toEqual([c, a]);
+    expect((await repository.findById(product.id))?.thumbnails).toEqual([c, a]);
+
+    const { products } = await repository.search(condition());
+    expect(Object.fromEntries(products.map((p) => [p.title, p.thumbnails]))).toEqual({
+      A: [c, a],
+      B: [b],
+      C: [],
+    });
+  });
+
+  test("update は外したものを消し、並べ替え・追加する。登録済みのものの ID は変えない", async () => {
+    const [a, b, c, d] = [thumbnail(1), thumbnail(2), thumbnail(3), thumbnail(4)];
+    const product = await create({ thumbnails: [a, b, c] });
+    const other = await create({ thumbnails: [thumbnail(5)] });
+    product.thumbnails = [d, c, { ...a, id: newId() }];
+    expect((await repository.update(product, []))?.thumbnails).toEqual([d, c, a]);
+    expect((await repository.findById(other.id))?.thumbnails).toHaveLength(1);
+
+    product.thumbnails = [];
+    expect((await repository.update(product, []))?.thumbnails).toEqual([]);
+  });
+
+  test("update に失敗したらサムネイルも変えない。Product が無ければ何も登録しない", async () => {
+    const a = thumbnail(1);
+    const product = await create({ thumbnails: [a] });
+    product.content = content({ thumbnails: [thumbnail(2)], technologyIds: [newId()] });
+    await expect(repository.update(product, [])).rejects.toBeInstanceOf(UnknownTechnologyError);
+    expect((await repository.findById(product.id))?.thumbnails).toEqual([a]);
+
+    await repository.delete(product.id);
+    product.content = content({ thumbnails: [a] });
+    expect(await repository.update(product, [])).toBeUndefined();
+    expect(await count("product_thumbnails")).toBe(0);
+  });
+
+  test("deleteThumbnail は 1 枚だけを消して返し、編集日は変えない。ほかの Product のものは消さない", async () => {
+    const [a, b] = [thumbnail(1), thumbnail(2)];
+    const product = await create({ thumbnails: [a, b] });
+    const other = await create();
+    expect(await repository.deleteThumbnail(other.id, a.id)).toBeUndefined();
+    expect(await repository.deleteThumbnail(product.id, a.id)).toEqual(a);
+    expect(await repository.deleteThumbnail(product.id, a.id)).toBeUndefined();
+    const current = await repository.findById(product.id);
+    expect(current?.thumbnails).toEqual([b]);
+    expect(current?.updatedAt).toEqual(product.updatedAt);
   });
 });
 
@@ -224,18 +280,23 @@ describe("DI コンテナ", () => {
       ).get<ProductController>(TOKENS.PRODUCT_CONTROLLER);
     const admin = controller("admin");
 
-    await env.BUCKET.put(thumbnail(1), new Uint8Array([1]));
+    const id = newId();
+    const keys = [key(id, 2), key(id, 1)];
+    for (const k of keys) await env.BUCKET.put(k, new Uint8Array([1]));
     const created = await admin.create({
+      id,
       title: "Portfolio",
       summary: "# 概要",
       status: "published",
-      thumbnailKey: thumbnail(1),
+      thumbnailKeys: keys,
       newTechnologyNames: ["TypeScript"],
     });
     expect(created).toMatchObject({
       ok: true,
       data: {
-        thumbnailUrl: `https://cdn.example.com/${thumbnail(1)}`,
+        id,
+        thumbnailUrl: `https://cdn.example.com/${keys[0]}`,
+        thumbnails: keys.map((k) => ({ key: k, url: `https://cdn.example.com/${k}` })),
         technologies: [{ name: "TypeScript", iconUrl: "/images/default-icon.svg" }],
       },
     });
@@ -248,8 +309,17 @@ describe("DI コンテナ", () => {
       await controller("public").get(created.data.id, { userAgent: "Mozilla/5.0" }),
     ).toMatchObject({ ok: true, data: { views: 1, summary: "# 概要" } });
 
+    const [first] = created.data.thumbnails;
+    expect(await controller("public").deleteThumbnail(id, first?.id ?? "")).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+    expect(await admin.deleteThumbnail(id, first?.id ?? "")).toEqual({ ok: true, data: null });
+    expect(await env.BUCKET.head(key(id, 2))).toBeNull();
+    expect(await env.BUCKET.head(key(id, 1))).not.toBeNull();
+
     expect(await admin.delete(created.data.id)).toEqual({ ok: true, data: null });
-    expect(await env.BUCKET.head(thumbnail(1))).toBeNull();
+    expect(await env.BUCKET.head(key(id, 1))).toBeNull();
     expect(await count("technologies")).toBe(1);
   });
 });
