@@ -23,6 +23,7 @@ const setup = (audience: Audience) => {
     },
     getPublished: record("getPublished", {} as never),
     getPublishedSummary: record("getPublishedSummary", {} as never),
+    getPublishedContent: record("getPublishedContent", {} as never),
     get: record("get", {} as never),
     create: record("create", {} as never),
     update: record("update", {} as never),
@@ -40,6 +41,7 @@ describe("BlogController", () => {
     await controller.list();
     await controller.get(ID, { userAgent: "Mozilla/5.0" });
     await controller.getPublishedSummary(ID);
+    await controller.getPublishedContent(ID);
     expect(scopes).toEqual([{ includeDrafts: false }]);
 
     const forbidden = [
@@ -50,10 +52,10 @@ describe("BlogController", () => {
     for (const result of await Promise.all(forbidden)) {
       expect(result).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
     }
-    expect(calls).toEqual(["list", "getPublished", "getPublishedSummary"]);
+    expect(calls).toEqual(["list", "getPublished", "getPublishedSummary", "getPublishedContent"]);
   });
 
-  test("admin は公開済みの概要 (OGP 画像のルート用) 以外を呼べ、一覧は下書きを含め、詳細は閲覧数を加算しない側を呼ぶ", async () => {
+  test("admin は公開済みの概要・全文 (OGP 画像・RSS のルート用) 以外を呼べ、一覧は下書きを含め、詳細は閲覧数を加算しない側を呼ぶ", async () => {
     const { controller, calls, scopes } = setup("admin");
     await controller.list();
     await controller.get(ID);
@@ -61,6 +63,10 @@ describe("BlogController", () => {
     await controller.update(ID, INPUT);
     await controller.delete(ID);
     expect(await controller.getPublishedSummary(ID)).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+    expect(await controller.getPublishedContent(ID)).toMatchObject({
       ok: false,
       error: { code: "FORBIDDEN" },
     });

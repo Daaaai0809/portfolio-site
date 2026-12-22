@@ -5,6 +5,8 @@ import type { BlogController } from "../../src/controller/blog/blogController";
 import type { LinkCardController } from "../../src/controller/linkCard/linkCardController";
 import { createContainer } from "../../src/di/container";
 import { TOKENS } from "../../src/di/tokens";
+import { feedHeadLink } from "../../src/lib/feed";
+import { blogFeedPath } from "../../src/lib/feed-path";
 import { getLinkCardsInChunks } from "../../src/lib/link-cards";
 import { ogMeta } from "../../src/lib/og-meta";
 import { PROFILE } from "../../src/lib/profile";
@@ -71,4 +73,5 @@ export const head = defineHead<Props>((c, { blog, ogImagePath }) => ({
     pageUrl: c.req.url,
     imagePath: ogImagePath,
   }),
+  link: [feedHeadLink(blogFeedPath(blog.id), `${blog.title} | ${PROFILE.name}`)],
 }));
