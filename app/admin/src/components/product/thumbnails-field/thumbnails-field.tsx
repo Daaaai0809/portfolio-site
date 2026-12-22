@@ -126,24 +126,26 @@ export const ThumbnailsField = ({
                 ) : null}
               </div>
               <div className={productStyles.thumbnailActions}>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`サムネイル ${index + 1} を前へ移動`}
-                  disabled={disabled || index === 0}
-                  onClick={() => move(index, -1)}
-                >
-                  ←
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`サムネイル ${index + 1} を後ろへ移動`}
-                  disabled={disabled || index === thumbnails.length - 1}
-                  onClick={() => move(index, 1)}
-                >
-                  →
-                </Button>
+                <div className={productStyles.thumbnailMoves}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`サムネイル ${index + 1} を前へ移動`}
+                    disabled={disabled || index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    ←
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`サムネイル ${index + 1} を後ろへ移動`}
+                    disabled={disabled || index === thumbnails.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    →
+                  </Button>
+                </div>
                 <Button
                   size="sm"
                   variant="danger"

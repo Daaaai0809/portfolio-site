@@ -146,11 +146,15 @@ export const thumbnailUnsaved = style([
   },
 ]);
 
+/** カードの下の操作 (左に並べ替え、右下に削除) */
 export const thumbnailActions = style({
   display: "flex",
   alignItems: "center",
+  justifyContent: "space-between",
   gap: space(1),
 });
+
+export const thumbnailMoves = style({ display: "flex", gap: space(1) });
 
 export const thumbnailsEmpty = style({
   margin: 0,
