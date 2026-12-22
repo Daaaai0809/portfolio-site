@@ -5,16 +5,18 @@ import type {
   IMediaInteractor,
   ImageUploadContentInput,
   MediaUploadContentInput,
+  ProductThumbnailUploadContentInput,
   UploadedImageOutput,
   UploadedMediaOutput,
 } from "../../usecase/media";
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
-type MediaMethod = "uploadImage" | "uploadMedia" | "deleteImage";
+type MediaMethod = "uploadImage" | "uploadProductThumbnail" | "uploadMedia" | "deleteImage";
 
 /** 保存・削除は admin (AdminService) からのみ呼び出せる */
 const PERMISSIONS: Permissions<MediaMethod> = {
   uploadImage: ["admin"],
+  uploadProductThumbnail: ["admin"],
   uploadMedia: ["admin"],
   deleteImage: ["admin"],
 };
@@ -31,6 +33,14 @@ export class MediaController extends BaseController<MediaMethod> {
 
   uploadImage(input: ImageUploadContentInput): Promise<Result<UploadedImageOutput>> {
     return this.valid("uploadImage", () => this.interactor.uploadImage(input));
+  }
+
+  uploadProductThumbnail(
+    input: ProductThumbnailUploadContentInput,
+  ): Promise<Result<UploadedMediaOutput>> {
+    return this.valid("uploadProductThumbnail", () =>
+      this.interactor.uploadProductThumbnail(input),
+    );
   }
 
   uploadMedia(input: MediaUploadContentInput): Promise<Result<UploadedMediaOutput>> {

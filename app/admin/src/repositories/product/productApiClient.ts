@@ -14,6 +14,8 @@ export interface IProductApiClient extends ILinkCardApiClient {
   /** フォーム (multipart/form-data。項目は ProductFormField) の内容で Product を編集する */
   update(id: string, form: FormData): Promise<Result<ProductResponse>>;
   delete(id: string): Promise<Result<null>>;
+  /** 登録済みのサムネイルを 1 枚削除する (すぐに画像も消える) */
+  deleteThumbnail(id: string, thumbnailId: string): Promise<Result<null>>;
   /** 概要に挿入するメディア (画像・動画) をアップロードし、配信 URL を返す */
   uploadMedia(file: File): Promise<Result<ProductMediaResponse>>;
 }
@@ -32,6 +34,12 @@ export class ProductApiClient implements IProductApiClient {
 
   delete(id: string): Promise<Result<null>> {
     return requestJson(path(id), { method: "DELETE" });
+  }
+
+  deleteThumbnail(id: string, thumbnailId: string): Promise<Result<null>> {
+    return requestJson(`${path(id)}/thumbnails/${encodeURIComponent(thumbnailId)}`, {
+      method: "DELETE",
+    });
   }
 
   linkCards(urls: string[]): Promise<Result<LinkCards>> {

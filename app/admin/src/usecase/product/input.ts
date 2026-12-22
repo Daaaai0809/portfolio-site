@@ -8,6 +8,9 @@ export type ProductMediaInput = {
   data: ReadableStream<Uint8Array>;
 };
 
+/** エディタのサムネイル。登録済みのものは ID、新しく選んだものは画像 */
+export type ProductThumbnailInput = { id: string } | { contentType: string; data: ArrayBuffer };
+
 /** 管理画面のエディタの入力 */
 export type ProductFormInput = {
   title: string;
@@ -19,10 +22,8 @@ export type ProductFormInput = {
   technologyIds: string[];
   /** 保存と同時に登録して紐付ける使用技術の名前 */
   newTechnologyNames: string[];
-  /** 新しく選んだサムネイルの画像。選んでいなければ null */
-  thumbnail: { contentType: string; data: ArrayBuffer } | null;
-  /** 登録済みのサムネイルを外す (編集のみ。新しい画像を選んだときは無視する) */
-  removeThumbnail: boolean;
+  /** サムネイル (表示順)。編集では、登録済みのものをすべて含める (削除は deleteThumbnail で行う) */
+  thumbnails: ProductThumbnailInput[];
 };
 
 /** 一覧の検索条件 (URL クエリの値。不正な値は既定値に丸める) */

@@ -7,6 +7,7 @@ import type {
   ProductMediaOutput,
   ProductOutput,
   ProductSummaryOutput,
+  ProductThumbnailInput,
 } from "../../usecase/product";
 import { BaseController } from "../baseController";
 import { type MediaUploadRequest, toMediaUploadFile } from "../mediaUpload";
@@ -28,20 +29,29 @@ const text = (form: FormData, name: ProductFormField): string => {
 const texts = (form: FormData, name: ProductFormField): string[] =>
   form.getAll(name).filter((value): value is string => typeof value === "string");
 
-/** フォーム (multipart/form-data。項目は ProductFormField) を Usecase の入力にする。ファイルが選ばれていなければ thumbnail は null */
+/** サムネイル (並べた順)。文字列は登録済みのサムネイルの ID、ファイルは新しく選んだ画像。空の値は除く */
+const thumbnails = async (form: FormData): Promise<ProductThumbnailInput[]> => {
+  const values = form.getAll("thumbnails" satisfies ProductFormField);
+  return Promise.all(
+    values
+      .filter((value) => (typeof value === "string" ? value !== "" : value.size > 0))
+      .map(async (value) =>
+        typeof value === "string"
+          ? { id: value }
+          : { contentType: value.type, data: await value.arrayBuffer() },
+      ),
+  );
+};
+
+/** フォーム (multipart/form-data。項目は ProductFormField) を Usecase の入力にする */
 const toFormInput = async (form: FormData): Promise<ProductFormInput> => {
-  const thumbnail = form.get("thumbnail");
-  const hasThumbnail = typeof thumbnail === "object" && thumbnail !== null && thumbnail.size > 0;
   return {
     title: text(form, "title"),
     summary: text(form, "summary"),
     status: text(form, "status"),
     technologyIds: texts(form, "technologyIds"),
     newTechnologyNames: texts(form, "newTechnologyNames"),
-    thumbnail: hasThumbnail
-      ? { contentType: thumbnail.type, data: await thumbnail.arrayBuffer() }
-      : null,
-    removeThumbnail: text(form, "removeThumbnail") === "on",
+    thumbnails: await thumbnails(form),
   };
 };
 
@@ -57,7 +67,6 @@ const urls = (body: unknown): string[] => {
 const toSummaryResponse = (product: ProductSummaryOutput): ProductSummaryResponse => ({
   id: product.id,
   title: product.title,
-  thumbnailKey: product.thumbnailKey,
   thumbnailUrl: product.thumbnailUrl,
   status: product.status,
   publishedAt: product.publishedAt,
@@ -70,6 +79,7 @@ const toSummaryResponse = (product: ProductSummaryOutput): ProductSummaryRespons
 const toResponse = (product: ProductOutput): ProductResponse => ({
   ...toSummaryResponse(product),
   summary: product.summary,
+  thumbnails: product.thumbnails.map(({ id, url }) => ({ id, url })),
 });
 
 const toMediaResponse = (media: ProductMediaOutput): ProductMediaResponse => ({ url: media.url });
@@ -109,6 +119,11 @@ export class ProductController extends BaseController {
 
   delete(id: string): Promise<Result<null>> {
     return this.valid(() => this.interactor.delete(id));
+  }
+
+  /** 登録済みのサムネイルを 1 枚削除する */
+  deleteThumbnail(id: string, thumbnailId: string): Promise<Result<null>> {
+    return this.valid(() => this.interactor.deleteThumbnail(id, thumbnailId));
   }
 
   /** body: ProductLinkCardsRequest */

@@ -35,7 +35,7 @@ export const loader = defineHandler(async (c) => {
   const {
     id,
     title,
-    thumbnailUrl,
+    thumbnails,
     technologies,
     publishedAt,
     updatedAt,
@@ -47,7 +47,7 @@ export const loader = defineHandler(async (c) => {
     product: {
       id,
       title,
-      thumbnailUrl,
+      thumbnailUrls: thumbnails.map(({ url }) => url),
       technologies: technologies.map(({ id, name, iconUrl }) => ({ id, name, iconUrl })),
       // NOTE: 公開済みなら投稿日はある。念のため、ない場合は編集日にする
       publishedAt: (publishedAt ?? updatedAt).toISOString(),

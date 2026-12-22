@@ -1,5 +1,6 @@
 import type { PublishStatus, SortKey, SortOrder } from "@portfolio/schema";
 import type { NewProduct, Product, TechnologyToRegister } from "./product";
+import type { ProductThumbnail } from "./thumbnail";
 
 /** Product の一覧の検索条件 */
 export type ProductSearchCondition = {
@@ -27,7 +28,7 @@ export type ProductFilter = {
   status?: PublishStatus;
 };
 
-/** Product の永続化 (使用技術の紐づけを含む) */
+/** Product の永続化 (サムネイル・使用技術の紐づけを含む) */
 export interface IProductRepository {
   search(condition: ProductSearchCondition): Promise<ProductSearchResult>;
   findById(id: string, filter?: ProductFilter): Promise<Product | undefined>;
@@ -40,12 +41,17 @@ export interface IProductRepository {
    */
   create(id: string, product: NewProduct, technologies: TechnologyToRegister[]): Promise<Product>;
   /**
-   * Product (の内容と使用技術) を保存し、編集日を更新する。存在しなければ undefined (使用技術も登録しない)
+   * Product (の内容・サムネイル・使用技術) を保存し、編集日を更新する。存在しなければ undefined (使用技術も登録しない)
    * technologies の扱い・存在しない使用技術の ID の扱いは create と同じ
+   * 保存する時点で登録済みのサムネイルのキーが registeredThumbnailKeys (順序は問わない) と異なれば、ThumbnailsChangedError を投げる (何も保存しない)
    */
-  update(product: Product, technologies: TechnologyToRegister[]): Promise<Product | undefined>;
-  /** Product を削除し、削除した Product を返す (使用技術との紐づけも消える。使用技術は残る)。存在しなければ undefined */
+  update(
+    product: Product,
+    technologies: TechnologyToRegister[],
+    registeredThumbnailKeys: string[],
+  ): Promise<Product | undefined>;
+  /** Product を削除し、削除した Product を返す (サムネイル・使用技術との紐づけも消える。使用技術は残る)。存在しなければ undefined */
   delete(id: string): Promise<Product | undefined>;
-  /** 指定したサムネイルを参照している Product があるか */
-  existsByThumbnailKey(thumbnailKey: string): Promise<boolean>;
+  /** サムネイルを 1 枚削除し、削除したサムネイルを返す (Product の編集日は変えない)。その Product のものでなければ undefined */
+  deleteThumbnail(productId: string, thumbnailId: string): Promise<ProductThumbnail | undefined>;
 }

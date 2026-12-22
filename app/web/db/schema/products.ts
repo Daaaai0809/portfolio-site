@@ -17,8 +17,6 @@ export const products = sqliteTable(
     title: text("title").notNull(),
     /** 概要 (Markdown) */
     summary: text("summary").notNull(),
-    /** サムネイル画像の R2 のオブジェクトキー */
-    thumbnailKey: text("thumbnail_key"),
     /** 公開状態 */
     status: text("status", { enum: productStatuses }).notNull(),
     /** 投稿日。初回公開時にサービス層で設定する。未設定 = 一度も公開していない */
@@ -42,6 +40,32 @@ export const products = sqliteTable(
 
 export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
+
+/**
+ * Product のサムネイル画像 (1 つの Product に複数)
+ * NOTE: Product を削除すると行は CASCADE で消える。R2 の画像はサービス層で削除する
+ */
+export const productThumbnails = sqliteTable(
+  "product_thumbnails",
+  {
+    /** UUID v7 (サービス層で生成する) */
+    id: text("id").primaryKey(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    /** 画像の R2 のオブジェクトキー */
+    imageKey: text("image_key").notNull().unique(),
+    /** 表示順 (昇順)。先頭の画像を、1 枚だけ表示する一覧などで使う。削除で番号が飛ぶことがある */
+    sortOrder: integer("sort_order").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [index("product_thumbnails_product_id_sort_order_idx").on(t.productId, t.sortOrder)],
+);
+
+export type ProductThumbnail = typeof productThumbnails.$inferSelect;
+export type NewProductThumbnail = typeof productThumbnails.$inferInsert;
 
 /**
  * Product と使用技術の中間テーブル

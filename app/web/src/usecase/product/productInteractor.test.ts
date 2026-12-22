@@ -6,6 +6,7 @@ import {
   type ProductProps,
   type ProductTechnology,
   type TechnologyToRegister,
+  ThumbnailsChangedError,
   UnknownTechnologyError,
 } from "../../domain/product/product";
 import type {
@@ -61,7 +62,7 @@ class InMemoryProductRepository implements IProductRepository {
       id,
       title: product.title,
       summary: product.summary,
-      thumbnailKey: product.thumbnailKey,
+      thumbnails: product.thumbnails,
       status: product.status,
       publishedAt: product.publishedAt,
       views: 0,
@@ -72,13 +73,17 @@ class InMemoryProductRepository implements IProductRepository {
     this.records.push(record);
     return toEntity(record);
   }
-  async update(product: Product, register: TechnologyToRegister[]) {
+  async update(product: Product, register: TechnologyToRegister[], registeredKeys: string[]) {
     const record = this.records.find((r) => r.id === product.id);
     if (!record) return undefined;
+    const keys = record.thumbnails.map((t) => t.key);
+    if (keys.toSorted().join() !== registeredKeys.toSorted().join()) {
+      throw new ThumbnailsChangedError();
+    }
     Object.assign(record, {
       title: product.title,
       summary: product.summary,
-      thumbnailKey: product.thumbnailKey,
+      thumbnails: product.thumbnails,
       status: product.status,
       publishedAt: product.publishedAt,
       technologies: this.link(product.technologyIds, register),
@@ -91,8 +96,11 @@ class InMemoryProductRepository implements IProductRepository {
     this.records = this.records.filter((r) => r.id !== id);
     return product;
   }
-  async existsByThumbnailKey(thumbnailKey: string) {
-    return this.records.some((r) => r.thumbnailKey === thumbnailKey);
+  async deleteThumbnail(productId: string, thumbnailId: string) {
+    const record = this.records.find((r) => r.id === productId);
+    const thumbnail = record?.thumbnails.find((t) => t.id === thumbnailId);
+    if (record) record.thumbnails = record.thumbnails.filter((t) => t !== thumbnail);
+    return thumbnail;
   }
 
   private find(id: string, { status }: ProductFilter) {
@@ -144,8 +152,11 @@ class InMemoryStorage implements IStorage {
   }
 }
 
-const thumbnail = (n: number) =>
-  `products/0193b2c4-0000-7000-8000-${String(n).padStart(12, "0")}.png`;
+const ID = "0193b2c4-0000-7000-8000-0000000000b1";
+const OTHER_ID = "0193b2c4-0000-7000-8000-0000000000b2";
+const thumbnail = (n: number, productId = ID) =>
+  `product/thumbnail/${productId}/0193b2c4-0000-7000-8000-${String(n).padStart(12, "0")}.png`;
+const url = (key: string) => `https://cdn.example.com/${key}`;
 
 let repository: InMemoryProductRepository;
 let storage: InMemoryStorage;
@@ -164,6 +175,14 @@ const created = async (overrides: Record<string, unknown> = {}) => {
   return result.data;
 };
 
+/** 登録済みのサムネイルを確認したうえで編集する */
+const update = (id: string, value: ReturnType<typeof input>) =>
+  interactor.update(id, {
+    registeredThumbnailKeys:
+      repository.records.find((r) => r.id === id)?.thumbnails.map((t) => t.key) ?? [],
+    ...value,
+  });
+
 beforeEach(() => {
   repository = new InMemoryProductRepository();
   storage = new InMemoryStorage();
@@ -179,8 +198,8 @@ describe("create", () => {
       summary: "# 概要",
       status: "published",
       views: 0,
-      thumbnailKey: null,
       thumbnailUrl: null,
+      thumbnails: [],
       technologies: [{ id: TS, name: "TypeScript", iconUrl: `https://cdn.example.com/${TS_ICON}` }],
     });
     expect(product.publishedAt).toBeInstanceOf(Date);
@@ -208,23 +227,39 @@ describe("create", () => {
     expect(repository.records).toEqual([]);
   });
 
-  test("サムネイルを設定すると配信 URL を返す。画像が無ければ VALIDATION_ERROR", async () => {
-    expect(await interactor.create(input({ thumbnailKey: thumbnail(1) }))).toMatchObject({
-      ok: false,
-      error: { code: "VALIDATION_ERROR", fieldErrors: { thumbnailKey: [expect.any(String)] } },
+  test("指定した ID で作成し、サムネイルを渡した順に登録する。一覧で使う URL は先頭の画像", async () => {
+    const keys = [thumbnail(2), thumbnail(1)];
+    for (const key of keys) storage.keys.add(key);
+    const product = await created({ id: ID, thumbnailKeys: keys });
+    expect(product).toMatchObject({
+      id: ID,
+      thumbnailUrl: url(thumbnail(2)),
+      thumbnails: keys.map((key) => ({ key, url: url(key) })),
     });
-    storage.keys.add(thumbnail(1));
-    expect(await created({ thumbnailKey: thumbnail(1) })).toMatchObject({
-      thumbnailKey: thumbnail(1),
-      thumbnailUrl: `https://cdn.example.com/${thumbnail(1)}`,
-    });
+    expect(product.thumbnails[0]?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
   });
 
-  test("ほかの種別の画像のキーはサムネイルに受け付けない", async () => {
-    const result = await interactor.create(
-      input({ thumbnailKey: "careers/0193b2c4-0000-7000-8000-000000000001.png" }),
-    );
-    expect(result).toMatchObject({ ok: false, error: { code: "VALIDATION_ERROR" } });
+  test("サムネイルの画像が無い・ほかの Product のキー・形式の違うキーは VALIDATION_ERROR", async () => {
+    storage.keys.add(thumbnail(1, OTHER_ID));
+    const media = "products/0193b2c4-0000-7000-8000-000000000001.png";
+    storage.keys.add(media);
+    for (const key of [thumbnail(1), thumbnail(1, OTHER_ID), media]) {
+      expect(await interactor.create(input({ id: ID, thumbnailKeys: [key] }))).toMatchObject({
+        ok: false,
+        error: { code: "VALIDATION_ERROR" },
+      });
+    }
+    expect(repository.records).toEqual([]);
+  });
+
+  test("サムネイルは 5 枚まで登録できる", async () => {
+    const keys = [1, 2, 3, 4, 5, 6].map((n) => thumbnail(n));
+    for (const key of keys) storage.keys.add(key);
+    expect(await interactor.create(input({ id: ID, thumbnailKeys: keys }))).toMatchObject({
+      ok: false,
+      error: { fieldErrors: { thumbnailKeys: ["サムネイルは 5 枚まで登録できます"] } },
+    });
+    expect((await created({ id: ID, thumbnailKeys: keys.slice(0, 5) })).thumbnails).toHaveLength(5);
   });
 
   test("新しい技術名はその場で登録して紐付け、同じ名前があれば既存のものに紐付ける", async () => {
@@ -256,7 +291,7 @@ describe("create", () => {
 describe("update", () => {
   test("すべての項目と使用技術を置き換え、初めて公開したときに投稿日を設定する", async () => {
     const draft = await created({ status: "draft", technologyIds: [TS] });
-    const result = await interactor.update(
+    const result = await update(
       draft.id,
       input({ title: "公開", technologyIds: [GO], newTechnologyNames: ["Rust"] }),
     );
@@ -274,58 +309,77 @@ describe("update", () => {
 
   test("公開後に下書きへ戻して公開し直しても投稿日は変えない", async () => {
     const product = await created();
-    await interactor.update(product.id, input({ status: "draft" }));
-    const republished = await interactor.update(product.id, input({ status: "published" }));
+    await update(product.id, input({ status: "draft" }));
+    const republished = await update(product.id, input({ status: "published" }));
     expect(republished).toMatchObject({ ok: true, data: { publishedAt: product.publishedAt } });
   });
 
-  test("サムネイルを差し替え・削除したら古い画像を削除し、同じなら残す", async () => {
-    storage.keys.add(thumbnail(1));
-    const product = await created({ thumbnailKey: thumbnail(1) });
-    await interactor.update(product.id, input({ thumbnailKey: thumbnail(1) }));
-    expect(storage.keys.has(thumbnail(1))).toBe(true);
-
-    storage.keys.add(thumbnail(2));
-    expect(
-      await interactor.update(product.id, input({ thumbnailKey: thumbnail(2) })),
-    ).toMatchObject({ ok: true, data: { thumbnailKey: thumbnail(2) } });
-    expect(storage.keys.has(thumbnail(1))).toBe(false);
-
-    expect(await interactor.update(product.id, input({ thumbnailKey: null }))).toMatchObject({
-      ok: true,
-      data: { thumbnailKey: null, thumbnailUrl: null },
-    });
-    expect(storage.keys.has(thumbnail(2))).toBe(false);
+  test("サムネイルを並べ替え・追加し、外した画像は削除する。登録済みのものの ID は変えない", async () => {
+    for (const n of [1, 2, 3]) storage.keys.add(thumbnail(n));
+    const product = await created({ id: ID, thumbnailKeys: [thumbnail(1), thumbnail(2)] });
+    const result = await update(ID, input({ thumbnailKeys: [thumbnail(3), thumbnail(2)] }));
+    if (!result.ok) throw new Error("failed");
+    expect(result.data.thumbnails.map((t) => t.key)).toEqual([thumbnail(3), thumbnail(2)]);
+    expect(result.data.thumbnails[1]?.id).toBe(product.thumbnails[1]?.id ?? "");
+    expect([...storage.keys]).toEqual([thumbnail(2), thumbnail(3)]);
   });
 
-  test("ほかの Product が使っているサムネイルは削除しない", async () => {
+  test("新しいサムネイルの画像が無い・ほかの Product のものなら VALIDATION_ERROR (何も変えない)", async () => {
     storage.keys.add(thumbnail(1));
-    const a = await created({ thumbnailKey: thumbnail(1) });
-    await created({ thumbnailKey: thumbnail(1) });
-    await interactor.update(a.id, input({ thumbnailKey: null }));
-    expect(storage.keys.has(thumbnail(1))).toBe(true);
-  });
-
-  test("新しいサムネイルの画像が無ければ VALIDATION_ERROR (何も変えない)", async () => {
-    const product = await created({ title: "元のタイトル" });
-    expect(
-      await interactor.update(product.id, input({ title: "新", thumbnailKey: thumbnail(2) })),
-    ).toMatchObject({ ok: false, error: { code: "VALIDATION_ERROR" } });
+    storage.keys.add(thumbnail(2, OTHER_ID));
+    await created({ id: ID, title: "元のタイトル", thumbnailKeys: [thumbnail(1)] });
+    for (const key of [thumbnail(2), thumbnail(2, OTHER_ID)]) {
+      expect(await update(ID, input({ title: "新", thumbnailKeys: [key] }))).toMatchObject({
+        ok: false,
+        error: { code: "VALIDATION_ERROR" },
+      });
+    }
     expect(repository.records[0]?.title).toBe("元のタイトル");
+    expect(storage.keys.has(thumbnail(1))).toBe(true);
+  });
+
+  test("確認した後に登録済みのサムネイルが変わっていたら VALIDATION_ERROR (何も変えず、画像も消さない)", async () => {
+    for (const n of [1, 2, 3]) storage.keys.add(thumbnail(n));
+    await created({ id: ID, title: "元のタイトル", thumbnailKeys: [thumbnail(1), thumbnail(2)] });
+    const save = (registeredThumbnailKeys: string[]) =>
+      update(
+        ID,
+        input({
+          title: "新",
+          thumbnailKeys: [thumbnail(1), thumbnail(3)],
+          registeredThumbnailKeys,
+        }),
+      );
+    const changed = {
+      ok: false,
+      error: { code: "VALIDATION_ERROR", fieldErrors: { thumbnailKeys: [expect.any(String)] } },
+    };
+    // 追加されていた・削除されていた
+    expect(await save([thumbnail(1)])).toMatchObject(changed);
+    expect(await save([thumbnail(1), thumbnail(2), thumbnail(3)])).toMatchObject(changed);
+
+    // 確認と保存の間に追加された
+    const [first, second] = repository.records[0]?.thumbnails ?? [];
+    if (!repository.records[0] || !first || !second) throw new Error("failed");
+    repository.records[0].thumbnails = [first];
+    storage.exists = async () => {
+      if (repository.records[0]) repository.records[0].thumbnails = [first, second];
+      return true;
+    };
+    expect(await save([thumbnail(1)])).toMatchObject(changed);
+    expect(repository.records[0].title).toBe("元のタイトル");
+    expect(storage.keys.size).toBe(3);
   });
 
   test("存在しなければ NOT_FOUND、存在しない使用技術なら VALIDATION_ERROR (サムネイルは消さない)", async () => {
-    expect(await interactor.update(MISSING_ID, input())).toMatchObject({
+    expect(await update(MISSING_ID, input())).toMatchObject({
       ok: false,
       error: { code: "NOT_FOUND" },
     });
     storage.keys.add(thumbnail(1));
-    const product = await created({ thumbnailKey: thumbnail(1) });
+    const product = await created({ id: ID, thumbnailKeys: [thumbnail(1)] });
     expect(
-      await interactor.update(
-        product.id,
-        input({ technologyIds: [MISSING_ID], thumbnailKey: null }),
-      ),
+      await update(product.id, input({ technologyIds: [MISSING_ID], thumbnailKeys: [] })),
     ).toMatchObject({ ok: false, error: { code: "VALIDATION_ERROR" } });
     expect(storage.keys.has(thumbnail(1))).toBe(true);
   });
@@ -433,11 +487,12 @@ describe("list", () => {
 
   test("一覧の項目は概要を含めず、使用技術とサムネイルの URL を含める", async () => {
     storage.keys.add(thumbnail(1));
-    await created({ technologyIds: [GO], thumbnailKey: thumbnail(1) });
+    await created({ id: ID, technologyIds: [GO], thumbnailKeys: [thumbnail(1)] });
     const result = await interactor.list({}, { includeDrafts: false });
     if (!result.ok) throw new Error("failed");
     const [item] = result.data.items;
     expect(item).not.toHaveProperty("summary");
+    expect(item).not.toHaveProperty("thumbnails");
     expect(item).toMatchObject({
       thumbnailUrl: `https://cdn.example.com/${thumbnail(1)}`,
       technologies: [{ name: "Go", iconUrl: DEFAULT_ICON_PATH }],
@@ -445,12 +500,40 @@ describe("list", () => {
   });
 });
 
-describe("delete", () => {
-  test("物理削除してサムネイルも削除し、存在しなければ NOT_FOUND", async () => {
+describe("deleteThumbnail", () => {
+  test("1 枚だけを登録と画像の両方から削除し、その Product のものでなければ NOT_FOUND", async () => {
     storage.keys.add(thumbnail(1));
-    const product = await created({ thumbnailKey: thumbnail(1) });
+    storage.keys.add(thumbnail(2));
+    const product = await created({ id: ID, thumbnailKeys: [thumbnail(1), thumbnail(2)] });
+    const target = product.thumbnails[0]?.id ?? "";
+    for (const [productId, id] of [
+      [OTHER_ID, target],
+      [ID, MISSING_ID],
+      [ID, "not-an-id"],
+    ] as const) {
+      expect(await interactor.deleteThumbnail(productId, id)).toMatchObject({
+        ok: false,
+        error: { code: "NOT_FOUND" },
+      });
+    }
+    expect(storage.keys.size).toBe(2);
+
+    expect(await interactor.deleteThumbnail(ID, target)).toEqual({ ok: true, data: null });
+    expect([...storage.keys]).toEqual([thumbnail(2)]);
+    expect(await interactor.get(ID)).toMatchObject({
+      ok: true,
+      data: { thumbnails: [{ key: thumbnail(2) }] },
+    });
+  });
+});
+
+describe("delete", () => {
+  test("物理削除してすべてのサムネイルも削除し、存在しなければ NOT_FOUND", async () => {
+    storage.keys.add(thumbnail(1));
+    storage.keys.add(thumbnail(2));
+    const product = await created({ id: ID, thumbnailKeys: [thumbnail(1), thumbnail(2)] });
     expect(await interactor.delete(product.id)).toEqual({ ok: true, data: null });
-    expect(storage.keys.has(thumbnail(1))).toBe(false);
+    expect(storage.keys.size).toBe(0);
     expect(await interactor.delete(product.id)).toMatchObject({
       ok: false,
       error: { code: "NOT_FOUND" },
@@ -459,7 +542,7 @@ describe("delete", () => {
 
   test("サムネイルの削除に失敗しても削除自体は成功にする", async () => {
     storage.keys.add(thumbnail(1));
-    const product = await created({ thumbnailKey: thumbnail(1) });
+    const product = await created({ id: ID, thumbnailKeys: [thumbnail(1)] });
     storage.failDelete = true;
     expect(await interactor.delete(product.id)).toEqual({ ok: true, data: null });
     expect(repository.records).toEqual([]);
