@@ -184,7 +184,7 @@ describe("update", () => {
   });
 });
 
-describe("get / getPublished / getPublishedSummary", () => {
+describe("get / getPublished / getPublishedSummary / getPublishedContent", () => {
   test("getPublished は公開済みだけを返し、閲覧数を 1 増やす", async () => {
     const blog = await created();
     expect(await interactor.getPublished(blog.id, { userAgent: BROWSER })).toMatchObject({
@@ -221,6 +221,21 @@ describe("get / getPublished / getPublishedSummary", () => {
     const draft = await created({ status: "draft" });
     for (const id of [draft.id, MISSING_ID, "not-an-id"]) {
       expect(await interactor.getPublishedSummary(id)).toMatchObject({
+        ok: false,
+        error: { code: "NOT_FOUND" },
+      });
+    }
+  });
+
+  test("getPublishedContent は公開済みの詳細だけを本文つきで返し、閲覧数は増やさない", async () => {
+    const blog = await created();
+    const content = await interactor.getPublishedContent(blog.id);
+    expect(content).toMatchObject({ ok: true, data: { id: blog.id, body: blog.body, views: 0 } });
+    expect(repository.records.find((r) => r.id === blog.id)?.views).toBe(0);
+
+    const draft = await created({ status: "draft" });
+    for (const id of [draft.id, "not-an-id"]) {
+      expect(await interactor.getPublishedContent(id)).toMatchObject({
         ok: false,
         error: { code: "NOT_FOUND" },
       });

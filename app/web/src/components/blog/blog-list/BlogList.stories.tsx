@@ -7,7 +7,12 @@ const tag = (id: number, name: string) => ({
   name,
 });
 
-const item = (i: number, title: string, tags: BlogListItem["tags"], views: number): BlogListItem => ({
+const item = (
+  i: number,
+  title: string,
+  tags: BlogListItem["tags"],
+  views: number,
+): BlogListItem => ({
   id: `0193b2c4-0000-7000-8000-${String(i).padStart(12, "0")}`,
   title,
   publishedAt: new Date(Date.UTC(2026, 11, 21 - i)).toISOString(),
@@ -17,7 +22,12 @@ const item = (i: number, title: string, tags: BlogListItem["tags"], views: numbe
 });
 
 const items: BlogListItem[] = [
-  item(1, "Cloudflare Workers で個人サイトを作った", [tag(1, "Cloudflare"), tag(2, "Workers")], 1234),
+  item(
+    1,
+    "Cloudflare Workers で個人サイトを作った",
+    [tag(1, "Cloudflare"), tag(2, "Workers")],
+    1234,
+  ),
   item(
     2,
     "とても長いタイトルの記事は折り返して表示する。Cloudflare Workers・D1・R2 を使った構成について",
@@ -36,9 +46,9 @@ const items: BlogListItem[] = [
 ];
 
 /**
- * ブログの記事の一覧 (Blog ページ・Home の Blog 一覧)
+ * ブログの記事の一覧 (Blog ページ)
  *
- * - 1 件ずつ、タイトルの下にタグ (左) と投稿日・閲覧数 (右端) を並べる
+ * - 1 件ずつ横長のカードにし、タイトルの下にタグ (左) と投稿日・閲覧数 (右端) を並べる
  * - タグが多い・幅が狭いと、投稿日・閲覧数は次の行の右端に折り返す
  * - タグがない記事でも、投稿日・閲覧数は右端に置く
  */

@@ -18,8 +18,7 @@ const TS = "0193b2c4-0000-7000-8000-0000000000a1";
 const OUTPUT: ProductOutput = {
   id: ID,
   title: "Portfolio",
-  thumbnailKey: "products/a.png",
-  thumbnailUrl: "https://assets.example.com/products/a.png",
+  thumbnailUrl: "https://assets.example.com/a.png",
   status: "published",
   publishedAt: "2026-01-01T00:00:00.000Z",
   views: 3,
@@ -27,6 +26,7 @@ const OUTPUT: ProductOutput = {
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-02T00:00:00.000Z",
   summary: "# 概要",
+  thumbnails: [{ id: "t1", url: "https://assets.example.com/a.png" }],
 };
 
 const setup = (overrides: Partial<IProductInteractor> = {}) => {
@@ -48,6 +48,7 @@ const setup = (overrides: Partial<IProductInteractor> = {}) => {
       return ok(OUTPUT);
     },
     delete: async () => ok(null),
+    deleteThumbnail: async () => ok(null),
     linkCards: async () => ok({}),
     uploadMedia: async (input) => {
       media.push(input);
@@ -60,7 +61,7 @@ const setup = (overrides: Partial<IProductInteractor> = {}) => {
 
 describe("ProductController", () => {
   test("Usecase の出力を API のレスポンスにして返す", async () => {
-    const { summary: _, ...summaryOutput } = OUTPUT;
+    const { summary: _, thumbnails: __, ...summaryOutput } = OUTPUT;
     const page = { items: [summaryOutput], page: 1, perPage: 20 as const, total: 1, totalPages: 1 };
     const { controller } = setup({ list: async () => ok(page) });
     expect(await controller.list(new URLSearchParams())).toEqual(ok(page));
@@ -68,10 +69,11 @@ describe("ProductController", () => {
     expect(await controller.create(new FormData())).toEqual(ok(OUTPUT));
     expect(await controller.update(ID, new FormData())).toEqual(ok(OUTPUT));
     expect(await controller.delete(ID)).toEqual(ok(null));
+    expect(await controller.deleteThumbnail(ID, "t1")).toEqual(ok(null));
     expect(await controller.linkCards({ urls: [] })).toEqual(ok({}));
   });
 
-  test("フォームを Usecase の入力にする (使用技術は複数、ファイルが空ならサムネイルは null)", async () => {
+  test("フォームを Usecase の入力にする (使用技術は複数。サムネイルは登録済みの ID と画像を並べた順に受け取る)", async () => {
     const { controller, inputs } = setup();
     const form = new FormData();
     form.append("title", "Portfolio");
@@ -80,12 +82,14 @@ describe("ProductController", () => {
     form.append("technologyIds", TS);
     form.append("technologyIds", "b");
     form.append("newTechnologyNames", "Rust");
-    form.append("thumbnail", new File([new Uint8Array([1, 2])], "a.png", { type: "image/png" }));
-    form.append("removeThumbnail", "on");
+    form.append("thumbnails", "t2");
+    form.append("thumbnails", new File([new Uint8Array([1, 2])], "a.png", { type: "image/png" }));
+    form.append("thumbnails", "t1");
     await controller.create(form);
 
     const empty = new FormData();
-    empty.append("thumbnail", new File([], ""));
+    empty.append("thumbnails", new File([], ""));
+    empty.append("thumbnails", "");
     await controller.update(ID, empty);
 
     expect(inputs[0]).toMatchObject({
@@ -94,18 +98,19 @@ describe("ProductController", () => {
       status: "published",
       technologyIds: [TS, "b"],
       newTechnologyNames: ["Rust"],
-      thumbnail: { contentType: "image/png" },
-      removeThumbnail: true,
+      thumbnails: [
+        { id: "t2" },
+        { contentType: "image/png", data: new Uint8Array([1, 2]).buffer },
+        { id: "t1" },
+      ],
     });
-    expect(inputs[0]?.thumbnail?.data.byteLength).toBe(2);
     expect(inputs[1]).toEqual({
       title: "",
       summary: "",
       status: "",
       technologyIds: [],
       newTechnologyNames: [],
-      thumbnail: null,
-      removeThumbnail: false,
+      thumbnails: [],
     });
   });
 

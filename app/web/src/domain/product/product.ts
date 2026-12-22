@@ -1,4 +1,5 @@
 import type { PublishStatus } from "@portfolio/schema";
+import type { ProductThumbnail } from "./thumbnail";
 
 /** Product の内容 (作成・編集で指定する項目) */
 export type ProductContent = {
@@ -6,8 +7,8 @@ export type ProductContent = {
   title: string;
   /** 概要 (Markdown) */
   summary: string;
-  /** サムネイルの画像のキー。未設定は null */
-  thumbnailKey: string | null;
+  /** サムネイル (表示順) */
+  thumbnails: ProductThumbnail[];
   status: PublishStatus;
   /** 紐付ける使用技術の ID */
   technologyIds: string[];
@@ -48,7 +49,7 @@ export class Product {
   readonly #id: string;
   #title: string;
   #summary: string;
-  #thumbnailKey: string | null;
+  #thumbnails: ProductThumbnail[];
   #status: PublishStatus;
   #publishedAt: Date | null;
   readonly #views: number;
@@ -61,7 +62,7 @@ export class Product {
     this.#id = props.id;
     this.#title = props.title;
     this.#summary = props.summary;
-    this.#thumbnailKey = props.thumbnailKey;
+    this.#thumbnails = props.thumbnails;
     this.#status = props.status;
     this.#publishedAt = props.publishedAt;
     this.#views = props.views;
@@ -89,11 +90,17 @@ export class Product {
     this.#summary = value;
   }
 
-  get thumbnailKey(): string | null {
-    return this.#thumbnailKey;
+  /** サムネイル (表示順) */
+  get thumbnails(): ProductThumbnail[] {
+    return this.#thumbnails;
   }
-  set thumbnailKey(value: string | null) {
-    this.#thumbnailKey = value;
+  set thumbnails(value: ProductThumbnail[]) {
+    this.#thumbnails = value;
+  }
+
+  /** 1 枚だけ表示するとき (一覧など) に使うサムネイル。先頭の画像 */
+  get primaryThumbnail(): ProductThumbnail | undefined {
+    return this.#thumbnails[0];
   }
 
   get status(): PublishStatus {
@@ -144,7 +151,7 @@ export class Product {
     return {
       title: this.#title,
       summary: this.#summary,
-      thumbnailKey: this.#thumbnailKey,
+      thumbnails: this.#thumbnails,
       status: this.#status,
       technologyIds: this.#technologyIds,
     };
@@ -153,7 +160,7 @@ export class Product {
   set content(value: ProductContent) {
     this.title = value.title;
     this.summary = value.summary;
-    this.thumbnailKey = value.thumbnailKey;
+    this.thumbnails = value.thumbnails;
     this.status = value.status;
     this.technologyIds = value.technologyIds;
   }
@@ -174,5 +181,13 @@ export class UnknownTechnologyError extends Error {
   constructor() {
     super("存在しない使用技術が指定されました");
     this.name = "UnknownTechnologyError";
+  }
+}
+
+/** 登録済みのサムネイルが、呼び出し側の確認したものから変わっていた (repository が保存時に投げる) */
+export class ThumbnailsChangedError extends Error {
+  constructor() {
+    super("登録済みのサムネイルが変更されています");
+    this.name = "ThumbnailsChangedError";
   }
 }

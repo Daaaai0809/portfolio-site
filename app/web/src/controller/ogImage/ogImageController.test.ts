@@ -11,21 +11,33 @@ const input = {
 };
 const interactor: IOgImageInteractor = {
   getBlogOgImage: async () => ok(new Uint8Array([1])),
+  getProductOgImage: async () => ok(new Uint8Array([2])),
 };
 
 describe("OgImageController", () => {
   test("public は OGP 画像を取得できる", async () => {
-    const result = await new OgImageController(interactor, "public").getBlogOgImage(input);
-    expect(result.ok).toBe(true);
+    const controller = new OgImageController(interactor, "public");
+    for (const result of [
+      await controller.getBlogOgImage(input),
+      await controller.getProductOgImage(input),
+    ]) {
+      expect(result.ok).toBe(true);
+    }
   });
 
   test("admin は FORBIDDEN", async () => {
-    const result = await new OgImageController(interactor, "admin").getBlogOgImage(input);
-    expect(!result.ok && result.error.code).toBe("FORBIDDEN");
+    const controller = new OgImageController(interactor, "admin");
+    for (const result of [
+      await controller.getBlogOgImage(input),
+      await controller.getProductOgImage(input),
+    ]) {
+      expect(!result.ok && result.error.code).toBe("FORBIDDEN");
+    }
   });
 
   test("生成の失敗 (例外) は INTERNAL_ERROR", async () => {
     const failing: IOgImageInteractor = {
+      ...interactor,
       getBlogOgImage: async () => {
         throw new Error("フォントを取得できませんでした");
       },

@@ -8,7 +8,7 @@ import type { ProductController } from "../src/controller/product/productControl
 import type { ProfileOrgController } from "../src/controller/profileOrg/profileOrgController";
 import { createContainer } from "../src/di/container";
 import { TOKENS } from "../src/di/tokens";
-import { PROFILE } from "../src/lib/profile";
+import { pageHead } from "../src/lib/page-ogp";
 
 /** Home に表示するブログ・Product の件数 (投稿日の新しい順) */
 const LATEST_COUNT = 5;
@@ -65,4 +65,4 @@ export const loader = defineHandler(async (c) => {
 
 export type Props = InferProps<typeof loader>;
 
-export const head = defineHead(() => ({ title: PROFILE.name }));
+export const head = defineHead((c) => pageHead("home", c.req.url));

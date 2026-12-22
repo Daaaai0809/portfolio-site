@@ -1,7 +1,7 @@
 import { GoogleFont, render } from "@cf-wasm/og";
 import { primary } from "@portfolio/ui/vars";
 import { injectable } from "inversify";
-import type { IOgImageRenderer } from "../../../domain/ogImage/ogImageRenderer";
+import type { IOgImageRenderer, OgImageContent } from "../../../domain/ogImage/ogImageRenderer";
 
 // NOTE: OGP 画像 (1200×630 の PNG) の生成。satori (HTML/CSS → SVG) と wasm のラスタライザ (SVG → PNG) を
 //       @cf-wasm/og 経由で使う。Workers では実行時に wasm をコンパイルできないため、wasm は Worker のモジュールとして
@@ -48,7 +48,7 @@ export const titleFontSize = (title: string): number => {
 export const normalizeTitle = (title: string): string => title.replace(/\s+/g, " ").trim();
 
 /** OGP 画像の要素を組み立てる */
-export const ogImageElement = (title: string): OgNode =>
+export const ogImageElement = ({ title, label }: OgImageContent): OgNode =>
   el(
     "div",
     {
@@ -106,7 +106,7 @@ export const ogImageElement = (title: string): OgNode =>
           el(
             "div",
             { display: "flex", fontSize: 28, fontWeight: SITE_NAME_WEIGHT, color: primary[300] },
-            "Blog",
+            label,
           ),
         ],
       ),
@@ -114,18 +114,19 @@ export const ogImageElement = (title: string): OgNode =>
   );
 
 /**
- * 記事のタイトルから OGP 画像 (1200×630 の PNG) を生成する
+ * タイトルとページの種類から OGP 画像 (1200×630 の PNG) を生成する
  *
  * フォント (Noto Sans JP) は Google Fonts から、画像に描く文字だけのサブセットを取得する (text= を指定する)
  * NOTE: フォントを取得できないときは例外を投げる (日本語が描けない画像をキャッシュしないため)
  */
-export const renderOgImage = async (rawTitle: string): Promise<Uint8Array<ArrayBuffer>> => {
-  const title = normalizeTitle(rawTitle);
+export const renderOgImage = async (content: OgImageContent): Promise<Uint8Array<ArrayBuffer>> => {
+  const title = normalizeTitle(content.title);
+  const { label } = content;
   const fonts = [
     new GoogleFont(FONT_FAMILY, { weight: TITLE_WEIGHT, text: title }),
-    new GoogleFont(FONT_FAMILY, { weight: SITE_NAME_WEIGHT, text: `${OG_SITE_NAME}Blog` }),
+    new GoogleFont(FONT_FAMILY, { weight: SITE_NAME_WEIGHT, text: `${OG_SITE_NAME}${label}` }),
   ];
-  const png = await render(ogImageElement(title), {
+  const png = await render(ogImageElement({ title, label }), {
     width: OG_IMAGE_WIDTH,
     height: OG_IMAGE_HEIGHT,
     fonts,
@@ -138,7 +139,7 @@ export const renderOgImage = async (rawTitle: string): Promise<Uint8Array<ArrayB
 /** @cf-wasm/og (satori + wasm のラスタライザ) で生成する OGP 画像 */
 @injectable()
 export class OgImageRenderer implements IOgImageRenderer {
-  render(title: string): Promise<Uint8Array<ArrayBuffer>> {
-    return renderOgImage(title);
+  render(content: OgImageContent): Promise<Uint8Array<ArrayBuffer>> {
+    return renderOgImage(content);
   }
 }

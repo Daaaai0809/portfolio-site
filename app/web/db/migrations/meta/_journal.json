@@ -29,6 +29,13 @@
       "when": 1797853994272,
       "tag": "0003_create_admin_profile_org",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797944320982,
+      "tag": "0004_create_product_thumbnails",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import type { PublishStatus } from "@portfolio/schema";
+import { productOgImagePath } from "../../domain/ogImage/ogImage";
 import type { Product } from "../../domain/product/product";
 
 /** Product に紐づく使用技術 */
@@ -9,13 +10,20 @@ export type ProductTechnologyOutput = {
   iconUrl: string;
 };
 
+/** Product のサムネイル */
+export type ProductThumbnailOutput = {
+  id: string;
+  /** 画像のキー */
+  key: string;
+  /** 配信 URL */
+  url: string;
+};
+
 /** Product の一覧の項目 (概要を含まない。RPC で返せるプレーンなオブジェクト) */
 export type ProductSummaryOutput = {
   id: string;
   title: string;
-  /** サムネイルの画像のキー。未設定は null */
-  thumbnailKey: string | null;
-  /** サムネイルの配信 URL。未設定は null */
+  /** 先頭のサムネイルの配信 URL。未設定は null */
   thumbnailUrl: string | null;
   status: PublishStatus;
   /** 投稿日 (初回の公開日時)。null = 一度も公開していない */
@@ -26,18 +34,22 @@ export type ProductSummaryOutput = {
   createdAt: Date;
   /** 編集日 */
   updatedAt: Date;
+  /** OGP 画像のパス (`/products/:id/og.png?v=<編集日>`) */
+  ogImagePath: string;
 };
 
 /** Product の詳細 */
 export type ProductOutput = ProductSummaryOutput & {
   /** 概要 (Markdown)。HTML への変換は表示側 (@portfolio/markdown の Markdown) で行う */
   summary: string;
+  /** サムネイル (表示順) */
+  thumbnails: ProductThumbnailOutput[];
 };
 
 /** 画像のキーから配信 URL を求める */
 export type ImageUrlResolver = {
-  /** サムネイルの配信 URL。未設定は null */
-  thumbnailUrl(key: string | null): string | null;
+  /** サムネイルの配信 URL */
+  thumbnailUrl(key: string): string;
   /** 使用技術のアイコンの配信 URL。未設定ならデフォルトアイコン */
   iconUrl(key: string | null): string;
 };
@@ -48,8 +60,7 @@ export const toSummaryOutput = (
 ): ProductSummaryOutput => ({
   id: product.id,
   title: product.title,
-  thumbnailKey: product.thumbnailKey,
-  thumbnailUrl: urls.thumbnailUrl(product.thumbnailKey),
+  thumbnailUrl: product.primaryThumbnail ? urls.thumbnailUrl(product.primaryThumbnail.key) : null,
   status: product.status,
   publishedAt: product.publishedAt,
   views: product.views,
@@ -60,9 +71,11 @@ export const toSummaryOutput = (
   })),
   createdAt: product.createdAt,
   updatedAt: product.updatedAt,
+  ogImagePath: productOgImagePath(product.id, product.updatedAt),
 });
 
 export const toOutput = (product: Product, urls: ImageUrlResolver): ProductOutput => ({
   ...toSummaryOutput(product, urls),
   summary: product.summary,
+  thumbnails: product.thumbnails.map(({ id, key }) => ({ id, key, url: urls.thumbnailUrl(key) })),
 });

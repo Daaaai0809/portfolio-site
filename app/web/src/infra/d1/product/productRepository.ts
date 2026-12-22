@@ -1,4 +1,9 @@
-import { products, productTechnologies, technologies } from "../../../../db/schema";
+import {
+  products,
+  productTechnologies,
+  productThumbnails,
+  technologies,
+} from "../../../../db/schema";
 import { and, asc, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
@@ -7,6 +12,7 @@ import {
   Product,
   type ProductTechnology,
   type TechnologyToRegister,
+  ThumbnailsChangedError,
   UnknownTechnologyError,
 } from "../../../domain/product/product";
 import type {
@@ -15,21 +21,28 @@ import type {
   ProductSearchCondition,
   ProductSearchResult,
 } from "../../../domain/product/productRepository";
+import type { ProductThumbnail } from "../../../domain/product/thumbnail";
 import type { Database } from "../db";
 
 // NOTE: Infra の Input / Output (D1 の行の型)。Infra の外へは出さず、Domain の型に変換して返す
 type ProductRecord = typeof products.$inferSelect;
 
-const toProduct = (record: ProductRecord, technologiesOfProduct: ProductTechnology[]): Product =>
+/** Product に紐づく、ほかのテーブルの値 */
+type ProductRelations = {
+  thumbnails: ProductThumbnail[];
+  technologies: ProductTechnology[];
+};
+
+const toProduct = (record: ProductRecord, relations: ProductRelations): Product =>
   new Product({
     id: record.id,
     title: record.title,
     summary: record.summary,
-    thumbnailKey: record.thumbnailKey,
+    thumbnails: relations.thumbnails,
     status: record.status,
     publishedAt: record.publishedAt,
     views: record.views,
-    technologies: technologiesOfProduct,
+    technologies: relations.technologies,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   });
@@ -46,15 +59,18 @@ const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (c) => `\
 const filterConditions = ({ status }: ProductFilter): SQL[] =>
   status ? [eq(products.status, status)] : [];
 
-/** D1 のエラー (drizzle は cause に包む) を辿り、外部キーの制約の違反か調べる */
-const isForeignKeyViolation = (e: unknown): boolean => {
+/** D1 のエラー (drizzle は cause に包む) を辿り、メッセージが一致するか調べる */
+const hasErrorMessage = (e: unknown, pattern: RegExp): boolean => {
   for (let error = e; error instanceof Error; error = error.cause) {
-    if (/FOREIGN KEY constraint failed/.test(error.message)) return true;
+    if (pattern.test(error.message)) return true;
   }
   return false;
 };
+const FOREIGN_KEY_VIOLATION = /FOREIGN KEY constraint failed/;
+/** update で、登録済みのサムネイルが変わっていたときに起こす違反 */
+const TITLE_NOT_NULL_VIOLATION = /NOT NULL constraint failed: products\.title/;
 
-/** D1 の products テーブル (使用技術は product_technologies・technologies) */
+/** D1 の products テーブル (サムネイルは product_thumbnails、使用技術は product_technologies・technologies) */
 @injectable()
 export class ProductRepository implements IProductRepository {
   constructor(@inject(TOKENS.DATABASE) private readonly db: Database) {}
@@ -95,11 +111,8 @@ export class ProductRepository implements IProductRepository {
         .all(),
       this.db.select({ total: count() }).from(products).where(where).all(),
     ]);
-    const technologiesByProduct = await this.findTechnologies(records.map((record) => record.id));
     return {
-      products: records.map((record) =>
-        toProduct(record, technologiesByProduct.get(record.id) ?? []),
-      ),
+      products: await this.withRelations(records),
       total: total?.total ?? 0,
     };
   }
@@ -110,7 +123,7 @@ export class ProductRepository implements IProductRepository {
       .from(products)
       .where(and(eq(products.id, id), ...filterConditions(filter)))
       .get();
-    return record && this.withTechnologies(record);
+    return this.toEntity(record);
   }
 
   async incrementViews(id: string, filter: ProductFilter = {}): Promise<Product | undefined> {
@@ -121,7 +134,7 @@ export class ProductRepository implements IProductRepository {
       .where(and(eq(products.id, id), ...filterConditions(filter)))
       .returning()
       .get();
-    return record && this.withTechnologies(record);
+    return this.toEntity(record);
   }
 
   async create(
@@ -135,75 +148,91 @@ export class ProductRepository implements IProductRepository {
         id,
         title: product.title,
         summary: product.summary,
-        thumbnailKey: product.thumbnailKey,
         status: product.status,
         publishedAt: product.publishedAt,
       })
       .returning();
     // NOTE: D1 の batch は 1 つのトランザクションとして実行される (使用技術の登録・紐づけに失敗したら Product の作成も取り消される)
-    const [records] = await this.batchWithTechnologies(
+    const [records] = await this.batchWithRelations(
       insert,
       id,
+      product.thumbnails,
       product.technologyIds,
       technologiesToRegister,
       false,
     );
     const record = records[0];
     if (!record) throw new Error("Product を作成できませんでした");
-    return this.withTechnologies(record);
+    const [created] = await this.withRelations([record]);
+    if (!created) throw new Error("Product を作成できませんでした");
+    return created;
   }
 
   async update(
     product: Product,
     technologiesToRegister: TechnologyToRegister[],
+    registeredThumbnailKeys: string[],
   ): Promise<Product | undefined> {
+    // NOTE: 確認してから保存するまでの間に変更されうるため、同じトランザクションの中で比べる
+    //       D1 の batch は途中の結果で中断できないため、異なれば title を null にして NOT NULL の違反を起こし、batch 全体を取り消す
+    const thumbnailsUnchanged = sql`(
+      select count(*) = ${registeredThumbnailKeys.length}
+        and count(*) = count(case when ${productThumbnails.imageKey} in (
+          select value from json_each(${JSON.stringify(registeredThumbnailKeys)})
+        ) then 1 end)
+      from ${productThumbnails} where ${productThumbnails.productId} = ${product.id}
+    )`;
     const update = this.db
       .update(products)
       .set({
-        title: product.title,
+        title: sql`case when ${thumbnailsUnchanged} then ${product.title} end`,
         summary: product.summary,
-        thumbnailKey: product.thumbnailKey,
         status: product.status,
         publishedAt: product.publishedAt,
       })
       .where(eq(products.id, product.id))
       .returning();
-    const [records] = await this.batchWithTechnologies(
+    const [records] = await this.batchWithRelations(
       update,
       product.id,
+      product.thumbnails,
       product.technologyIds,
       technologiesToRegister,
       true,
     );
     const record = records[0];
-    return record && this.withTechnologies(record);
+    return this.toEntity(record);
   }
 
   async delete(id: string): Promise<Product | undefined> {
     const product = await this.findById(id);
     if (!product) return undefined;
-    // NOTE: product_technologies の行は外部キーの ON DELETE CASCADE で消える (使用技術は残る)
+    // NOTE: product_thumbnails・product_technologies の行は外部キーの ON DELETE CASCADE で消える (使用技術は残る)
     const record = await this.db.delete(products).where(eq(products.id, id)).returning().get();
     return record && product;
   }
 
-  async existsByThumbnailKey(thumbnailKey: string): Promise<boolean> {
-    const record = await this.db
-      .select({ id: products.id })
-      .from(products)
-      .where(eq(products.thumbnailKey, thumbnailKey))
+  async deleteThumbnail(
+    productId: string,
+    thumbnailId: string,
+  ): Promise<ProductThumbnail | undefined> {
+    return this.db
+      .delete(productThumbnails)
+      .where(and(eq(productThumbnails.id, thumbnailId), eq(productThumbnails.productId, productId)))
+      .returning({ id: productThumbnails.id, key: productThumbnails.imageKey })
       .get();
-    return record !== undefined;
   }
 
   /**
-   * Product の保存・使用技術の登録・紐づけの付け替えを 1 つの batch (トランザクション) で行う
+   * Product の保存・サムネイルの置き換え・使用技術の登録・紐づけの付け替えを 1 つの batch (トランザクション) で行う
    * - 新しい技術名は、同じ名前の使用技術が無いときだけ登録し、名前で紐付ける
+   * - サムネイルは渡したものだけを残し、渡した順を表示順にする (登録済みのものは行を残したまま表示順だけを変える)
    * - 存在しない使用技術の ID を指定すると外部キーの制約で batch 全体が取り消されるため、UnknownTechnologyError にする
    */
-  private async batchWithTechnologies<T extends Parameters<Database["batch"]>[0][number]>(
+  private async batchWithRelations<T extends Parameters<Database["batch"]>[0][number]>(
     save: T,
     productId: string,
+    thumbnails: ProductThumbnail[],
     technologyIds: string[],
     technologiesToRegister: TechnologyToRegister[],
     replace: boolean,
@@ -211,6 +240,7 @@ export class ProductRepository implements IProductRepository {
     // NOTE: Product が無いときは登録・紐づけをしない (存在しない Product への紐づけを外部キーの違反にしないため。
     //       外部キーの違反は、存在しない使用技術の ID を指定したときだけ起こる)
     const productExists = sql`exists (select 1 from ${products} where ${products.id} = ${productId})`;
+    const thumbnailsJson = JSON.stringify(thumbnails);
     const registerJson = JSON.stringify(technologiesToRegister);
     const namesJson = JSON.stringify(technologiesToRegister.map((technology) => technology.name));
 
@@ -258,22 +288,95 @@ export class ProductRepository implements IProductRepository {
           ),
       )
       .onConflictDoNothing();
+    const removeThumbnails = this.db
+      .delete(productThumbnails)
+      .where(
+        and(
+          eq(productThumbnails.productId, productId),
+          sql`${productThumbnails.imageKey} not in (select json_extract(value, '$.key') from json_each(${thumbnailsJson}))`,
+        ),
+      );
+    const saveThumbnails = this.db
+      .insert(productThumbnails)
+      .select(
+        this.db
+          .select({
+            id: sql<string>`json_extract(value, '$.id')`.as("id"),
+            productId: sql<string>`${productId}`.as("product_id"),
+            imageKey: sql<string>`json_extract(value, '$.key')`.as("image_key"),
+            // NOTE: json_each の key は配列の添字
+            sortOrder: sql<number>`key`.as("sort_order"),
+            createdAt: sql<Date>`unixepoch()`.as("created_at"),
+          })
+          .from(sql`json_each(${thumbnailsJson})`)
+          .where(productExists),
+      )
+      .onConflictDoUpdate({
+        target: productThumbnails.imageKey,
+        set: { sortOrder: sql`excluded.sort_order` },
+      });
     const unlink = this.db
       .delete(productTechnologies)
       .where(eq(productTechnologies.productId, productId));
     try {
       return replace
-        ? await this.db.batch([save, unlink, register, linkByIds, linkByNames])
-        : await this.db.batch([save, register, linkByIds, linkByNames]);
+        ? await this.db.batch([
+            save,
+            removeThumbnails,
+            saveThumbnails,
+            unlink,
+            register,
+            linkByIds,
+            linkByNames,
+          ])
+        : await this.db.batch([save, saveThumbnails, register, linkByIds, linkByNames]);
     } catch (e) {
-      if (isForeignKeyViolation(e)) throw new UnknownTechnologyError();
+      if (hasErrorMessage(e, FOREIGN_KEY_VIOLATION)) throw new UnknownTechnologyError();
+      if (hasErrorMessage(e, TITLE_NOT_NULL_VIOLATION)) throw new ThumbnailsChangedError();
       throw e;
     }
   }
 
-  private async withTechnologies(record: ProductRecord): Promise<Product> {
-    const technologiesByProduct = await this.findTechnologies([record.id]);
-    return toProduct(record, technologiesByProduct.get(record.id) ?? []);
+  /** 行にサムネイルと使用技術を付けて Product にする (並びは変えない) */
+  private async withRelations(records: ProductRecord[]): Promise<Product[]> {
+    const ids = records.map((record) => record.id);
+    const [thumbnailsByProduct, technologiesByProduct] = await Promise.all([
+      this.findThumbnails(ids),
+      this.findTechnologies(ids),
+    ]);
+    return records.map((record) =>
+      toProduct(record, {
+        thumbnails: thumbnailsByProduct.get(record.id) ?? [],
+        technologies: technologiesByProduct.get(record.id) ?? [],
+      }),
+    );
+  }
+
+  private async toEntity(record: ProductRecord | undefined): Promise<Product | undefined> {
+    return record && (await this.withRelations([record]))[0];
+  }
+
+  /** Product ごとのサムネイル (表示順) */
+  private async findThumbnails(productIds: string[]): Promise<Map<string, ProductThumbnail[]>> {
+    const thumbnailsByProduct = new Map<string, ProductThumbnail[]>();
+    if (productIds.length === 0) return thumbnailsByProduct;
+    const rows = await this.db
+      .select({
+        productId: productThumbnails.productId,
+        id: productThumbnails.id,
+        key: productThumbnails.imageKey,
+      })
+      .from(productThumbnails)
+      .where(inArray(productThumbnails.productId, productIds))
+      .orderBy(asc(productThumbnails.sortOrder), asc(productThumbnails.id))
+      .all();
+    for (const { productId, ...thumbnail } of rows) {
+      thumbnailsByProduct.set(productId, [
+        ...(thumbnailsByProduct.get(productId) ?? []),
+        thumbnail,
+      ]);
+    }
+    return thumbnailsByProduct;
   }
 
   /** Product ごとの使用技術 (技術名の順) */

@@ -99,6 +99,43 @@ describe("MediaInteractor.uploadImage", () => {
   });
 });
 
+describe("MediaInteractor.uploadProductThumbnail", () => {
+  const PRODUCT_ID = "0193b2c4-0000-7000-8000-000000000001";
+  const upload = (overrides: Record<string, unknown> = {}) => {
+    const { storage, interactor } = setup();
+    const result = interactor.uploadProductThumbnail({
+      productId: PRODUCT_ID,
+      contentType: "image/png",
+      data: new Uint8Array(PNG).buffer,
+      ...overrides,
+    });
+    return { storage, interactor, result };
+  };
+
+  test("product/thumbnail/{Product の ID}/{UUID v7}.{拡張子} に保存し、そのキーで削除できる", async () => {
+    const { storage, interactor, result } = upload();
+    const saved = await result;
+    if (!saved.ok) throw new Error("failed");
+    expect(saved.data.key).toMatch(
+      new RegExp(`^product/thumbnail/${PRODUCT_ID}/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f-]{21}\\.png$`),
+    );
+    expect((await interactor.deleteImage(saved.data.key)).ok).toBe(true);
+    expect(storage.deleted).toEqual([saved.data.key]);
+  });
+
+  test("ID の形式の誤り・中身が形式と違う画像・動画は受け付けない", async () => {
+    for (const overrides of [
+      { productId: "../x" },
+      { contentType: "image/jpeg" },
+      { contentType: "video/mp4" },
+      { data: new ArrayBuffer(0) },
+    ]) {
+      const result = await upload(overrides).result;
+      expect(!result.ok && result.error.code).toBe("VALIDATION_ERROR");
+    }
+  });
+});
+
 describe("MediaInteractor.uploadMedia", () => {
   test("動画は分けて届いても、形式を確かめてそのまま保存する", async () => {
     const { storage, interactor } = setup();

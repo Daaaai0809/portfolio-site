@@ -1,6 +1,7 @@
 import "@portfolio/markdown/styles";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as styles from "../../../styles/product-detail.css";
+import { ProductThumbnails } from "../product-thumbnails/product-thumbnails";
 import { ProductDetail, type ProductDetailItem } from "./product-detail";
 
 // NOTE: Storybook では CDN がないため、サムネイル・アイコンに似せた SVG を使う
@@ -20,6 +21,12 @@ Void + React で作ったポートフォリオサイトです。**Cloudflare Wor
 - 公開サイトと管理画面を分けた monorepo
 - D1 / R2 を使う
 
+![OGP の画像](/images/og/blog.png){ラベル付きの画像: 画像の下に中央揃えで表示する}
+
+ラベルのない画像:
+
+![OGP の画像](/images/og/blog.png)
+
 https://example.com/void
 
 \`\`\`ts
@@ -30,7 +37,11 @@ const hello = (name: string) => \`Hello, \${name}\`;
 const product: ProductDetailItem = {
   id: "0193b2c4-0000-7000-8000-000000000001",
   title: "ポートフォリオサイト",
-  thumbnailUrl: image("16:9", "#6f1e9b", 1280, 720),
+  thumbnailUrls: [
+    image("1", "#6f1e9b", 1280, 720),
+    image("2", "#210033", 1280, 720),
+    image("3", "#3178c6", 1280, 720),
+  ],
   technologies: [
     { id: "0193b2c4-1111-7000-8000-000000000000", name: "React", iconUrl: icon("R", "#149eca") },
     {
@@ -54,13 +65,22 @@ const product: ProductDetailItem = {
  * Product の詳細 (/products/:id) の中身
  *
  * - 上から タイトル → 投稿日・編集日・閲覧数 → サムネイル → 使用技術 → 概要 (Markdown) の順に並べる
- * - サムネイルは本文の幅いっぱいに 16:9 で表示する (比率が違う画像は中央を切り抜く)。未設定なら出さない
+ * - サムネイルは 16:9 で表示する (比率が違う画像は中央を切り抜く)。2 枚以上はカルーセル、1 枚は本文の幅いっぱい、未設定なら出さない
+ * - 概要の画像・動画は `![説明](URL){ラベル}` と書くと、下にラベルを表示する
  * - 使用技術を押すと、その技術で絞り込んだ一覧 (/products?tech=...) へ移る
  * - story ではページと同じ幅 (最大 48rem) の枠に置く
  */
 const meta = {
   title: "Product/ProductDetail",
   component: ProductDetail,
+  render: (args) => (
+    <ProductDetail
+      {...args}
+      thumbnails={
+        <ProductThumbnails title={args.product.title} urls={args.product.thumbnailUrls} />
+      }
+    />
+  ),
   args: {
     product,
     linkCards: {
@@ -87,16 +107,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithThumbnail: Story = { name: "サムネイルあり (16:9)" };
+export const WithThumbnails: Story = { name: "サムネイルが複数 (カルーセル)" };
+
+export const WithThumbnail: Story = {
+  name: "サムネイルが 1 枚",
+  args: { product: { ...product, thumbnailUrls: [image("16:9", "#6f1e9b", 1280, 720)] } },
+};
 
 export const SquareThumbnail: Story = {
-  name: "サムネイルあり (16:9 でない画像)",
-  args: { product: { ...product, thumbnailUrl: image("1:1", "#210033", 800, 800) } },
+  name: "サムネイルが 1 枚 (16:9 でない画像)",
+  args: { product: { ...product, thumbnailUrls: [image("1:1", "#210033", 800, 800)] } },
 };
 
 export const WithoutThumbnail: Story = {
   name: "サムネイルなし",
-  args: { product: { ...product, thumbnailUrl: null } },
+  args: { product: { ...product, thumbnailUrls: [] } },
 };
 
 export const LongTitle: Story = {

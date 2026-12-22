@@ -5,7 +5,10 @@ import type { BlogController } from "../../src/controller/blog/blogController";
 import type { LinkCardController } from "../../src/controller/linkCard/linkCardController";
 import { createContainer } from "../../src/di/container";
 import { TOKENS } from "../../src/di/tokens";
+import { feedHeadLink } from "../../src/lib/feed";
+import { blogFeedPath } from "../../src/lib/feed-path";
 import { getLinkCardsInChunks } from "../../src/lib/link-cards";
+import { ogMeta } from "../../src/lib/og-meta";
 import { PROFILE } from "../../src/lib/profile";
 
 // NOTE: ブログの記事 (/blog/:id)。公開中の記事だけを返し、存在しない・下書きは 404。表示のたびに閲覧数を 1 増やす (bot は除く)
@@ -56,25 +59,19 @@ export const loader = defineHandler(async (c) => {
     // NOTE: 本文の h1〜h3 の目次 (本文の HTML の見出しの id と同じ id を使う)
     toc: toTocTree(extractHeadings(body, 3)),
     linkCards,
-    // NOTE: og:image は絶対 URL にする
-    ogImageUrl: new URL(ogImagePath, c.req.url).href,
+    ogImagePath,
   };
 });
 
 export type Props = InferProps<typeof loader>;
 
-export const head = defineHead<Props>((c, { blog, ogImageUrl }) => {
-  const title = `${blog.title} | ${PROFILE.name}`;
-  return {
-    title,
-    meta: [
-      { property: "og:type", content: "article" },
-      { property: "og:title", content: blog.title },
-      { property: "og:url", content: new URL(c.req.url).origin + c.req.path },
-      { property: "og:image", content: ogImageUrl },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  };
-});
+export const head = defineHead<Props>((c, { blog, ogImagePath }) => ({
+  title: `${blog.title} | ${PROFILE.name}`,
+  meta: ogMeta({
+    type: "article",
+    title: blog.title,
+    pageUrl: c.req.url,
+    imagePath: ogImagePath,
+  }),
+  link: [feedHeadLink(blogFeedPath(blog.id), `${blog.title} | ${PROFILE.name}`)],
+}));

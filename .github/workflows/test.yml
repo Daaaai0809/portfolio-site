@@ -1,0 +1,23 @@
+# PR で Unit Test (bun test) を実行する
+name: test
+
+on: pull_request
+
+permissions:
+  contents: read
+
+# NOTE: 同じ PR に新しい push があれば、古いコミットの実行を止める
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - run: bun run test

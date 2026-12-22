@@ -39,14 +39,15 @@ describe("normalizeTitle", () => {
 });
 
 describe("ogImageElement", () => {
-  test("タイトルとサイト名を描く", () => {
-    const texts = textsOf(ogImageElement("記事のタイトル"));
+  test("タイトル・サイト名・ページの種類を描く", () => {
+    const texts = textsOf(ogImageElement({ title: "記事のタイトル", label: "Product" }));
     expect(texts).toContain("記事のタイトル");
     expect(texts).toContain(OG_SITE_NAME);
+    expect(texts).toContain("Product");
   });
 
   test("1200×630 で描く", () => {
-    const { style } = ogImageElement("タイトル").props;
+    const { style } = ogImageElement({ title: "タイトル", label: "Blog" }).props;
     expect(style?.width).toBe(1200);
     expect(style?.height).toBe(630);
   });

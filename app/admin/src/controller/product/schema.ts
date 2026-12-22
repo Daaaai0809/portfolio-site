@@ -8,17 +8,11 @@ import type { PublishStatus } from "@portfolio/schema";
  * - status: 公開 (published) / 下書き (draft)
  * - technologyIds: 紐付ける既存の使用技術の ID (複数)
  * - newTechnologyNames: 保存と同時に登録して紐付ける使用技術の名前 (複数)
- * - thumbnail: 新しく選んだサムネイルの画像 (ファイル)。選んでいなければ空
- * - removeThumbnail: "on" なら登録済みのサムネイルを外す (編集のみ)
+ * - thumbnails: サムネイル (複数。並べた順が表示順になる)。登録済みのものは ID、新しく選んだものは画像 (ファイル)
+ *   編集では登録済みのものをすべて含める (削除は DELETE /api/products/:id/thumbnails/:thumbnailId で行う)
  */
 export type ProductFormField =
-  | "title"
-  | "summary"
-  | "status"
-  | "technologyIds"
-  | "newTechnologyNames"
-  | "thumbnail"
-  | "removeThumbnail";
+  "title" | "summary" | "status" | "technologyIds" | "newTechnologyNames" | "thumbnails";
 
 /** リンクカードの OGP の取得のリクエスト (JSON) */
 export type ProductLinkCardsRequest = {
@@ -33,13 +27,18 @@ export type ProductTechnologyResponse = {
   iconUrl: string;
 };
 
+/** 登録済みのサムネイル */
+export type ProductThumbnailResponse = {
+  id: string;
+  /** 配信 URL */
+  url: string;
+};
+
 /** Product の一覧の項目のレスポンス (概要を含まない) */
 export type ProductSummaryResponse = {
   id: string;
   title: string;
-  /** サムネイルの画像のキー。未設定は null */
-  thumbnailKey: string | null;
-  /** サムネイルの配信 URL。未設定は null */
+  /** 先頭のサムネイルの配信 URL。未設定は null */
   thumbnailUrl: string | null;
   status: PublishStatus;
   /** 投稿日 (ISO 8601)。null = 一度も公開していない */
@@ -57,6 +56,8 @@ export type ProductSummaryResponse = {
 export type ProductResponse = ProductSummaryResponse & {
   /** 概要 (Markdown) */
   summary: string;
+  /** サムネイル (表示順) */
+  thumbnails: ProductThumbnailResponse[];
 };
 
 /** 概要に挿入するメディア (画像・動画) のアップロードのレスポンス */

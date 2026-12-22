@@ -6,7 +6,9 @@ import { parseListQuery, toListQuery } from "../../src/controller/blog/blogParam
 import type { TagController } from "../../src/controller/tag/tagController";
 import { createContainer } from "../../src/di/container";
 import { TOKENS } from "../../src/di/tokens";
-import { PROFILE } from "../../src/lib/profile";
+import { feedHeadLink } from "../../src/lib/feed";
+import { BLOG_FEED_PATH } from "../../src/lib/feed-path";
+import { PAGE_OGP, pageHead } from "../../src/lib/page-ogp";
 
 // NOTE: ブログの一覧 (/blog)。q (タイトルの部分一致)・tag (複数、すべてを含む)・page・perPage・sort・order で検索する
 export const loader = defineHandler(async (c) => {
@@ -51,4 +53,7 @@ export const loader = defineHandler(async (c) => {
 
 export type Props = InferProps<typeof loader>;
 
-export const head = defineHead(() => ({ title: `Blog | ${PROFILE.name}` }));
+export const head = defineHead((c) => ({
+  ...pageHead("blog", c.req.url),
+  link: [feedHeadLink(BLOG_FEED_PATH, PAGE_OGP.blog.title)],
+}));

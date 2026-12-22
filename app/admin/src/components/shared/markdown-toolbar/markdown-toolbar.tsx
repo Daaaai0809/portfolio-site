@@ -258,7 +258,7 @@ export type MarkdownToolbarProps = {
   controls: string;
   disabled?: boolean;
   /**
-   * 本文に挿入するメディア (画像・動画) の保存先。保存した配信 URL を画像の記法で挿入する
+   * 本文に挿入するメディア (画像・動画) の保存先。保存した配信 URL をラベル付きの画像の記法で挿入する
    * 省略すると「画像」「動画」のボタンを出さない
    */
   uploadMedia?: (file: File) => Promise<Result<{ url: string }>>;
@@ -269,7 +269,7 @@ export type MarkdownToolbarProps = {
  *
  * - カーソルの位置に挿入する。文字を選択していれば、その文字に記法を当てる
  * - 挿入はブラウザの入力として行い、「元に戻す」(Ctrl / ⌘ + Z) で戻せるようにする
- * - 画像・動画はファイルを選んでアップロードし、終わった時点のカーソルの位置に画像の記法で挿入する
+ * - 画像・動画はファイルを選んでアップロードし、終わった時点のカーソルの位置にラベル付きの画像の記法で挿入する
  * - YouTube は URL を入力して、URL だけの行として挿入する (表示するときに埋め込みになる)
  */
 export const MarkdownToolbar = ({

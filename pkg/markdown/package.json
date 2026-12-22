@@ -14,7 +14,7 @@
   },
   "wireit": {
     "typecheck": {
-      "command": "tsc -p tsconfig.json",
+      "command": "bun check -p tsconfig.json",
       "files": [
         "src/**",
         "../schema/src/**",
@@ -38,6 +38,7 @@
     "@portfolio/ui": "workspace:*",
     "@vanilla-extract/css": "^1.21.3",
     "katex": "^0.19.1",
+    "micromark-util-decode-string": "^2.0.1",
     "rehype-highlight": "^7.0.2",
     "rehype-katex": "^7.0.1",
     "rehype-raw": "^7.0.0",
@@ -52,9 +53,12 @@
     "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
     "@types/react": "catalog:",
+    "mdast-util-from-markdown": "^2.0.2",
+    "micromark-util-types": "^2.0.2",
     "react": "catalog:",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"

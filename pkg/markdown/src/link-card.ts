@@ -6,6 +6,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { parseYouTubeUrl, youTubeEmbed } from "./media";
+import { remarkMediaLabel } from "./media-label";
 import { sanitizeSchema } from "./sanitize-schema";
 
 /** リンクカードの目印の属性。Markdown コンポーネントがこの要素を LinkCard に置き換える */
@@ -41,7 +42,7 @@ const textOf = (node: ElementContent): string =>
  *
  * 例: 段落に `https://example.com` / `<https://example.com>` だけを書いた行。文中のリンクや [文字](URL)、属性を持つ段落は対象外
  */
-const urlOnlyLineOf = (node: ElementContent): string | undefined => {
+export const urlOnlyLineOf = (node: ElementContent): string | undefined => {
   if (node.type !== "element" || node.tagName !== "p") return undefined;
   // NOTE: id 等の属性を持つ段落 (本文の HTML で <p id="..."> と書いたもの) は、ページ内リンクの行き先が消えないようリンクカードにしない
   if (Object.keys(node.properties).length > 0) return undefined;
@@ -92,9 +93,10 @@ export const rehypeLinkCard = () => (tree: Root) => {
 };
 
 // NOTE: 抽出は HTML の生成と同じ判定を使うため、sanitize までの同じ流れで hast を作る (KaTeX・ハイライト等は不要なので省く)
-const extractor = unified()
+export const extractor = unified()
   .use(remarkParse)
   .use(remarkGfm)
+  .use(remarkMediaLabel)
   .use(remarkRehype, { allowDangerousHtml: true, clobberPrefix: "" })
   .use(rehypeRaw)
   .use(rehypeSanitize, sanitizeSchema)

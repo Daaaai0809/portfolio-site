@@ -14,24 +14,23 @@ import { vars } from "./vars.css";
 const p = vars.color.primary;
 
 /** 用途ごとの色の名前 (vars.color のうちテーマで切り替わるもの) */
-const roleKeys = {
-  background: true,
-  surface: true,
-  surfaceHover: true,
-  foreground: true,
-  muted: true,
-  subtle: true,
-  border: true,
-  borderStrong: true,
-  ring: true,
-  link: true,
-  onPrimary: true,
-  dangerText: true,
-  placeholder: true,
-};
+type RoleKey =
+  | "background"
+  | "surface"
+  | "surfaceHover"
+  | "foreground"
+  | "muted"
+  | "subtle"
+  | "border"
+  | "borderStrong"
+  | "ring"
+  | "link"
+  | "onPrimary"
+  | "dangerText"
+  | "placeholder";
 
 /** 用途ごとの色 (ライト) */
-const lightRoles: Record<keyof typeof roleKeys, string> = {
+const lightRoles: Record<RoleKey, string> = {
   background: "#fff",
   surface: p[50],
   surfaceHover: p[100],
@@ -49,7 +48,7 @@ const lightRoles: Record<keyof typeof roleKeys, string> = {
 };
 
 /** 用途ごとの色 (ダーク) */
-const darkRoles: Record<keyof typeof roleKeys, string> = {
+const darkRoles: Record<RoleKey, string> = {
   background: p[950],
   surface: "oklch(24% 0.1 310.05)",
   surfaceHover: "oklch(29% 0.11 310.05)",
@@ -152,10 +151,7 @@ createGlobalTheme(":root", vars, {
  * - <html> に data-theme="light" | "dark" を付けると、その値で上書きする
  */
 const darkVars = Object.fromEntries(
-  Object.entries(darkRoles).map(([key, value]) => [
-    vars.color[key as keyof typeof roleKeys],
-    value,
-  ]),
+  Object.entries(darkRoles).map(([key, value]) => [vars.color[key as RoleKey], value]),
 );
 
 globalStyle(":root", { colorScheme: "light dark" });

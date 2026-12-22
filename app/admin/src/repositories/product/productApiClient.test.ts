@@ -31,18 +31,20 @@ describe("ProductApiClient", () => {
     await client.create(form);
     await client.update(ID, form);
     await client.delete(ID);
+    await client.deleteThumbnail(ID, "t1");
     await client.linkCards(["https://example.com"]);
     await client.uploadMedia(new File([new Uint8Array(1)], "a.png", { type: "image/png" }));
     expect(calls.map(({ url, init }) => `${init.method} ${url}`)).toEqual([
       "POST /api/products",
       `PUT /api/products/${ID}`,
       `DELETE /api/products/${ID}`,
+      `DELETE /api/products/${ID}/thumbnails/t1`,
       "POST /api/products/link-cards",
       "POST /api/products/media",
     ]);
     expect(calls[0]?.init.body).toBe(form);
-    expect(calls[3]?.init.body).toBe(JSON.stringify({ urls: ["https://example.com"] }));
-    expect(new Headers(calls[4]?.init.headers).get("content-type")).toBe("image/png");
+    expect(calls[4]?.init.body).toBe(JSON.stringify({ urls: ["https://example.com"] }));
+    expect(new Headers(calls[5]?.init.headers).get("content-type")).toBe("image/png");
   });
 
   test("エラーの応答は Result のまま返す", async () => {

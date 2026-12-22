@@ -39,7 +39,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 | ORM             | Drizzle                                         |
 | Package manager | bun (workspaces)                                |
 | Task runner     | wireit                                          |
-| Lint / Format   | oxlint / oxfmt                                  |
+| Lint / Format   | bun lint / bun fmt (設定は `bunfig.toml`)       |
 | UI カタログ     | Storybook (react-vite)                          |
 
 ## スタイル・デザイントークン・UI コンポーネント
@@ -56,15 +56,18 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 - アプリのスタイルは `src/styles/*.css.ts` に置く
 - UI コンポーネントは `pkg/ui/src/components/<名前>/` に置き、`@portfolio/ui/components` から export する (例: `Button`)。バリエーションは vanilla-extract の recipe (`@vanilla-extract/recipes`) で定義する。コンポーネントのスタイル (`*.css.ts`、story 用の `*.stories.css.ts` を除く) は `@portfolio/ui/styles` に含まれるため、アプリ側で追加の設定は不要
 - Markdown の「URL だけの行」はリンクカード (`LinkCard`) になる。表示する前に `extractLinkCardUrls` (`@portfolio/markdown`) で URL を取り出し、web の `LinkCardController.getLinkCards` (admin は `AdminService.getLinkCards`) で OGP を取得して `<Markdown linkCards>` に渡す。OGP は Cache API に保存する (成功: 7 日 / 失敗: 1 時間)
-- Markdown のメディア: 画像の記法 `![説明](URL)` の URL が動画のファイル (`.mp4` / `.webm`) なら `<video>`、YouTube の動画の「URL だけの行」は youtube-nocookie.com の埋め込み (iframe) になる (`pkg/markdown/src/media.ts`)。画像は押すと拡大表示する (`<dialog>` を Invoker Commands (`commandfor` / `command`) で開閉するため、JavaScript を使わない)。本文の HTML に書いた `<video>` / `<iframe>` は sanitize で落とす
+- Markdown のメディア: 画像の記法 `![説明](URL)` の URL が動画のファイル (`.mp4` / `.webm`) なら `<video>`、`![説明](URL){ラベル}` と書くと、画像・動画の下にラベルを表示する (`{ラベル}` がない・`{}` の中が空ならラベルなし。`pkg/markdown/src/media-label.ts`)。YouTube の動画の「URL だけの行」は youtube-nocookie.com の埋め込み (iframe) になる (`pkg/markdown/src/media.ts`)。画像は押すと拡大表示する (`<dialog>` を Invoker Commands (`commandfor` / `command`) で開閉するため、JavaScript を使わない)。本文の HTML に書いた `<video>` / `<iframe>` は sanitize で落とす
 - ブログの本文の画像・動画は、admin の `POST /api/blogs/media` (本文はファイルの中身そのもの) から web の `AdminService.uploadMedia` を通して R2 (`blogs/<UUID v7>.<拡張子>`) に保存する。画像は 5MB、動画 (MP4 / WebM) は 50MB まで。Workers RPC の 1 回の上限 (32 MiB) を超える動画も送れるよう、中身は ReadableStream のまま渡し、web は先頭のバイト列で形式を確かめてから `FixedLengthStream` で R2 に流し込む。web の画像・メディアの保存は、中身の検証のルールとキーを Domain (`domain/media/mediaContent.ts`)、保存を `IStorage` (Infra は `infra/r2/storage/objectStorage.ts`)、流れを `MediaInteractor` (`usecase/media/`) に置き、`MediaController` から呼ぶ
-- ブログ記事の OGP 画像 (1200×630 の PNG) は、表示時に web の Worker がタイトルから生成し、Cache API に保存する (`app/web/src/usecase/ogImage/ogImageInteractor.ts`。生成は `src/infra/og/`、保存は `src/infra/cache/`)。URL は `blogOgImagePath` (`src/domain/ogImage/ogImage.ts`) (`/blog/:id/og.png?v=<編集日>`) で組み立てる。生成には @cf-wasm/og (satori + wasm のラスタライザ) を使い、日本語のフォント (Noto Sans JP) は Google Fonts から画像に描く文字だけを取得する。wasm は Worker のモジュールとしてアップロードする (Void の Vite プラグインが `.wasm` の import をそのまま扱うため、追加の設定は不要)。Vite の dev サーバーでは `/dev/og` で画像を確認できる (`routes/dev/*.dev.ts`)
+- Product のサムネイル (5 枚まで) は `product_thumbnails` テーブルに表示順で持ち、画像は R2 の `product/thumbnail/<Product の ID>/<UUID v7>.<拡張子>` に置く (概要に挿入する画像・動画は `products/<UUID v7>.<拡張子>`)。キーに Product の ID が入るため、作成のときは admin が ID を決めて `AdminService.uploadProductThumbnail` で画像を保存し、同じ ID を `createProduct` に渡す。一覧・Home では先頭の 1 枚を使う
+- ブログ記事・Product 詳細の OGP 画像 (1200×630 の PNG) は、表示時に web の Worker がタイトルから生成し、Cache API に保存する (`app/web/src/usecase/ogImage/ogImageInteractor.ts`。生成は `src/infra/og/`、保存は `src/infra/cache/`)。URL は `src/domain/ogImage/ogImage.ts` の `blogOgImagePath` (`/blog/:id/og.png?v=<編集日>`) / `productOgImagePath` (`/products/:id/og.png?v=<編集日>`) で組み立てる。生成には @cf-wasm/og (satori + wasm のラスタライザ) を使い、日本語のフォント (Noto Sans JP) は Google Fonts から画像に描く文字だけを取得する。wasm は Worker のモジュールとしてアップロードする (Void の Vite プラグインが `.wasm` の import をそのまま扱うため、追加の設定は不要)。Vite の dev サーバーでは `/dev/og` で画像を確認できる (`routes/dev/*.dev.ts`)
+- Home / Blog 一覧 / Product 一覧の OGP は固定で、文言は `app/web/src/lib/page-ogp.ts`、画像は `app/web/public/images/og/*.png` に置く。画像のデザインや文言を変えたら、`/dev/og` の先頭の 3 枚を保存して差し替え、`FIXED_OG_IMAGE_VERSION` を上げる
+- RSS (2.0): Blog を、一覧 (`/blog/feed.xml`。公開中の最新 20 件、本文なし) と記事ごと (`/blog/:id/feed.xml`。本文の全文つき) に配信する。組み立ては `app/web/src/lib/feed.ts` (XML は `rss.ts`、パスは `feed-path.ts`)。全文の HTML は `markdownToFeedHtml` (`@portfolio/markdown`) で変換し、CSS・JavaScript のないリーダーで読めるよう、数式は TeX の表記、リンクカード・動画は通常のリンクにして、URL を絶対 URL にする。取得では閲覧数を増やさず、`Cache-Control` は 10 分にしている (公開・編集・非公開の反映に最大 10 分かかる)
 - ブラウザ上の状態を持つコンポーネント (例: `ImageField` のプレビュー) は、web (island のページ) では island (`with { island: "load" }`) から使う。island 以外の部分は初期表示のまま動かない
 - コンポーネントは React で書く (props は React の命名に合わせる: `className`・`htmlFor`・`onChange` など)。Storybook は `@storybook/react-vite` で描画する。トークンの一覧は Storybook の `Tokens` で確認する (ツールバーの Theme でライト / ダークを切り替えられる)
 
 ## セットアップ
 
-必要なランタイム: Bun 1.4.0 以上 (`packageManager` は `bun@1.4.5`)。deploy などリモートを操作する Void の CLI は Node.js で動かすため、Node.js 24.22 以上 / 26.12 以上も必要。
+必要なランタイム: Bun 1.5.0 以上 (`packageManager` は `bun@1.5.0`)。deploy などリモートを操作する Void の CLI は Node.js で動かすため、Node.js 24.22 以上 / 26.12 以上も必要。
 
 ```sh
 bun install
@@ -150,10 +153,10 @@ export default defineConfig({
 | `bun run storybook:web`               | app/web の Storybook (http://localhost:6007) を起動する                                                                                                                      |
 | `bun run build:storybook:web`         | app/web の Storybook を静的ビルドする (`app/web/storybook-static`)                                                                                                           |
 | `bun run build`                       | web / admin をビルドする                                                                                                                                                     |
-| `bun run typecheck`                   | 全パッケージを型チェックする                                                                                                                                                 |
+| `bun run typecheck`                   | 全パッケージを型チェックする (bun check)                                                                                                                                     |
 | `bun run test`                        | テストを実行する (bun test)                                                                                                                                                  |
-| `bun run lint` / `lint:fix`           | oxlint                                                                                                                                                                       |
-| `bun run format` / `format:check`     | oxfmt                                                                                                                                                                        |
+| `bun run lint` / `lint:fix`           | bun lint (Bun 組み込みの linter)                                                                                                                                             |
+| `bun run format` / `format:check`     | bun fmt (Bun 組み込みの formatter)                                                                                                                                           |
 | `bun run db:generate [--name <名前>]` | `app/web/db/schema` からマイグレーションを生成する。既存のマイグレーションとの差分だけを次の番号で生成する (差分がなければ何も生成しない)。`--name` でファイル名を指定できる |
 | `bun run db:migrate:local`            | ローカルの D1 にマイグレーションを適用する (`void db migrate`)                                                                                                               |
 
@@ -162,6 +165,18 @@ export default defineConfig({
 > bun は wireit が公式に対応するパッケージマネージャーではないため、実行時に `Wireit could not identify the npm user agent` という警告が出るが、動作に問題はない。
 
 > `db:generate` は wireit を通さず drizzle-kit を直接実行する。wireit は `output` に指定したファイルを実行前に削除するため既存のマイグレーションが消えてしまうこと、また bun が `--` を落とすため `--name` などの引数を wireit 経由では drizzle-kit に渡せないことが理由。
+
+## CI (GitHub Actions)
+
+すべての PR で、次のワークフローを実行する (deploy は [自動 deploy](#自動-deploy-github-actions) を参照)。
+
+| ワークフロー                  | 実行するコマンド                                              |
+| ----------------------------- | ------------------------------------------------------------- |
+| `.github/workflows/test.yml`  | `bun run test`                                                |
+| `.github/workflows/check.yml` | `bun run lint` / `bun run format:check` / `bun run typecheck` |
+
+- Bun・Node.js の用意と依存のインストールは、共通の `.github/actions/setup` で行う。Bun のバージョンは `package.json` の `packageManager` に従う
+- wireit のキャッシュは CI では使わない (各チェックが数秒で終わるため)
 
 ## 環境
 
