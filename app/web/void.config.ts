@@ -106,7 +106,7 @@ export default defineConfig({
         binding: "DB",
         database_name: target.database,
         database_id: target.databaseId,
-        // NOTE: マイグレーションは drizzle-kit generate (bun run db:generate) で db/schema から生成する。
+        // NOTE: マイグレーションは void db generate (bun run db:generate) で db/schema から生成する。
         //       Void は ./db/migrations 以外を受け付けない
         migrations_dir: "./db/migrations",
       },

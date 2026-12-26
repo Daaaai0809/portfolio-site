@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "void/db";
+import { index, integer, sqliteTable, text } from "void/schema-d1";
 
 /** 経歴。Home 画面で sort_order の昇順に表示する */
 export const careers = sqliteTable(

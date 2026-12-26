@@ -36,7 +36,7 @@ Browser ──> Cloudflare Access (GitHub IdP) ──> portfolio-admin (Void)
 | Runtime / Infra | Cloudflare Workers, D1, R2, Zero Trust (Access) |
 | FE / BE         | Void (Hono, Vite) + React                       |
 | スタイル        | vanilla-extract                                 |
-| ORM             | Drizzle                                         |
+| ORM             | Drizzle (`void/db`)                             |
 | Package manager | bun (workspaces)                                |
 | Task runner     | wireit                                          |
 | Lint / Format   | bun lint / bun fmt (設定は `bunfig.toml`)       |
@@ -79,7 +79,7 @@ bun install
 
 - `void` / `@void/react` / `react` などのバージョンは、ルートの `package.json` の `workspaces.catalog` で固定する。アプリでは `"void": "catalog:"` のように指定する (Void はリリースが頻繁で、破壊的な変更を含むため)
 - ローカルの Void の CLI は Bun のランタイムで動かす: `bun --bun void <command>` (例: `bun --bun void prepare`)
-- deploy などリモートを操作するコマンドは Node で動かす (`void-env.ts` が `bun void` で起動する)。Bun の `spawnSync` は fd 3 の出力を受け取れず、deploy の Drizzle スキーマのチェック (子プロセスが fd 3 に結果を書く) が必ず失敗するため
+- deploy などリモートを操作するコマンド (`void-env.ts` が起動する) と `void db generate` は Node で動かす (`bun void <command>`)。Bun の `spawnSync` は fd 3 の出力を受け取れず、Drizzle スキーマの読み込み (子プロセスが fd 3 に結果を書く) が必ず失敗するため
 - Vite は Node で動かす (`bun --bun vite` だと miniflare に接続できず dev サーバーが起動しない)
 - Hono: Void のアプリでは `hono` を直接の依存にせず、Void が依存する Hono を使う (Void の `defineHandler` などの型と揃えるため)。(HonoX と hono 5 は削除済み)
 - `public/.assetsignore` で `.vite/` を除外しない (Void は本番で `/.vite/manifest.json` を ASSETS から読み、CSS / JS のタグを出力する。除外するとビルドしたページに CSS と island のスクリプトが付かない)
@@ -119,7 +119,8 @@ export default defineConfig({
 
 - ページは `pages/` (React。データは同名の `.server.ts` の `loader`)、API は `routes/`。island は `with { island: "load" }` で import する。Clean Architecture の各層 (`domain/`・`usecase/`・`infra/`・`controller/`)・AdminService などの共有コードは `src/` に置く (CLAUDE.md の「API のアーキテクチャ」)
 - 設定は `void.config.ts`。Void は wrangler の名前付き環境に対応していないため、`PORTFOLIO_ENV` (`local` (既定) / `dev` / `production`) で Worker 名・D1・R2・`ASSETS_BASE_URL` を切り替える
-- D1: スキーマ (Drizzle) は `db/schema/` にテーブルごとに置き、`db/schema.ts` (Void の規約の barrel) で re-export する。マイグレーションは `db/migrations` に drizzle-kit (`bun run db:generate`。設定は `drizzle.config.ts`) で生成する。Void は `db/migrations` しか読まない (D1 binding の `migrations_dir` も `./db/migrations` 以外は deploy で拒否される)。`void db generate` は使わない
+- D1: スキーマ (Drizzle) は `db/schema/` にテーブルごとに置き、`db/schema.ts` (Void の規約の barrel) で re-export する。`drizzle-orm` / `drizzle-kit` には直接依存せず、テーブル定義は `void/schema-d1`、クエリは `void/db` から import する (Void が Drizzle を re-export している)。マイグレーションは `db/migrations` に `void db generate` (`bun run db:generate`) で生成する。Void は `db/migrations` しか読まない (D1 binding の `migrations_dir` も `./db/migrations` 以外は deploy で拒否される)
+- D1 のクライアントは `src/infra/d1/db.ts` の `createDb` で作り、DI コンテナから渡す (`void/db` の `db` は使わない)。D1 のレプリカを有効にしても admin で保存した内容がすぐに読めるよう、最初のクエリはプライマリに送る (`session: "first-primary"`)
 - DB スキーマは web だけが使う (admin は D1 を持たず AdminService を呼ぶ・入出力の型は `pkg/schema` で共有する) ため、共通パッケージにしていない。web 以外の Worker が D1 を直接読むようになったら切り出す
 - binding 名は `DB` / `BUCKET` (`inference.bindings`)。`worker.vars` (`ASSETS_BASE_URL`) は `c.env` に型が付かないため `src/env.d.ts` で宣言する
 - ローカルの R2 の画像は dev サーバーの `routes/assets/[...key].dev.ts` (`.dev` は dev サーバーだけで有効) が配信する
@@ -143,28 +144,28 @@ export default defineConfig({
 
 ルートで実行する。依存するスクリプトは wireit が解決する。
 
-| コマンド                              | 内容                                                                                                                                                                         |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run start`                       | web (http://localhost:5173) / admin (http://localhost:5174) を Vite で起動する。admin の Service Binding (AdminService) は web の dev サーバーにつながる                     |
-| `bun run start:web`                   | web のみを Vite で起動する                                                                                                                                                   |
-| `bun run start:admin`                 | admin を起動する (Service Binding の接続先・画像の配信元として web の dev サーバーも起動する)                                                                                |
-| `bun run storybook`                   | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                                       |
-| `bun run build:storybook`             | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                                             |
-| `bun run storybook:web`               | app/web の Storybook (http://localhost:6007) を起動する                                                                                                                      |
-| `bun run build:storybook:web`         | app/web の Storybook を静的ビルドする (`app/web/storybook-static`)                                                                                                           |
-| `bun run build`                       | web / admin をビルドする                                                                                                                                                     |
-| `bun run typecheck`                   | 全パッケージを型チェックする (bun check)                                                                                                                                     |
-| `bun run test`                        | テストを実行する (bun test)                                                                                                                                                  |
-| `bun run lint` / `lint:fix`           | bun lint (Bun 組み込みの linter)                                                                                                                                             |
-| `bun run format` / `format:check`     | bun fmt (Bun 組み込みの formatter)                                                                                                                                           |
-| `bun run db:generate [--name <名前>]` | `app/web/db/schema` からマイグレーションを生成する。既存のマイグレーションとの差分だけを次の番号で生成する (差分がなければ何も生成しない)。`--name` でファイル名を指定できる |
-| `bun run db:migrate:local`            | ローカルの D1 にマイグレーションを適用する (`void db migrate`)                                                                                                               |
+| コマンド                          | 内容                                                                                                                                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run start`                   | web (http://localhost:5173) / admin (http://localhost:5174) を Vite で起動する。admin の Service Binding (AdminService) は web の dev サーバーにつながる                               |
+| `bun run start:web`               | web のみを Vite で起動する                                                                                                                                                             |
+| `bun run start:admin`             | admin を起動する (Service Binding の接続先・画像の配信元として web の dev サーバーも起動する)                                                                                          |
+| `bun run storybook`               | pkg/ui の Storybook (http://localhost:6006) を起動する                                                                                                                                 |
+| `bun run build:storybook`         | pkg/ui の Storybook を静的ビルドする (`pkg/ui/storybook-static`)                                                                                                                       |
+| `bun run storybook:web`           | app/web の Storybook (http://localhost:6007) を起動する                                                                                                                                |
+| `bun run build:storybook:web`     | app/web の Storybook を静的ビルドする (`app/web/storybook-static`)                                                                                                                     |
+| `bun run build`                   | web / admin をビルドする                                                                                                                                                               |
+| `bun run typecheck`               | 全パッケージを型チェックする (bun check)                                                                                                                                               |
+| `bun run test`                    | テストを実行する (bun test)                                                                                                                                                            |
+| `bun run lint` / `lint:fix`       | bun lint (Bun 組み込みの linter)                                                                                                                                                       |
+| `bun run format` / `format:check` | bun fmt (Bun 組み込みの formatter)                                                                                                                                                     |
+| `bun run db:generate`             | `app/web/db/schema` からマイグレーションを生成する。既存のマイグレーションとの差分だけを `<日時>_<自動の名前>.sql` で生成する (差分がなければ何も生成しない)。ファイル名は指定できない |
+| `bun run db:migrate:local`        | ローカルの D1 にマイグレーションを適用する (`void db migrate`)                                                                                                                         |
 
 ビルド済みの Worker を動かす場合は `bun run --cwd app/admin preview` (`vite preview`。web: 8800 / admin: 8801)。admin は Access の JWT を検証するため、Access の設定がないローカルでは 500 になる。ローカルでアップロードした画像は web の dev サーバー (`http://localhost:5173/assets`) から配信するため、preview では表示されない。
 
 > bun は wireit が公式に対応するパッケージマネージャーではないため、実行時に `Wireit could not identify the npm user agent` という警告が出るが、動作に問題はない。
 
-> `db:generate` は wireit を通さず drizzle-kit を直接実行する。wireit は `output` に指定したファイルを実行前に削除するため既存のマイグレーションが消えてしまうこと、また bun が `--` を落とすため `--name` などの引数を wireit 経由では drizzle-kit に渡せないことが理由。
+> `db:generate` は wireit を通さず `void db generate` を直接実行する。wireit は `output` に指定したファイルを実行前に削除するため、既存のマイグレーションが消えてしまうことが理由。
 
 ## CI (GitHub Actions)
 

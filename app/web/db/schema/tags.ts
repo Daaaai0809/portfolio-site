@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "void/db";
+import { integer, sqliteTable, text } from "void/schema-d1";
 
 /** タグ */
 export const tags = sqliteTable("tags", {

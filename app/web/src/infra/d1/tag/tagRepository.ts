@@ -1,5 +1,5 @@
 import { blogs, blogTags, tags } from "../../../../db/schema";
-import { and, asc, count, eq, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, type SQL } from "void/db";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
 import { DuplicateTagNameError, Tag, type TagWithBlogCount } from "../../../domain/tag/tag";

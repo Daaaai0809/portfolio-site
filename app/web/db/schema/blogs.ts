@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "void/db";
+import { index, integer, primaryKey, sqliteTable, text } from "void/schema-d1";
 
 import { tags } from "./tags";
 
