@@ -16,14 +16,13 @@ export class ObjectStorage implements IStorage {
 
   /** NOTE: R2 の list は 1 回に返す件数に上限があるため、truncated でなくなるまで続きを取得する */
   async list(prefix: string): Promise<StoredFile[]> {
-    const files: StoredFile[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await this.bucket.list({ prefix, cursor });
-      files.push(...page.objects.map(({ key, uploaded }) => ({ key, uploadedAt: uploaded })));
-      cursor = page.truncated ? page.cursor : undefined;
-    } while (cursor);
-    return files;
+    let page = await this.bucket.list({ prefix });
+    const objects = [...page.objects];
+    while (page.truncated) {
+      page = await this.bucket.list({ prefix, cursor: page.cursor });
+      objects.push(...page.objects);
+    }
+    return objects.map(({ key, uploaded }) => ({ key, uploadedAt: uploaded }));
   }
 
   async exists(key: string): Promise<boolean> {

@@ -105,9 +105,6 @@ describe("list", () => {
       { key: "blogs/a.png", uploadedAt: uploaded },
       { key: "blogs/b.png", uploadedAt: uploaded },
     ]);
-    expect(calls).toEqual([
-      { prefix: "blogs/", cursor: undefined },
-      { prefix: "blogs/", cursor: "next" },
-    ]);
+    expect(calls).toEqual([{ prefix: "blogs/" }, { prefix: "blogs/", cursor: "next" }]);
   });
 });
