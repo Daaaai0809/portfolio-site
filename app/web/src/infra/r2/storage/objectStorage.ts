@@ -1,6 +1,10 @@
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
-import { type IStorage, StoredSizeMismatchError } from "../../../domain/storage/storage";
+import {
+  type IStorage,
+  type StoredFile,
+  StoredSizeMismatchError,
+} from "../../../domain/storage/storage";
 
 /** R2 に保存したファイル。配信 URL は R2 のカスタムドメイン (CDN) から作る */
 @injectable()
@@ -9,6 +13,18 @@ export class ObjectStorage implements IStorage {
     @inject(TOKENS.STORAGE_BUCKET) private readonly bucket: R2Bucket,
     @inject(TOKENS.ASSETS_BASE_URL) private readonly assetsBaseUrl: string,
   ) {}
+
+  /** NOTE: R2 の list は 1 回に返す件数に上限があるため、truncated でなくなるまで続きを取得する */
+  async list(prefix: string): Promise<StoredFile[]> {
+    const files: StoredFile[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await this.bucket.list({ prefix, cursor });
+      files.push(...page.objects.map(({ key, uploaded }) => ({ key, uploadedAt: uploaded })));
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    return files;
+  }
 
   async exists(key: string): Promise<boolean> {
     return (await this.bucket.head(key)) !== null;

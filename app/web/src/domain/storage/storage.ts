@@ -1,8 +1,17 @@
+/** 保存済みのファイル */
+export type StoredFile = {
+  key: string;
+  /** 保存した日時 */
+  uploadedAt: Date;
+};
+
 /**
  * ファイル (画像・動画などのメディア) の保存先
  * NOTE: ファイルの種類によらない操作だけを持つ。未設定のときの代替 (デフォルトアイコン等) は使う側のドメインで決める
  */
 export interface IStorage {
+  /** キーが prefix で始まるファイルをすべて返す */
+  list(prefix: string): Promise<StoredFile[]>;
   /** ファイルが保存されているか */
   exists(key: string): Promise<boolean>;
   /** ファイルを保存する (中身をすべて読み込んであるもの) */

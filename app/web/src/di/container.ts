@@ -16,6 +16,7 @@ import type { IBlogRepository } from "../domain/blog/blogRepository";
 import type { ICareerRepository } from "../domain/career/careerRepository";
 import type { IHealthRepository } from "../domain/health/healthRepository";
 import type { ILinkCardRepository } from "../domain/linkCard/linkCardRepository";
+import type { IMediaReferenceRepository } from "../domain/media/mediaReferenceRepository";
 import type { IOgImageCache } from "../domain/ogImage/ogImageCache";
 import type { IOgImageRenderer } from "../domain/ogImage/ogImageRenderer";
 import type { IProductRepository } from "../domain/product/productRepository";
@@ -27,6 +28,7 @@ import { OgImageCache } from "../infra/cache/ogImage/ogImageCache";
 import { BlogRepository } from "../infra/d1/blog/blogRepository";
 import { CareerRepository } from "../infra/d1/career/careerRepository";
 import { HealthRepository } from "../infra/d1/health/healthRepository";
+import { MediaReferenceRepository } from "../infra/d1/media/mediaReferenceRepository";
 import { ProductRepository } from "../infra/d1/product/productRepository";
 import { ProfileOrgRepository } from "../infra/d1/profileOrg/profileOrgRepository";
 import { TagRepository } from "../infra/d1/tag/tagRepository";
@@ -39,7 +41,12 @@ import { BlogInteractor, type IBlogInteractor } from "../usecase/blog";
 import { CareerInteractor, type ICareerInteractor } from "../usecase/career";
 import { HealthInteractor, type IHealthInteractor } from "../usecase/health";
 import { type ILinkCardInteractor, LinkCardInteractor } from "../usecase/linkCard";
-import { type IMediaInteractor, MediaInteractor } from "../usecase/media";
+import {
+  type IMediaInteractor,
+  type IUnusedMediaRemover,
+  MediaInteractor,
+  UnusedMediaRemover,
+} from "../usecase/media";
 import { type IOgImageInteractor, OgImageInteractor } from "../usecase/ogImage";
 import { type IProductInteractor, ProductInteractor } from "../usecase/product";
 import { type IProfileOrgInteractor, ProfileOrgInteractor } from "../usecase/profileOrg";
@@ -50,7 +57,7 @@ import { TOKENS } from "./tokens";
 /**
  * リクエストごとの DI コンテナを作る
  * NOTE: Workers の binding (env) はリクエストの処理中にしか受け取れないため、コンテナもリクエストごとに作る
- * @param audience Controller の呼び出し元。公開サイトのルートは "public"、AdminService (RPC) は "admin"
+ * @param audience Controller の呼び出し元。公開サイトのルートは "public"、AdminService (RPC) は "admin"、定期実行 (crons/) は "scheduled"
  */
 export const createContainer = (env: WebBindings, audience: Audience): Container => {
   const container = new Container({ defaultScope: "Singleton" });
@@ -69,6 +76,9 @@ export const createContainer = (env: WebBindings, audience: Audience): Container
   container.bind<ITechnologyRepository>(TOKENS.TECHNOLOGY_REPOSITORY).to(TechnologyRepository);
   container.bind<IBlogRepository>(TOKENS.BLOG_REPOSITORY).to(BlogRepository);
   container.bind<IProductRepository>(TOKENS.PRODUCT_REPOSITORY).to(ProductRepository);
+  container
+    .bind<IMediaReferenceRepository>(TOKENS.MEDIA_REFERENCE_REPOSITORY)
+    .to(MediaReferenceRepository);
   container.bind<IStorage>(TOKENS.STORAGE).to(ObjectStorage);
   container.bind<IHealthRepository>(TOKENS.HEALTH_REPOSITORY).to(HealthRepository);
   container.bind<ILinkCardRepository>(TOKENS.LINK_CARD_REPOSITORY).to(LinkCardRepository);
@@ -82,6 +92,7 @@ export const createContainer = (env: WebBindings, audience: Audience): Container
   container.bind<ITechnologyInteractor>(TOKENS.TECHNOLOGY_INTERACTOR).to(TechnologyInteractor);
   container.bind<IBlogInteractor>(TOKENS.BLOG_INTERACTOR).to(BlogInteractor);
   container.bind<IProductInteractor>(TOKENS.PRODUCT_INTERACTOR).to(ProductInteractor);
+  container.bind<IUnusedMediaRemover>(TOKENS.UNUSED_MEDIA_REMOVER).to(UnusedMediaRemover);
   container.bind<IMediaInteractor>(TOKENS.MEDIA_INTERACTOR).to(MediaInteractor);
   container.bind<IHealthInteractor>(TOKENS.HEALTH_INTERACTOR).to(HealthInteractor);
   container.bind<ILinkCardInteractor>(TOKENS.LINK_CARD_INTERACTOR).to(LinkCardInteractor);

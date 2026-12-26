@@ -79,6 +79,9 @@ class InMemoryStorage implements IStorage {
   keys = new Set<string>();
   failDelete = false;
 
+  async list() {
+    return [];
+  }
   async exists(key: string) {
     return this.keys.has(key);
   }

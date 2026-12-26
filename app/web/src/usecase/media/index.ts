@@ -1,7 +1,8 @@
 export { MediaInteractor, type IMediaInteractor } from "./mediaInteractor";
+export { type IUnusedMediaRemover, UnusedMediaRemover } from "./unusedMediaRemover";
 export type {
   ImageUploadContentInput,
   MediaUploadContentInput,
   ProductThumbnailUploadContentInput,
 } from "./input";
-export type { UploadedImageOutput, UploadedMediaOutput } from "./output";
+export type { RemovedMediaOutput, UploadedImageOutput, UploadedMediaOutput } from "./output";
