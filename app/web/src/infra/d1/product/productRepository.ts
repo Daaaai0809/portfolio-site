@@ -4,7 +4,7 @@ import {
   productThumbnails,
   technologies,
 } from "../../../../db/schema";
-import { and, asc, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, type SQL, sql } from "void/db";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
 import {

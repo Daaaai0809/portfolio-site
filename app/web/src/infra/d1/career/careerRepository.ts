@@ -1,5 +1,5 @@
 import { careers } from "../../../../db/schema";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, sql } from "void/db";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
 import { Career, type CareerContent } from "../../../domain/career/career";

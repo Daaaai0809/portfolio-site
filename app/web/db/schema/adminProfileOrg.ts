@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "void/db";
+import { check, integer, sqliteTable, text } from "void/schema-d1";
 
 /** admin_profile_org の行の ID。行は常に 1 行だけ持つ */
 export const ADMIN_PROFILE_ORG_ID = 1;
