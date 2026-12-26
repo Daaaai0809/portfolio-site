@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { isSiteMenuOpen } from "../../../lib/site-menu";
 import { decideHomeScroll, keyToDirection, type ScrollDirection, swipeDirection } from "./scroll";
 
 export type HomeScrollProps = {
@@ -74,6 +75,8 @@ export default function HomeScroll({ profileId, nextId }: HomeScrollProps) {
 
     /** 入力の向きに応じて自動スクロールする。既定のスクロールを止めるべきときは true */
     const handle = (direction: ScrollDirection): boolean => {
+      // NOTE: モバイル版のメニューを開いている間は、背面のページを動かさない
+      if (isSiteMenuOpen()) return false;
       if (locked()) return true;
       const top = decideHomeScroll(layout(), direction);
       if (top === undefined) return false;

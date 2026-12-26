@@ -1,5 +1,6 @@
 import { fontLinks } from "@portfolio/ui/fonts";
 import { defineConfig } from "void/config";
+import { SITE_MENU_SCRIPT } from "./src/lib/site-menu";
 import { THEME_SCRIPT } from "./src/lib/theme";
 
 // NOTE: ポートフォリオ本体の Worker。公開サイトと Admin Worker 向け RPC (AdminService) を同一 Worker で配信する
@@ -79,7 +80,8 @@ export default defineConfig({
     ],
     // NOTE: テーマ (Light / Dark) の反映と、ヘッダーのトグルでの切り替え (src/lib/theme.ts)。
     //       保存したテーマを描画前に反映し、読み込み時の配色のちらつきを防ぐため <head> に入れる
-    script: [{ innerHTML: THEME_SCRIPT }],
+    // NOTE: モバイル版のメニューのリンクを押したときに閉じる処理 (src/lib/site-menu.ts) も入れる
+    script: [{ innerHTML: THEME_SCRIPT }, { innerHTML: SITE_MENU_SCRIPT }],
   },
   worker: {
     compatibility_date: "2026-12-01",

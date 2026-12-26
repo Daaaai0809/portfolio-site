@@ -1,16 +1,33 @@
 import { space, vars } from "@portfolio/ui/vars";
-import { globalStyle, style } from "@vanilla-extract/css";
-
-/** 画面の上端からヘッダーまでの余白 */
-const HEADER_TOP = space(3);
-/** ヘッダーの高さ */
-const HEADER_HEIGHT = space(14);
+import { createGlobalVar, globalStyle, style } from "@vanilla-extract/css";
 
 /**
- * 固定したヘッダーが占める高さ (上端の余白 + ヘッダー + 下の余白)
+ * モバイル版 (ハンバーガーアイコンから開くメニュー) に切り替える画面の幅 (600px)
+ * NOTE: これより狭いと、ヘッダーの中身が収まらずロゴが縮み始める。メニューの項目を増やすなど、ヘッダーの中身の幅を変えたら見直す
+ */
+export const MOBILE_LAYOUT = "(max-width: 37.5rem)";
+
+/** 画面の上端からヘッダーまでの余白 */
+export const HEADER_TOP = space(3);
+/** ヘッダーの高さ */
+const HEADER_HEIGHT = space(14);
+/** モバイル版のハンバーガーアイコンのボタンの大きさ */
+export const MENU_BUTTON_SIZE = space(11);
+
+/**
+ * 固定したヘッダーが占める高さ (上端の余白 + ヘッダー + 下の余白)。モバイル版ではハンバーガーアイコンが占める高さ
  * NOTE: ヘッダーの下に隠れないよう、ページの先頭の余白・アンカーへの移動 (scroll-padding-top) に使う
  */
-export const HEADER_SPACE = `calc(${HEADER_TOP} + ${HEADER_HEIGHT} + ${space(4)})`;
+export const HEADER_SPACE = createGlobalVar("site-header-space");
+
+globalStyle(":root", {
+  vars: { [HEADER_SPACE]: `calc(${HEADER_TOP} + ${HEADER_HEIGHT} + ${space(4)})` },
+  "@media": {
+    [MOBILE_LAYOUT]: {
+      vars: { [HEADER_SPACE]: `calc(${HEADER_TOP} + ${MENU_BUTTON_SIZE} + ${space(2)})` },
+    },
+  },
+});
 
 /**
  * ヘッダー・一覧のページの枠の最大幅と左右の余白
@@ -19,8 +36,11 @@ export const HEADER_SPACE = `calc(${HEADER_TOP} + ${HEADER_HEIGHT} + ${space(4)}
 export const PAGE_MAX_WIDTH = "64rem";
 export const PAGE_PADDING_INLINE = space(6);
 
+/** ヘッダーとモバイル版のメニューに共通の枠線 */
+export const floatingBorder = `1px solid color-mix(in oklab, ${vars.color.border} 70%, transparent)`;
+
 /**
- * 画面の上部に固定するヘッダー (常に最前面)
+ * 画面の上部に固定するヘッダー (常に最前面)。モバイル版では表示しない
  * NOTE: 横幅いっぱいには広げず、Home のセクションの中身 (min(100%, 64rem) から左右の余白 space(6) を引いた幅) に合わせる
  */
 export const header = style({
@@ -36,16 +56,16 @@ export const header = style({
   justifyContent: "space-between",
   gap: space(4),
   paddingInline: space(3),
-  // NOTE: 浮いているように見せる (半透明の背景 + 背景のぼかし + 角丸 + 影)
-  border: `1px solid color-mix(in oklab, ${vars.color.border} 70%, transparent)`,
+  border: floatingBorder,
   borderRadius: vars.radius.full,
+  // NOTE: 浮いているように見せる (半透明の背景 + 背景のぼかし + 角丸 + 影)
   backgroundColor: `color-mix(in oklab, ${vars.color.surface} 72%, transparent)`,
   backdropFilter: "blur(12px) saturate(1.4)",
   WebkitBackdropFilter: "blur(12px) saturate(1.4)",
   boxShadow: vars.shadow.lg,
   color: vars.color.foreground,
   "@media": {
-    "(max-width: 30rem)": { paddingInline: space(2), gap: space(2) },
+    [MOBILE_LAYOUT]: { display: "none" },
   },
 });
 
@@ -76,9 +96,6 @@ export const logo = style({
   height: space(7),
   width: "auto",
   maxWidth: "100%",
-  "@media": {
-    "(max-width: 30rem)": { height: space(5) },
-  },
 });
 
 export const nav = style({
@@ -86,9 +103,6 @@ export const nav = style({
   display: "flex",
   alignItems: "center",
   gap: space(2),
-  "@media": {
-    "(max-width: 30rem)": { gap: 0 },
-  },
 });
 
 /** メニューの右端のテーマの切り替え (リンクとの間に区切り線を入れる) */
@@ -97,16 +111,7 @@ export const themeToggle = style({
   alignItems: "center",
   paddingInlineStart: space(3),
   paddingInlineEnd: space(2),
-  borderInlineStart: `1px solid color-mix(in oklab, ${vars.color.border} 70%, transparent)`,
-  "@media": {
-    // NOTE: 狭い画面ではロゴの幅を残すため、区切り線を出さずに詰める
-    "(max-width: 30rem)": { paddingInline: space(1), borderInlineStart: "none" },
-  },
-});
-
-// NOTE: 狭い画面では、アイコンとスイッチの間の余白を詰める
-globalStyle(`${themeToggle} label`, {
-  "@media": { "(max-width: 30rem)": { gap: space(1.5) } },
+  borderInlineStart: floatingBorder,
 });
 
 export const navList = style({
@@ -116,7 +121,7 @@ export const navList = style({
   listStyle: "none",
 });
 
-/** テキストリンク (About / Blog / Product)。hover で背景を塗る */
+/** テキストリンク (About / Blog / Products)。hover で背景を塗る */
 export const navLink = style({
   display: "inline-block",
   paddingInline: space(4),
@@ -137,7 +142,6 @@ export const navLink = style({
     ...focusRing,
   },
   "@media": {
-    "(max-width: 30rem)": { paddingInline: space(1.5), fontSize: vars.fontSize.xs },
     "(prefers-reduced-motion: reduce)": { transition: "none" },
   },
 });
