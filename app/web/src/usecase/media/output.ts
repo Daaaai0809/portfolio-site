@@ -15,3 +15,11 @@ export type UploadedMediaOutput = {
   /** 配信 URL */
   url: string;
 };
+
+/** 使われていないメディアを片付けた結果 */
+export type RemovedMediaOutput = {
+  /** 削除した件数 */
+  deleted: number;
+  /** 削除に失敗した件数 (次回の片付けで再び対象になる) */
+  failed: number;
+};

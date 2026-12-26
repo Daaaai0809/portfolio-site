@@ -87,3 +87,24 @@ describe("ObjectStorage", () => {
     expect([...store.keys()]).toEqual([]);
   });
 });
+
+describe("list", () => {
+  test("続きがあればすべてのページを取得し、キーと保存した日時を返す", async () => {
+    const uploaded = new Date("2026-12-01T00:00:00Z");
+    const calls: R2ListOptions[] = [];
+    const bucket = {
+      list: async (options: R2ListOptions) => {
+        calls.push(options);
+        return options.cursor
+          ? { objects: [{ key: "blogs/b.png", uploaded }], truncated: false }
+          : { objects: [{ key: "blogs/a.png", uploaded }], truncated: true, cursor: "next" };
+      },
+    };
+    const storage = new ObjectStorage(bucket as unknown as R2Bucket, "https://cdn.example.com");
+    expect(await storage.list("blogs/")).toEqual([
+      { key: "blogs/a.png", uploadedAt: uploaded },
+      { key: "blogs/b.png", uploadedAt: uploaded },
+    ]);
+    expect(calls).toEqual([{ prefix: "blogs/" }, { prefix: "blogs/", cursor: "next" }]);
+  });
+});

@@ -4,8 +4,9 @@ import { appError, err, type Result } from "@portfolio/schema";
  * Controller の呼び出し元
  * - public: 公開サイト (HonoX のルート)
  * - admin: AdminService (RPC)。admin Worker から Service Binding 経由でのみ呼ばれる
+ * - scheduled: 定期実行 (crons/)
  */
-export type Audience = "public" | "admin";
+export type Audience = "public" | "admin" | "scheduled";
 
 /** メソッドごとに、呼び出せる呼び出し元の一覧 */
 export type Permissions<M extends string> = Readonly<Record<M, readonly Audience[]>>;

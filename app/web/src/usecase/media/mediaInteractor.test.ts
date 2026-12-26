@@ -10,6 +10,9 @@ class InMemoryStorage implements IStorage {
   files = new Map<string, { bytes: number[]; contentType: string }>();
   deleted: string[] = [];
 
+  async list() {
+    return [];
+  }
   async exists(key: string) {
     return this.files.has(key);
   }
