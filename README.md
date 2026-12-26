@@ -125,6 +125,7 @@ export default defineConfig({
 - binding 名は `DB` / `BUCKET` (`inference.bindings`)。`worker.vars` (`ASSETS_BASE_URL`) は `c.env` に型が付かないため `src/env.d.ts` で宣言する
 - ローカルの R2 の画像は dev サーバーの `routes/assets/[...key].dev.ts` (`.dev` は dev サーバーだけで有効) が配信する
 - dev registry: wireit の dev / preview で `CLOUDFLARE_DEV_REGISTRY_PATH` をリポジトリの `.wrangler/dev-registry` にしている (worktree ごとに分かれるため、他の worktree の dev サーバーと混ざらない。admin も同じ場所を使う)
+- 定期実行は `crons/` に置く (時刻は UTC)。`remove-unused-media.ts` は毎日 3:00 (日本時間) に、R2 の `blogs/`・`products/` のうち、アップロードから 7 日以上経ち、どのブログの本文・Product の概要 (下書きを含む) からも使われていないメディアを削除する。ローカルでは自動で実行されないため、dev サーバーの起動時に表示される `curl` のコマンドで実行する
 - web 特有のコンポーネント (例: Home の `CareerTimeline`) は `src/components/<ドメイン>/<名前>/` に置き、スタイルは `src/styles/*.css.ts` に置く (CLAUDE.md の「コンポーネントの置き場所」)。props の型はコンポーネント側で定義し、Usecase を import しない
 - web 特有のコンポーネントの story は web の Storybook (`.storybook/`、`bun run storybook:web`、http://localhost:6007) で確認する。Void のプラグインを含む `vite.config.ts` は読まず、`.storybook/vite.config.ts` を使う (vanilla-extract は `main.ts` の `viteFinal` で足す)。`public/` は Storybook でも同じパスで配信する (デフォルトのアイコン `/images/default-icon.svg` など)
 

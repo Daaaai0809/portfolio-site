@@ -43,6 +43,7 @@
         "src/**",
         "pages/**",
         "routes/**",
+        "crons/**",
         "db/**",
         "public/**",
         "vite.config.ts",
@@ -78,6 +79,7 @@
       "files": [
         "pages/**",
         "routes/**",
+        "crons/**",
         "db/**",
         "middleware/**",
         "void.config.ts"
@@ -93,6 +95,7 @@
         "src/**",
         "pages/**",
         "routes/**",
+        "crons/**",
         "db/**",
         "public/**",
         "vite.config.ts",

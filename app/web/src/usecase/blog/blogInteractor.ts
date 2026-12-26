@@ -14,9 +14,10 @@ import {
 } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import { newBlog, UnknownTagError } from "../../domain/blog/blog";
+import { type Blog, newBlog, UnknownTagError } from "../../domain/blog/blog";
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
 import { isBot } from "../../domain/blog/bot";
+import type { IUnusedMediaRemover } from "../media";
 import type { BlogContentInput, BlogListQuery, BlogListScope, BlogViewInput } from "./input";
 import { type BlogOutput, type BlogSummaryOutput, toOutput, toSummaryOutput } from "./output";
 
@@ -36,9 +37,12 @@ export interface IBlogInteractor {
   get(id: string): Promise<Result<BlogOutput>>;
   /** ブログを作成する。公開状態で作るなら、作成日時を投稿日にする */
   create(input: BlogContentInput): Promise<Result<BlogOutput>>;
-  /** ブログを編集する (すべての項目を置き換える)。初めて公開するときは、その日時を投稿日にする */
+  /**
+   * ブログを編集する (すべての項目を置き換える)。初めて公開するときは、その日時を投稿日にする
+   * 本文から外したメディアは、ほかの本文で使われていなければ削除する
+   */
   update(id: string, input: BlogContentInput): Promise<Result<BlogOutput>>;
-  /** ブログを物理削除する (タグとの紐づけも消える) */
+  /** ブログを物理削除する (タグとの紐づけも消える)。本文のメディアも、ほかの本文で使われていなければ削除する */
   delete(id: string): Promise<Result<null>>;
 }
 
@@ -52,7 +56,10 @@ const unknownTag = () =>
 
 @injectable()
 export class BlogInteractor implements IBlogInteractor {
-  constructor(@inject(TOKENS.BLOG_REPOSITORY) private readonly blogs: IBlogRepository) {}
+  constructor(
+    @inject(TOKENS.BLOG_REPOSITORY) private readonly blogs: IBlogRepository,
+    @inject(TOKENS.UNUSED_MEDIA_REMOVER) private readonly unusedMedia: IUnusedMediaRemover,
+  ) {}
 
   async list(
     query: BlogListQuery,
@@ -115,18 +122,24 @@ export class BlogInteractor implements IBlogInteractor {
 
     const current = isId(id) ? await this.blogs.findById(id) : undefined;
     if (!current) return notFound();
+    const previousBody = current.body;
     current.content = parsed.data;
+    let blog: Blog | undefined;
     try {
-      const blog = await this.blogs.update(current);
-      return blog ? ok(toOutput(blog)) : notFound();
+      blog = await this.blogs.update(current);
     } catch (e) {
       if (e instanceof UnknownTagError) return unknownTag();
       throw e;
     }
+    if (!blog) return notFound();
+    await this.unusedMedia.removeUnused(previousBody, blog.body);
+    return ok(toOutput(blog));
   }
 
   async delete(id: string): Promise<Result<null>> {
     const blog = isId(id) ? await this.blogs.delete(id) : undefined;
-    return blog ? ok(null) : notFound();
+    if (!blog) return notFound();
+    await this.unusedMedia.removeUnused(blog.body);
+    return ok(null);
   }
 }

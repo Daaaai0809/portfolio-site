@@ -24,7 +24,8 @@ export const imageContentTypeSchema = z.enum(
 export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 /** キーに使う UUID v7 と拡張子のパターン (正規表現の文字列) */
-const UUID_V7_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+export const UUID_V7_PATTERN =
+  "[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 const IMAGE_EXTENSION_PATTERN = `(${Object.values(IMAGE_EXTENSIONS).join("|")})`;
 const INVALID_KEY = "画像のキーの形式が正しくありません";
 
