@@ -1,5 +1,5 @@
 import { ADMIN_PROFILE_ORG_ID, adminProfileOrg } from "../../../../db/schema";
-import { eq } from "drizzle-orm";
+import { eq } from "void/db";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
 import { ProfileOrg } from "../../../domain/profileOrg/profileOrg";
