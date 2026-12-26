@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { beforeEach, describe, expect, test } from "bun:test";
+import { ok } from "@portfolio/schema";
 import {
   type NewProduct,
   Product,
@@ -16,6 +17,7 @@ import type {
 } from "../../domain/product/productRepository";
 import type { IStorage } from "../../domain/storage/storage";
 import { DEFAULT_ICON_PATH } from "../../domain/technology/technology";
+import type { IUnusedMediaRemover } from "../media";
 import { ProductInteractor } from ".";
 
 // NOTE: Infra (repository・storage) はメモリ上のモックに置き換え、ビジネスロジックだけを確かめる
@@ -133,6 +135,9 @@ class InMemoryStorage implements IStorage {
   keys = new Set<string>();
   failDelete = false;
 
+  async list() {
+    return [];
+  }
   async exists(key: string) {
     return this.keys.has(key);
   }
@@ -158,7 +163,20 @@ const thumbnail = (n: number, productId = ID) =>
   `product/thumbnail/${productId}/0193b2c4-0000-7000-8000-${String(n).padStart(12, "0")}.png`;
 const url = (key: string) => `https://cdn.example.com/${key}`;
 
+/** 本文から外されたメディアの削除の呼び出しを記録する (削除の判断は UnusedMediaRemover のテストで確かめる) */
+class RecordingUnusedMediaRemover implements IUnusedMediaRemover {
+  calls: { before: string; after?: string }[] = [];
+
+  async removeUnused(before: string, after?: string) {
+    this.calls.push({ before, after });
+  }
+  async removeAllUnused() {
+    return ok({ deleted: 0, failed: 0 });
+  }
+}
+
 let repository: InMemoryProductRepository;
+let unusedMedia: RecordingUnusedMediaRemover;
 let storage: InMemoryStorage;
 let interactor: ProductInteractor;
 
@@ -186,7 +204,8 @@ const update = (id: string, value: ReturnType<typeof input>) =>
 beforeEach(() => {
   repository = new InMemoryProductRepository();
   storage = new InMemoryStorage();
-  interactor = new ProductInteractor(repository, storage);
+  unusedMedia = new RecordingUnusedMediaRemover();
+  interactor = new ProductInteractor(repository, storage, unusedMedia);
 });
 
 describe("create", () => {
@@ -546,5 +565,28 @@ describe("delete", () => {
     storage.failDelete = true;
     expect(await interactor.delete(product.id)).toEqual({ ok: true, data: null });
     expect(repository.records).toEqual([]);
+  });
+});
+
+describe("概要のメディアの削除", () => {
+  test("編集では、保存した後に編集前と編集後の概要を渡す", async () => {
+    const { id } = await created({ summary: "編集前" });
+    await update(id, input({ summary: "編集後" }));
+    expect(unusedMedia.calls).toEqual([{ before: "編集前", after: "編集後" }]);
+  });
+
+  test("削除では、削除した概要だけを渡す", async () => {
+    const { id } = await created({ summary: "削除する概要" });
+    await interactor.delete(id);
+    expect(unusedMedia.calls).toEqual([{ before: "削除する概要", after: undefined }]);
+  });
+
+  test("保存・削除できなければ何もしない", async () => {
+    const { id } = await created();
+    await update(id, input({ summary: "" }));
+    await update(id, input({ technologyIds: [MISSING_ID] }));
+    await update(MISSING_ID, input());
+    await interactor.delete(MISSING_ID);
+    expect(unusedMedia.calls).toEqual([]);
   });
 });

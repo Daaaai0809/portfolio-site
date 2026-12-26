@@ -10,13 +10,13 @@
     "src",
     "pages",
     "routes",
+    "crons",
     "db",
     "middleware",
     ".storybook",
     ".void/*.d.ts",
     "vite.config.ts",
-    "void.config.ts",
-    "drizzle.config.ts"
+    "void.config.ts"
   ],
   "exclude": ["src/**/*.test.ts"]
 }

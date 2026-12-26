@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import type { IMediaInteractor } from "../../usecase/media";
+import type { IMediaInteractor, IUnusedMediaRemover } from "../../usecase/media";
 import type { Audience } from "../baseController";
 import { MediaController } from "./mediaController";
 
@@ -26,7 +26,14 @@ const setup = (audience: Audience) => {
       return ok(null);
     },
   };
-  return { controller: new MediaController(interactor, audience), calls };
+  const unusedMedia: IUnusedMediaRemover = {
+    removeUnused: async () => {},
+    removeAllUnused: async () => {
+      calls.push("removeAllUnused");
+      return ok({ deleted: 1, failed: 0 });
+    },
+  };
+  return { controller: new MediaController(interactor, unusedMedia, audience), calls };
 };
 
 const IMAGE = { kind: "careers", contentType: "image/png", data: new ArrayBuffer(1) } as const;
@@ -52,6 +59,19 @@ describe("MediaController", () => {
     expect(calls).toEqual(["uploadImage", "uploadProductThumbnail", "uploadMedia", "deleteImage"]);
   });
 
+  test("使われていないメディアの片付けは、定期実行だけが呼べる", async () => {
+    const scheduled = setup("scheduled");
+    expect(await scheduled.controller.removeAllUnused(new Date())).toEqual(
+      ok({ deleted: 1, failed: 0 }),
+    );
+    expect((await scheduled.controller.deleteImage("careers/x.png")).ok).toBe(false);
+    expect(scheduled.calls).toEqual(["removeAllUnused"]);
+
+    const admin = setup("admin");
+    expect((await admin.controller.removeAllUnused(new Date())).ok).toBe(false);
+    expect(admin.calls).toEqual([]);
+  });
+
   test("public はどれも FORBIDDEN (Usecase を呼ばない)", async () => {
     const { controller, calls } = setup("public");
     for (const result of [
@@ -59,6 +79,7 @@ describe("MediaController", () => {
       await controller.uploadProductThumbnail(THUMBNAIL),
       await controller.uploadMedia(MEDIA),
       await controller.deleteImage(null),
+      await controller.removeAllUnused(new Date()),
     ]) {
       expect(!result.ok && result.error.code).toBe("FORBIDDEN");
     }

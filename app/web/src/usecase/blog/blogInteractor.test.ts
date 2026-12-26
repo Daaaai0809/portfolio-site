@@ -1,11 +1,13 @@
 import "reflect-metadata";
 import { beforeEach, describe, expect, test } from "bun:test";
+import { ok } from "@portfolio/schema";
 import { Blog, type BlogProps, type NewBlog, UnknownTagError } from "../../domain/blog/blog";
 import type {
   BlogFilter,
   BlogSearchCondition,
   IBlogRepository,
 } from "../../domain/blog/blogRepository";
+import type { IUnusedMediaRemover } from "../media";
 import { BlogInteractor } from ".";
 
 // NOTE: Infra (repository) はメモリ上のモックに置き換え、ビジネスロジックだけを確かめる
@@ -90,7 +92,20 @@ class InMemoryBlogRepository implements IBlogRepository {
 
 const toEntity = (record: BlogProps) => new Blog({ ...record, tags: [...record.tags] });
 
+/** 本文から外されたメディアの削除の呼び出しを記録する (削除の判断は UnusedMediaRemover のテストで確かめる) */
+class RecordingUnusedMediaRemover implements IUnusedMediaRemover {
+  calls: { before: string; after?: string }[] = [];
+
+  async removeUnused(before: string, after?: string) {
+    this.calls.push({ before, after });
+  }
+  async removeAllUnused() {
+    return ok({ deleted: 0, failed: 0 });
+  }
+}
+
 let repository: InMemoryBlogRepository;
+let unusedMedia: RecordingUnusedMediaRemover;
 let interactor: BlogInteractor;
 
 const input = (overrides: Record<string, unknown> = {}) => ({
@@ -108,7 +123,8 @@ const created = async (overrides: Record<string, unknown> = {}) => {
 
 beforeEach(() => {
   repository = new InMemoryBlogRepository();
-  interactor = new BlogInteractor(repository);
+  unusedMedia = new RecordingUnusedMediaRemover();
+  interactor = new BlogInteractor(repository, unusedMedia);
 });
 
 describe("create", () => {
@@ -312,5 +328,28 @@ describe("delete", () => {
       ok: false,
       error: { code: "NOT_FOUND" },
     });
+  });
+});
+
+describe("本文のメディアの削除", () => {
+  test("編集では、保存した後に編集前と編集後の本文を渡す", async () => {
+    const { id } = await created({ body: "編集前" });
+    await interactor.update(id, input({ body: "編集後" }));
+    expect(unusedMedia.calls).toEqual([{ before: "編集前", after: "編集後" }]);
+  });
+
+  test("削除では、削除した本文だけを渡す", async () => {
+    const { id } = await created({ body: "削除する本文" });
+    await interactor.delete(id);
+    expect(unusedMedia.calls).toEqual([{ before: "削除する本文", after: undefined }]);
+  });
+
+  test("保存・削除できなければ何もしない", async () => {
+    const { id } = await created();
+    await interactor.update(id, input({ body: "" }));
+    await interactor.update(id, input({ tagIds: [MISSING_ID] }));
+    await interactor.update(MISSING_ID, input());
+    await interactor.delete(MISSING_ID);
+    expect(unusedMedia.calls).toEqual([]);
   });
 });

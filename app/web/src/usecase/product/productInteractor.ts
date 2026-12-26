@@ -28,6 +28,7 @@ import type { IProductRepository } from "../../domain/product/productRepository"
 import { isThumbnailKeyOf, type ProductThumbnail } from "../../domain/product/thumbnail";
 import type { IStorage } from "../../domain/storage/storage";
 import { DEFAULT_ICON_PATH } from "../../domain/technology/technology";
+import type { IUnusedMediaRemover } from "../media";
 import type {
   ProductContentInput,
   ProductCreationInput,
@@ -67,10 +68,11 @@ export interface IProductInteractor {
   /**
    * Product を編集する (すべての項目と使用技術を置き換える)。初めて公開するときは、その日時を投稿日にする
    * thumbnailKeys から外したサムネイルは、画像も削除する
+   * 概要から外したメディアは、ほかの本文で使われていなければ削除する
    * 登録済みのサムネイルが registeredThumbnailKeys と異なれば、何も変えずに VALIDATION_ERROR を返す
    */
   update(id: string, input: ProductContentInput): Promise<Result<ProductOutput>>;
-  /** Product を物理削除する (使用技術との紐づけも消える。使用技術は残る)。サムネイルも削除する */
+  /** Product を物理削除する (使用技術との紐づけも消える。使用技術は残る)。サムネイルと、ほかの本文で使われていない概要のメディアも削除する */
   delete(id: string): Promise<Result<null>>;
   /** 登録済みのサムネイルを 1 枚削除する (画像も削除する)。その Product のものでなければ NOT_FOUND */
   deleteThumbnail(productId: string, thumbnailId: string): Promise<Result<null>>;
@@ -108,6 +110,7 @@ export class ProductInteractor implements IProductInteractor {
   constructor(
     @inject(TOKENS.PRODUCT_REPOSITORY) private readonly products: IProductRepository,
     @inject(TOKENS.STORAGE) private readonly storage: IStorage,
+    @inject(TOKENS.UNUSED_MEDIA_REMOVER) private readonly unusedMedia: IUnusedMediaRemover,
   ) {
     this.#urls = {
       thumbnailUrl: (key) => this.storage.getUrl(key),
@@ -189,6 +192,7 @@ export class ProductInteractor implements IProductInteractor {
     const current = isId(id) ? await this.products.findById(id) : undefined;
     if (!current) return notFound();
     const previousThumbnails = current.thumbnails;
+    const previousSummary = current.summary;
     // NOTE: ここで一致しても保存までに変わりうるため、repository が保存と同じトランザクションの中でも比べる
     if (
       previousThumbnails.length !== registeredThumbnailKeys.length ||
@@ -213,16 +217,22 @@ export class ProductInteractor implements IProductInteractor {
       throw e;
     }
     if (!product) return notFound();
-    await this.deleteThumbnailImages(
-      previousThumbnails.filter(({ key }) => !thumbnailKeys.includes(key)),
-    );
+    await Promise.all([
+      this.deleteThumbnailImages(
+        previousThumbnails.filter(({ key }) => !thumbnailKeys.includes(key)),
+      ),
+      this.unusedMedia.removeUnused(previousSummary, product.summary),
+    ]);
     return ok(this.toOutput(product));
   }
 
   async delete(id: string): Promise<Result<null>> {
     const product = isId(id) ? await this.products.delete(id) : undefined;
     if (!product) return notFound();
-    await this.deleteThumbnailImages(product.thumbnails);
+    await Promise.all([
+      this.deleteThumbnailImages(product.thumbnails),
+      this.unusedMedia.removeUnused(product.summary),
+    ]);
     return ok(null);
   }
 

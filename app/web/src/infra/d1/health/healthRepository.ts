@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql } from "void/db";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
 import type { IHealthRepository } from "../../../domain/health/healthRepository";
