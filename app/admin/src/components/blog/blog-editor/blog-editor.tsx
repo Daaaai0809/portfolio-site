@@ -52,7 +52,14 @@ const sameForm = (a: BlogRequest, b: BlogRequest) =>
   a.tagIds.length === b.tagIds.length &&
   a.tagIds.every((id, index) => id === b.tagIds[index]);
 
+/** 要約がまだないときの説明 */
+const summaryPlaceholder = ({ status }: BlogResponse) =>
+  status === "published"
+    ? "まだありません。保存すると自動で生成します (数秒後にページを再読み込みすると表示します)。"
+    : "公開すると自動で生成します。";
+
 const BODY_ID = "blog-body";
+const SUMMARY_LABEL_ID = "blog-summary-label";
 const TAGS_ERROR_ID = "blog-tags-error";
 
 /**
@@ -60,6 +67,7 @@ const TAGS_ERROR_ID = "blog-tags-error";
  *
  * - タイトル・本文 (Markdown)・タグ (複数選択)・公開状態 (トグル)
  * - 本文は「編集 / プレビュー」のタブで切り替える。プレビューは公開サイトと同じ変換結果
+ * - AI で生成した要約 (RSS の一覧に載る) を本文の下に表示する。編集はできず、本文を変えて保存すると生成し直される
  * - 入力の誤りはフィールドごとに表示し、保存の結果はトーストで知らせる
  * - 保存していない変更があるときは、ページを離れる前にブラウザが確認する
  */
@@ -247,6 +255,17 @@ export const BlogEditor = ({
             </p>
           ) : null}
         </div>
+
+        {saved ? (
+          <section className={styles.editorSummary} aria-labelledby={SUMMARY_LABEL_ID}>
+            <h2 className={styles.fieldLabel} id={SUMMARY_LABEL_ID}>
+              要約 (AI で自動生成・RSS に掲載)
+            </h2>
+            <p className={styles.editorSummaryText}>
+              {saved.summary ?? <span className={styles.muted}>{summaryPlaceholder(saved)}</span>}
+            </p>
+          </section>
+        ) : null}
 
         <div className={styles.bodyField}>
           <span className={styles.fieldLabel} id="blog-tags-label">

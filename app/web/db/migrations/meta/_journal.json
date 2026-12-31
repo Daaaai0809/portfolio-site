@@ -36,6 +36,13 @@
       "when": 1797944320982,
       "tag": "0004_create_product_thumbnails",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798677390441,
+      "tag": "20261231003630_red_shiver_man",
+      "breakpoints": true
     }
   ]
 }

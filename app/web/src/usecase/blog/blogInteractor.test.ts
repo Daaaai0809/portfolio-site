@@ -7,6 +7,7 @@ import type {
   BlogSearchCondition,
   IBlogRepository,
 } from "../../domain/blog/blogRepository";
+import type { BlogSummarySource, IBlogSummarizer } from "../../domain/blog/blogSummarizer";
 import type { IUnusedMediaRemover } from "../media";
 import { BlogInteractor } from ".";
 
@@ -49,6 +50,7 @@ class InMemoryBlogRepository implements IBlogRepository {
       id,
       title: blog.title,
       body: blog.body,
+      summary: null,
       status: blog.status,
       publishedAt: blog.publishedAt,
       views: 0,
@@ -65,12 +67,17 @@ class InMemoryBlogRepository implements IBlogRepository {
     Object.assign(record, {
       title: blog.title,
       body: blog.body,
+      summary: blog.summary,
       status: blog.status,
       publishedAt: blog.publishedAt,
       tags: this.tagsOf(blog.tagIds),
       updatedAt: new Date(),
     });
     return toEntity(record);
+  }
+  async saveSummary(id: string, summary: string, body: string) {
+    const record = this.records.find((r) => r.id === id && r.body === body);
+    if (record) record.summary = summary;
   }
   async delete(id: string) {
     const blog = await this.findById(id);
@@ -104,8 +111,22 @@ class RecordingUnusedMediaRemover implements IUnusedMediaRemover {
   }
 }
 
+/** 要約の生成の呼び出しを記録し、「<タイトル>の要約」を返す */
+class RecordingSummarizer implements IBlogSummarizer {
+  calls: BlogSummarySource[] = [];
+  /** 生成している間に行う処理 */
+  during: () => Promise<unknown> = async () => {};
+
+  async summarize(source: BlogSummarySource) {
+    this.calls.push(source);
+    await this.during();
+    return `${source.title}の要約`;
+  }
+}
+
 let repository: InMemoryBlogRepository;
 let unusedMedia: RecordingUnusedMediaRemover;
+let summarizer: RecordingSummarizer;
 let interactor: BlogInteractor;
 
 const input = (overrides: Record<string, unknown> = {}) => ({
@@ -124,7 +145,57 @@ const created = async (overrides: Record<string, unknown> = {}) => {
 beforeEach(() => {
   repository = new InMemoryBlogRepository();
   unusedMedia = new RecordingUnusedMediaRemover();
-  interactor = new BlogInteractor(repository, unusedMedia);
+  summarizer = new RecordingSummarizer();
+  interactor = new BlogInteractor(repository, unusedMedia, summarizer);
+});
+
+describe("generateSummary", () => {
+  const summaryOf = async (id: string) => {
+    const result = await interactor.get(id);
+    return result.ok ? result.data.summary : undefined;
+  };
+
+  test("公開済みのブログの要約を生成して保存する。要約があれば生成し直さない", async () => {
+    const { id } = await created();
+    expect(await interactor.generateSummary(id)).toEqual(ok(null));
+    expect(await summaryOf(id)).toBe("タイトルの要約");
+    await interactor.generateSummary(id);
+    expect(summarizer.calls).toEqual([{ title: "タイトル", body: "# 本文" }]);
+  });
+
+  test("下書きは生成せず、公開したら生成する", async () => {
+    const { id } = await created({ status: "draft" });
+    await interactor.generateSummary(id);
+    expect(summarizer.calls).toEqual([]);
+    await interactor.update(id, input());
+    await interactor.generateSummary(id);
+    expect(await summaryOf(id)).toBe("タイトルの要約");
+  });
+
+  test("本文を編集したら要約を消して生成し直す。本文が同じなら残す", async () => {
+    const { id } = await created();
+    await interactor.generateSummary(id);
+    await interactor.update(id, input({ title: "変更後" }));
+    expect(await summaryOf(id)).toBe("タイトルの要約");
+    await interactor.update(id, input({ title: "変更後", body: "変更後の本文" }));
+    expect(await summaryOf(id)).toBeNull();
+    await interactor.generateSummary(id);
+    expect(await summaryOf(id)).toBe("変更後の要約");
+  });
+
+  test("生成している間に本文が編集されたら、古い本文の要約を保存しない", async () => {
+    const { id } = await created();
+    summarizer.during = () => interactor.update(id, input({ body: "変更後の本文" }));
+    await interactor.generateSummary(id);
+    expect(await summaryOf(id)).toBeNull();
+  });
+
+  test("存在しないブログは NOT_FOUND", async () => {
+    expect(await interactor.generateSummary(MISSING_ID)).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
+  });
 });
 
 describe("create", () => {

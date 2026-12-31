@@ -98,6 +98,32 @@ beforeEach(async () => {
   await env.DB.batch([env.DB.prepare("DELETE FROM blogs"), env.DB.prepare("DELETE FROM tags")]);
 });
 
+describe("saveSummary", () => {
+  test("要約だけを保存し、編集日は変えない", async () => {
+    const { id } = await create();
+    await setColumns(id, { updatedAt: 1000 });
+    await repository.saveSummary(id, "要約", "本文");
+    const blog = await repository.findById(id);
+    expect(blog?.summary).toBe("要約");
+    expect(blog?.updatedAt).toEqual(new Date(1000 * 1000));
+  });
+
+  test("要約の元の本文が保存済みの本文と違えば保存しない", async () => {
+    const { id } = await create();
+    await repository.saveSummary(id, "要約", "編集前の本文");
+    expect((await repository.findById(id))?.summary).toBeNull();
+  });
+
+  test("本文を編集して保存すると要約が消える", async () => {
+    const { id } = await create();
+    await repository.saveSummary(id, "要約", "本文");
+    const blog = await repository.findById(id);
+    if (!blog) throw new Error("ブログがありません");
+    blog.body = "変更後の本文";
+    expect((await repository.update(blog))?.summary).toBeNull();
+  });
+});
+
 describe("create / findById", () => {
   test("ブログとタグの紐づけを保存し、タグはタグ名の順に返す", async () => {
     const ts = await addTag("TypeScript");

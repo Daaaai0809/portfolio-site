@@ -13,6 +13,7 @@ import { TagController } from "../controller/tag/tagController";
 import { ProductController } from "../controller/product/productController";
 import { TechnologyController } from "../controller/technology/technologyController";
 import type { IBlogRepository } from "../domain/blog/blogRepository";
+import type { IBlogSummarizer } from "../domain/blog/blogSummarizer";
 import type { ICareerRepository } from "../domain/career/careerRepository";
 import type { IHealthRepository } from "../domain/health/healthRepository";
 import type { ILinkCardRepository } from "../domain/linkCard/linkCardRepository";
@@ -36,6 +37,7 @@ import { TechnologyRepository } from "../infra/d1/technology/technologyRepositor
 import { OgImageRenderer } from "../infra/og/ogImage/ogImageRenderer";
 import { LinkCardRepository } from "../infra/ogp/linkCard/linkCardRepository";
 import { ObjectStorage } from "../infra/r2/storage/objectStorage";
+import { type AiRunner, BlogSummarizer } from "../infra/workersAi/blog/blogSummarizer";
 import { createDb, type Database } from "../infra/d1/db";
 import { BlogInteractor, type IBlogInteractor } from "../usecase/blog";
 import { CareerInteractor, type ICareerInteractor } from "../usecase/career";
@@ -68,6 +70,8 @@ export const createContainer = (env: WebBindings, audience: Audience): Container
   container.bind<Database>(TOKENS.DATABASE).toConstantValue(createDb(env.DB));
   container.bind<R2Bucket>(TOKENS.STORAGE_BUCKET).toConstantValue(env.BUCKET);
   container.bind<string>(TOKENS.ASSETS_BASE_URL).toConstantValue(env.ASSETS_BASE_URL);
+  container.bind<AiRunner>(TOKENS.AI).toConstantValue(env.AI);
+  container.bind<string>(TOKENS.AI_GATEWAY_ID).toConstantValue(env.AI_GATEWAY_ID);
 
   // Infra
   container.bind<ICareerRepository>(TOKENS.CAREER_REPOSITORY).to(CareerRepository);
@@ -75,6 +79,7 @@ export const createContainer = (env: WebBindings, audience: Audience): Container
   container.bind<ITagRepository>(TOKENS.TAG_REPOSITORY).to(TagRepository);
   container.bind<ITechnologyRepository>(TOKENS.TECHNOLOGY_REPOSITORY).to(TechnologyRepository);
   container.bind<IBlogRepository>(TOKENS.BLOG_REPOSITORY).to(BlogRepository);
+  container.bind<IBlogSummarizer>(TOKENS.BLOG_SUMMARIZER).to(BlogSummarizer);
   container.bind<IProductRepository>(TOKENS.PRODUCT_REPOSITORY).to(ProductRepository);
   container
     .bind<IMediaReferenceRepository>(TOKENS.MEDIA_REFERENCE_REPOSITORY)

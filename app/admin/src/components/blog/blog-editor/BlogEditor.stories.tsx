@@ -17,6 +17,7 @@ import { createMockApi, createMockTagApi, sampleBlog, sampleTags } from "../shar
  * - 本文は「編集 / プレビュー」のタブで切り替える。プレビューは公開サイトと同じ Markdown コンポーネントで描画し、
  *   「URL だけの行」はリンクカードになる (story では OGP をモックで返す)
  * - タイトル・本文が空だとフィールドごとにエラーを表示する。保存の結果はトーストで知らせる
+ * - 編集では、AI で生成した要約 (RSS の一覧に載る) を表示する。本文を変えて保存すると、生成し直すまで「まだありません」になる
  * - 新規作成は保存すると作成したブログの編集ページに移る (story では画面の上に表示する)。編集は保存してもそのまま
  */
 const meta = {
@@ -49,6 +50,16 @@ export const Create: Story = {};
 /** 編集 (公開済みのブログ)。「プレビュー」のタブで変換結果を確認できる */
 export const Edit: Story = {
   args: { blog: sampleBlog },
+};
+
+/** 公開済みで、要約がまだない (生成中・生成に失敗した) */
+export const NoSummary: Story = {
+  args: { blog: { ...sampleBlog, summary: null } },
+};
+
+/** 下書き (要約は公開してから生成する) */
+export const Draft: Story = {
+  args: { blog: { ...sampleBlog, status: "draft", publishedAt: null, summary: null } },
 };
 
 /** タグがまだ 1 つもない */
