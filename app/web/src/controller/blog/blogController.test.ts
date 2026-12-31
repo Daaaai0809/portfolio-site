@@ -27,6 +27,7 @@ const setup = (audience: Audience) => {
     get: record("get", {} as never),
     create: record("create", {} as never),
     update: record("update", {} as never),
+    generateSummary: record("generateSummary", null),
     delete: record("delete", null),
   };
   return { controller: new BlogController(interactor, audience), calls, scopes };
@@ -47,6 +48,7 @@ describe("BlogController", () => {
     const forbidden = [
       controller.create(INPUT),
       controller.update(ID, INPUT),
+      controller.generateSummary(ID),
       controller.delete(ID),
     ];
     for (const result of await Promise.all(forbidden)) {
@@ -61,6 +63,7 @@ describe("BlogController", () => {
     await controller.get(ID);
     await controller.create(INPUT);
     await controller.update(ID, INPUT);
+    await controller.generateSummary(ID);
     await controller.delete(ID);
     expect(await controller.getPublishedSummary(ID)).toMatchObject({
       ok: false,
@@ -70,7 +73,7 @@ describe("BlogController", () => {
       ok: false,
       error: { code: "FORBIDDEN" },
     });
-    expect(calls).toEqual(["list", "get", "create", "update", "delete"]);
+    expect(calls).toEqual(["list", "get", "create", "update", "generateSummary", "delete"]);
     expect(scopes).toEqual([{ includeDrafts: true }]);
   });
 });

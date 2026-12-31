@@ -16,6 +16,7 @@ const toDate = (value: Date | string): Date => new Date(value);
 const toSummary = (record: BlogSummaryRecord): BlogSummary => ({
   id: record.id,
   title: record.title,
+  summary: record.summary,
   status: record.status,
   publishedAt: record.publishedAt === null ? null : toDate(record.publishedAt),
   views: record.views,

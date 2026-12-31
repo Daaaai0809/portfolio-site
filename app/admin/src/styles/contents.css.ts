@@ -268,6 +268,17 @@ export const editorMetaLabel = style({ color: vars.color.muted, fontSize: vars.f
 
 export const editorMetaValue = style({ margin: 0, fontWeight: vars.fontWeight.bold });
 
+export const editorSummary = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space(2),
+  padding: space(4),
+  borderRadius: vars.radius.md,
+  background: vars.color.surface,
+});
+
+export const editorSummaryText = style({ margin: 0, fontSize: vars.fontSize.sm });
+
 export const bodyField = style({ display: "flex", flexDirection: "column", gap: space(2) });
 
 export const bodyHeader = style({

@@ -8,4 +8,8 @@ export type WebBindings = {
   BUCKET: R2Bucket;
   /** R2 のカスタムドメイン (CDN) のベース URL。画像の配信 URL はこれとオブジェクトキーを結合して生成する */
   ASSETS_BASE_URL: string;
+  /** Workers AI (ブログの要約の生成) */
+  AI: Ai;
+  /** Workers AI を呼び出すときに介する AI Gateway の ID */
+  AI_GATEWAY_ID: string;
 };

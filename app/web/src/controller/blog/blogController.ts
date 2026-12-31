@@ -12,7 +12,14 @@ import type {
 import { type Audience, BaseController, type Permissions } from "../baseController";
 
 type BlogMethod =
-  "list" | "get" | "getPublishedSummary" | "getPublishedContent" | "create" | "update" | "delete";
+  | "list"
+  | "get"
+  | "getPublishedSummary"
+  | "getPublishedContent"
+  | "create"
+  | "update"
+  | "generateSummary"
+  | "delete";
 
 /**
  * 公開サイトは一覧と詳細の取得、公開済みの概要 (OGP 画像のルート)・全文 (RSS のルート) の取得のみ。
@@ -25,6 +32,7 @@ const PERMISSIONS: Permissions<BlogMethod> = {
   getPublishedContent: ["public"],
   create: ["admin"],
   update: ["admin"],
+  generateSummary: ["admin"],
   delete: ["admin"],
 };
 
@@ -71,6 +79,11 @@ export class BlogController extends BaseController<BlogMethod> {
 
   update(id: string, input: BlogContentInput): Promise<Result<BlogOutput>> {
     return this.valid("update", () => this.interactor.update(id, input));
+  }
+
+  /** 公開済みで要約がまだないブログの要約を生成する。作成・編集の応答を返した後に呼び出す */
+  generateSummary(id: string): Promise<Result<null>> {
+    return this.valid("generateSummary", () => this.interactor.generateSummary(id));
   }
 
   delete(id: string): Promise<Result<null>> {

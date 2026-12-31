@@ -19,6 +19,7 @@ const toBlog = (record: BlogRecord, tagsOfBlog: BlogTag[]): Blog =>
     id: record.id,
     title: record.title,
     body: record.body,
+    summary: record.summary,
     status: record.status,
     publishedAt: record.publishedAt,
     views: record.views,
@@ -139,6 +140,7 @@ export class BlogRepository implements IBlogRepository {
       .set({
         title: blog.title,
         body: blog.body,
+        summary: blog.summary,
         status: blog.status,
         publishedAt: blog.publishedAt,
       })
@@ -147,6 +149,15 @@ export class BlogRepository implements IBlogRepository {
     const [records] = await this.batchWithTags(update, blog.id, blog.tagIds, true);
     const record = records[0];
     return record && this.withTags(record);
+  }
+
+  async saveSummary(id: string, summary: string, body: string): Promise<void> {
+    await this.db
+      .update(blogs)
+      // NOTE: updated_at は $onUpdate で更新日時になるため、要約だけを変えるときは今の値のままにする
+      .set({ summary, updatedAt: sql`${blogs.updatedAt}` })
+      .where(and(eq(blogs.id, id), eq(blogs.body, body)))
+      .run();
   }
 
   async delete(id: string): Promise<Blog | undefined> {

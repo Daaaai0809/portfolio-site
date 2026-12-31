@@ -1,5 +1,6 @@
 import { fontLinks } from "@portfolio/ui/fonts";
 import { defineConfig } from "void/config";
+import { SITE_MENU_SCRIPT } from "./src/lib/site-menu";
 import { THEME_SCRIPT } from "./src/lib/theme";
 
 // NOTE: ポートフォリオ本体の Worker。公開サイトと Admin Worker 向け RPC (AdminService) を同一 Worker で配信する
@@ -20,6 +21,8 @@ type TargetConfig = {
   databaseId: string;
   bucket: string;
   assetsBaseUrl: string;
+  /** Workers AI を呼び出すときに介する AI Gateway の ID (ダッシュボードで作成しておく) */
+  aiGatewayId: string;
 };
 
 const targets = {
@@ -32,6 +35,8 @@ const targets = {
     bucket: "portfolio-assets",
     // NOTE: ローカルは Vite の dev サーバーの /assets (routes/assets/[...key].dev.ts がローカルの R2 から配信する) を使う
     assetsBaseUrl: "http://localhost:5173/assets",
+    // NOTE: Workers AI はローカルで動かせず、実際のアカウントの AI Gateway を使う
+    aiGatewayId: "portfolio-web-dev",
   },
   dev: {
     name: "portfolio-web-dev",
@@ -43,6 +48,7 @@ const targets = {
     bucket: "portfolio-assets-dev",
     // NOTE: R2 (portfolio-assets-dev) のカスタムドメイン
     assetsBaseUrl: "https://dev-cdn.kabos-dev.com",
+    aiGatewayId: "portfolio-web-dev",
   },
   production: {
     name: "portfolio-web",
@@ -53,6 +59,7 @@ const targets = {
     bucket: "portfolio-assets",
     // NOTE: R2 (portfolio-assets) のカスタムドメイン
     assetsBaseUrl: "https://cdn.kabos-dev.com",
+    aiGatewayId: "portfolio-web",
   },
 } satisfies Record<Target, TargetConfig>;
 
@@ -79,7 +86,8 @@ export default defineConfig({
     ],
     // NOTE: テーマ (Light / Dark) の反映と、ヘッダーのトグルでの切り替え (src/lib/theme.ts)。
     //       保存したテーマを描画前に反映し、読み込み時の配色のちらつきを防ぐため <head> に入れる
-    script: [{ innerHTML: THEME_SCRIPT }],
+    // NOTE: モバイル版のメニューのリンクを押したときに閉じる処理 (src/lib/site-menu.ts) も入れる
+    script: [{ innerHTML: THEME_SCRIPT }, { innerHTML: SITE_MENU_SCRIPT }],
   },
   worker: {
     compatibility_date: "2026-12-01",
@@ -87,6 +95,7 @@ export default defineConfig({
     vars: {
       // NOTE: 画像 (R2) の配信 URL のベース
       ASSETS_BASE_URL: target.assetsBaseUrl,
+      AI_GATEWAY_ID: target.aiGatewayId,
     },
   },
   // NOTE: binding 名は HonoX のときと同じ (DB / BUCKET) にする
@@ -111,6 +120,8 @@ export default defineConfig({
         migrations_dir: "./db/migrations",
       },
     ],
+    // NOTE: ブログの要約の生成に使う
+    ai: { binding: "AI" },
     r2_buckets: [{ binding: "BUCKET", bucket_name: target.bucket }],
   },
 });

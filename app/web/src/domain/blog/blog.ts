@@ -10,6 +10,9 @@ export type BlogContent = {
   tagIds: string[];
 };
 
+/** 要約の元にする内容 */
+export type BlogSummarySource = Pick<BlogContent, "title" | "body">;
+
 /** ブログに付いているタグ */
 export type BlogTag = {
   id: string;
@@ -20,6 +23,8 @@ export type BlogTag = {
 export type BlogProps = Omit<BlogContent, "tagIds"> & {
   /** UUID v7 */
   id: string;
+  /** 本文の要約。null = まだ生成していない */
+  summary: string | null;
   /** 投稿日 (初回の公開日時)。null = 一度も公開していない */
   publishedAt: Date | null;
   /** 閲覧数 */
@@ -36,6 +41,7 @@ export class Blog {
   readonly #id: string;
   #title: string;
   #body: string;
+  #summary: string | null;
   #status: PublishStatus;
   #publishedAt: Date | null;
   readonly #views: number;
@@ -48,6 +54,7 @@ export class Blog {
     this.#id = props.id;
     this.#title = props.title;
     this.#body = props.body;
+    this.#summary = props.summary;
     this.#status = props.status;
     this.#publishedAt = props.publishedAt;
     this.#views = props.views;
@@ -71,8 +78,15 @@ export class Blog {
   get body(): string {
     return this.#body;
   }
+  /** 本文を変える。内容が変わったら、古い本文の要約を捨てる */
   set body(value: string) {
+    if (value !== this.#body) this.#summary = null;
     this.#body = value;
+  }
+
+  /** 本文の要約。null = まだ生成していない */
+  get summary(): string | null {
+    return this.#summary;
   }
 
   get status(): PublishStatus {

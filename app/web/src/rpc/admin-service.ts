@@ -245,14 +245,23 @@ export class AdminService extends WorkerEntrypoint<WebBindings> {
     return this.#blogs().get(id);
   }
 
+  /** ブログの要約を、応答を返した後に生成する (要らなければ何もしない。失敗しても保存の結果には影響しない) */
+  #generateBlogSummary(id: string) {
+    this.ctx.waitUntil(this.#blogs().generateSummary(id));
+  }
+
   /** ブログを作成する。公開状態で作るなら作成日時を投稿日にする */
   async createBlog(input: BlogInput) {
-    return this.#blogs().create(input);
+    const result = await this.#blogs().create(input);
+    if (result.ok) this.#generateBlogSummary(result.data.id);
+    return result;
   }
 
   /** ブログを編集する (すべての項目とタグを置き換える)。初めて公開するときはその日時を投稿日にする */
   async updateBlog(id: string, input: BlogInput) {
-    return this.#blogs().update(id, input);
+    const result = await this.#blogs().update(id, input);
+    if (result.ok) this.#generateBlogSummary(result.data.id);
+    return result;
   }
 
   /** ブログを物理削除する (タグとの紐づけも消える) */
