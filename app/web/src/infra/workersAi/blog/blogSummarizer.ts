@@ -17,20 +17,11 @@ type ChatCompletion = {
   choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
 };
 
-/** Workers AI の binding のうち使うもの */
-export type AiRunner = {
-  run(
-    model: string,
-    inputs: Record<string, unknown>,
-    options: { gateway: { id: string } },
-  ): Promise<unknown>;
-};
-
 /** Workers AI で生成する要約。使用量を可視化するため、AI Gateway を介して呼び出す */
 @injectable()
 export class BlogSummarizer implements IAiClient<BlogSummarySource> {
   constructor(
-    @inject(TOKENS.AI) private readonly ai: AiRunner,
+    @inject(TOKENS.AI) private readonly ai: Ai,
     @inject(TOKENS.AI_GATEWAY_ID) private readonly gatewayId: string,
   ) {}
 

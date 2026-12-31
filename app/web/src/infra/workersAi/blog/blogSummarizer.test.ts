@@ -6,11 +6,11 @@ const setup = (response: unknown) => {
   const calls: unknown[][] = [];
   const summarizer = new BlogSummarizer(
     {
-      run: async (...args) => {
+      run: async (...args: unknown[]) => {
         calls.push(args);
         return response;
       },
-    },
+    } as unknown as Ai,
     "gateway-id",
   );
   return { calls, generate: () => summarizer.generate({ title: "タイトル", body: "本文" }) };

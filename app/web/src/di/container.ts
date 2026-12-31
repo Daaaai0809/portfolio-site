@@ -38,7 +38,7 @@ import { TechnologyRepository } from "../infra/d1/technology/technologyRepositor
 import { OgImageRenderer } from "../infra/og/ogImage/ogImageRenderer";
 import { LinkCardRepository } from "../infra/ogp/linkCard/linkCardRepository";
 import { ObjectStorage } from "../infra/r2/storage/objectStorage";
-import { type AiRunner, BlogSummarizer } from "../infra/workersAi/blog/blogSummarizer";
+import { BlogSummarizer } from "../infra/workersAi/blog/blogSummarizer";
 import { createDb, type Database } from "../infra/d1/db";
 import { BlogInteractor, type IBlogInteractor } from "../usecase/blog";
 import { CareerInteractor, type ICareerInteractor } from "../usecase/career";
@@ -71,7 +71,7 @@ export const createContainer = (env: WebBindings, audience: Audience): Container
   container.bind<Database>(TOKENS.DATABASE).toConstantValue(createDb(env.DB));
   container.bind<R2Bucket>(TOKENS.STORAGE_BUCKET).toConstantValue(env.BUCKET);
   container.bind<string>(TOKENS.ASSETS_BASE_URL).toConstantValue(env.ASSETS_BASE_URL);
-  container.bind<AiRunner>(TOKENS.AI).toConstantValue(env.AI);
+  container.bind<Ai>(TOKENS.AI).toConstantValue(env.AI);
   container.bind<string>(TOKENS.AI_GATEWAY_ID).toConstantValue(env.AI_GATEWAY_ID);
 
   // Infra
