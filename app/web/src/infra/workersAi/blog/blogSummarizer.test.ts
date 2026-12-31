@@ -13,7 +13,7 @@ const setup = (response: unknown) => {
     },
     "gateway-id",
   );
-  return { calls, summarize: () => summarizer.summarize({ title: "タイトル", body: "本文" }) };
+  return { calls, generate: () => summarizer.generate({ title: "タイトル", body: "本文" }) };
 };
 const completion = (content: string | null, finish_reason = "stop") => ({
   choices: [{ message: { content }, finish_reason }],
@@ -21,8 +21,8 @@ const completion = (content: string | null, finish_reason = "stop") => ({
 
 describe("BlogSummarizer", () => {
   test("AI Gateway を介して呼び出し、改行を除いた要約を返す", async () => {
-    const { calls, summarize } = setup(completion("\n1 文目。\n2 文目。 "));
-    expect(await summarize()).toBe("1 文目。 2 文目。");
+    const { calls, generate } = setup(completion("\n1 文目。\n2 文目。 "));
+    expect(await generate()).toBe("1 文目。 2 文目。");
     const [[model, inputs, options]] = calls as [[string, object, object]];
     expect(model).toBe("@cf/deepseek-ai/deepseek-v4.1-flash-1214");
     expect(inputs).toMatchObject({
@@ -38,6 +38,6 @@ describe("BlogSummarizer", () => {
     ["想定外の形", {}],
     ["途中で切れた", completion("途中まで", "length")],
   ])("応答が%sなら例外を投げる", async (_name, response) => {
-    await expect(setup(response).summarize()).rejects.toThrow();
+    await expect(setup(response).generate()).rejects.toThrow();
   });
 });

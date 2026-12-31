@@ -10,6 +10,9 @@ export type BlogContent = {
   tagIds: string[];
 };
 
+/** 要約の元にする内容 */
+export type BlogSummarySource = Pick<BlogContent, "title" | "body">;
+
 /** ブログに付いているタグ */
 export type BlogTag = {
   id: string;

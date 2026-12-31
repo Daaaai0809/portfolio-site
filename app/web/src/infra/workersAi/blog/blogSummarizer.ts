@@ -1,6 +1,7 @@
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../../di/tokens";
-import type { BlogSummarySource, IBlogSummarizer } from "../../../domain/blog/blogSummarizer";
+import type { IAiClient } from "../../../domain/ai/aiClient";
+import type { BlogSummarySource } from "../../../domain/blog/blog";
 
 const MODEL = "@cf/deepseek-ai/deepseek-v4.1-flash-1214";
 
@@ -27,13 +28,14 @@ export type AiRunner = {
 
 /** Workers AI で生成する要約。使用量を可視化するため、AI Gateway を介して呼び出す */
 @injectable()
-export class BlogSummarizer implements IBlogSummarizer {
+export class BlogSummarizer implements IAiClient<BlogSummarySource> {
   constructor(
     @inject(TOKENS.AI) private readonly ai: AiRunner,
     @inject(TOKENS.AI_GATEWAY_ID) private readonly gatewayId: string,
   ) {}
 
-  async summarize({ title, body }: BlogSummarySource): Promise<string> {
+  /** 記事の要約 (改行を含まないプレーンテキスト) を生成する */
+  async generate({ title, body }: BlogSummarySource): Promise<string> {
     const response = (await this.ai.run(
       MODEL,
       {

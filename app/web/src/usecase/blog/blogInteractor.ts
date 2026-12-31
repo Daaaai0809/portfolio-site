@@ -14,9 +14,14 @@ import {
 } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import { type Blog, newBlog, UnknownTagError } from "../../domain/blog/blog";
+import type { IAiClient } from "../../domain/ai/aiClient";
+import {
+  type Blog,
+  type BlogSummarySource,
+  newBlog,
+  UnknownTagError,
+} from "../../domain/blog/blog";
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
-import type { IBlogSummarizer } from "../../domain/blog/blogSummarizer";
 import { isBot } from "../../domain/blog/bot";
 import type { IUnusedMediaRemover } from "../media";
 import type { BlogContentInput, BlogListQuery, BlogListScope, BlogViewInput } from "./input";
@@ -65,7 +70,7 @@ export class BlogInteractor implements IBlogInteractor {
   constructor(
     @inject(TOKENS.BLOG_REPOSITORY) private readonly blogs: IBlogRepository,
     @inject(TOKENS.UNUSED_MEDIA_REMOVER) private readonly unusedMedia: IUnusedMediaRemover,
-    @inject(TOKENS.BLOG_SUMMARIZER) private readonly summarizer: IBlogSummarizer,
+    @inject(TOKENS.BLOG_SUMMARIZER) private readonly summarizer: IAiClient<BlogSummarySource>,
   ) {}
 
   async list(
@@ -148,7 +153,7 @@ export class BlogInteractor implements IBlogInteractor {
     if (!blog) return notFound();
     if (!blog.isPublished || blog.summary !== null) return ok(null);
     const { title, body } = blog;
-    const summary = await this.summarizer.summarize({ title, body });
+    const summary = await this.summarizer.generate({ title, body });
     await this.blogs.saveSummary(id, summary, body);
     return ok(null);
   }

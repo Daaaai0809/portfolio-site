@@ -1,13 +1,19 @@
 import "reflect-metadata";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { ok } from "@portfolio/schema";
-import { Blog, type BlogProps, type NewBlog, UnknownTagError } from "../../domain/blog/blog";
+import type { IAiClient } from "../../domain/ai/aiClient";
+import {
+  Blog,
+  type BlogProps,
+  type BlogSummarySource,
+  type NewBlog,
+  UnknownTagError,
+} from "../../domain/blog/blog";
 import type {
   BlogFilter,
   BlogSearchCondition,
   IBlogRepository,
 } from "../../domain/blog/blogRepository";
-import type { BlogSummarySource, IBlogSummarizer } from "../../domain/blog/blogSummarizer";
 import type { IUnusedMediaRemover } from "../media";
 import { BlogInteractor } from ".";
 
@@ -112,12 +118,12 @@ class RecordingUnusedMediaRemover implements IUnusedMediaRemover {
 }
 
 /** 要約の生成の呼び出しを記録し、「<タイトル>の要約」を返す */
-class RecordingSummarizer implements IBlogSummarizer {
+class RecordingSummarizer implements IAiClient<BlogSummarySource> {
   calls: BlogSummarySource[] = [];
   /** 生成している間に行う処理 */
   during: () => Promise<unknown> = async () => {};
 
-  async summarize(source: BlogSummarySource) {
+  async generate(source: BlogSummarySource) {
     this.calls.push(source);
     await this.during();
     return `${source.title}の要約`;
