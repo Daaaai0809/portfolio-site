@@ -26,6 +26,8 @@ export type BlogTagResponse = {
 export type BlogSummaryResponse = {
   id: string;
   title: string;
+  /** AI で生成した要約。null = まだ生成していない */
+  summary: string | null;
   status: PublishStatus;
   /** 投稿日 (ISO 8601)。null = 一度も公開していない */
   publishedAt: string | null;

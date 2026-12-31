@@ -42,6 +42,8 @@ export default {
 export const sampleBlog: BlogResponse = {
   id: "01a2830f-0bda-729e-85f7-000000000201",
   title: "Cloudflare Workers でポートフォリオを作る",
+  summary:
+    "Cloudflare Workers と Void を使い、公開サイトと管理画面からなるポートフォリオを作った記録。公開サイトは SSR で配信し、管理画面は Cloudflare Access で保護する構成を取る。データベースには D1、画像の保存には R2 を使い、サーバーを管理せずに Cloudflare のサービスだけで完結させている。Workers の最小のコード例を示しながら、リンクカードや数式、表といった記事で使える Markdown の記法もあわせて紹介し、個人サイトを作るときの構成の参考になる内容をまとめている。",
   status: "published",
   publishedAt: "2026-12-01T03:00:00.000Z",
   views: 1234,
@@ -55,6 +57,7 @@ const summaries: BlogSummaryResponse[] = [
   {
     id: sampleBlog.id,
     title: sampleBlog.title,
+    summary: sampleBlog.summary,
     status: sampleBlog.status,
     publishedAt: sampleBlog.publishedAt,
     views: sampleBlog.views,
@@ -65,6 +68,7 @@ const summaries: BlogSummaryResponse[] = [
   {
     id: "01a2830f-0bda-729e-85f7-000000000202",
     title: "React 19 の Server Components を試す",
+    summary: null,
     status: "published",
     publishedAt: "2026-11-20T01:00:00.000Z",
     views: 532,
@@ -75,6 +79,7 @@ const summaries: BlogSummaryResponse[] = [
   {
     id: "01a2830f-0bda-729e-85f7-000000000203",
     title: "書きかけのメモ (とても長いタイトルの例。一覧で折り返して表示されることを確認する)",
+    summary: null,
     status: "draft",
     publishedAt: null,
     views: 0,
@@ -85,6 +90,7 @@ const summaries: BlogSummaryResponse[] = [
   {
     id: "01a2830f-0bda-729e-85f7-000000000204",
     title: "年末の振り返り",
+    summary: null,
     status: "draft",
     publishedAt: "2026-01-01T00:00:00.000Z",
     views: 87,
@@ -136,6 +142,8 @@ export const createMockApi = ({
       id,
       title: input.title.trim(),
       body: input.body,
+      // NOTE: 本文を変えて保存すると要約が消え、応答を返した後に生成し直される
+      summary: base?.body === input.body ? base.summary : null,
       status,
       publishedAt: base?.publishedAt ?? (status === "published" ? now : null),
       views: base?.views ?? 0,

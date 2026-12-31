@@ -28,6 +28,13 @@ describe("toRssXml", () => {
     expect(xml).not.toContain("content:encoded>");
   });
 
+  test("要約があれば description に載せ、なければ項目の description を出さない", () => {
+    expect(render([{ ...ITEM, description: "A & B" }])).toContain(
+      "<description>A &amp; B</description>",
+    );
+    expect(render([ITEM]).match(/<description>/g)).toHaveLength(1);
+  });
+
   test("0 件でもチャンネルを出す", () => {
     const xml = render([]);
     expect(xml).toContain("<title>Blog</title>");

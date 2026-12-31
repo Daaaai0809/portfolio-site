@@ -11,6 +11,8 @@ export type BlogMediaOutput = {
 export type BlogSummaryOutput = {
   id: string;
   title: string;
+  /** AI で生成した要約。null = まだ生成していない */
+  summary: string | null;
   status: PublishStatus;
   /** 投稿日 (ISO 8601)。null = 一度も公開していない */
   publishedAt: string | null;
@@ -32,6 +34,7 @@ export type BlogOutput = BlogSummaryOutput & {
 export const toSummaryOutput = (blog: BlogSummary): BlogSummaryOutput => ({
   id: blog.id,
   title: blog.title,
+  summary: blog.summary,
   status: blog.status,
   publishedAt: blog.publishedAt?.toISOString() ?? null,
   views: blog.views,

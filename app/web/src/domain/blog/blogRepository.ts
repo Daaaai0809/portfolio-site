@@ -40,6 +40,11 @@ export interface IBlogRepository {
    * 存在しないタグを指定したら UnknownTagError を投げる (何も保存しない)
    */
   update(blog: Blog): Promise<Blog | undefined>;
+  /**
+   * 生成した要約を保存する (編集日は変えない)
+   * @param body 要約の元にした本文。生成している間に本文が編集されていたら、何も保存しない
+   */
+  saveSummary(id: string, summary: string, body: string): Promise<void>;
   /** ブログを削除し、削除したブログを返す (タグとの紐づけも消える)。存在しなければ undefined */
   delete(id: string): Promise<Blog | undefined>;
 }

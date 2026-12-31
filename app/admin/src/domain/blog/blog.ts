@@ -20,6 +20,8 @@ export type BlogContent = {
 export type BlogSummary = {
   readonly id: string;
   readonly title: string;
+  /** AI で生成した要約。null = まだ生成していない */
+  readonly summary: string | null;
   readonly status: PublishStatus;
   /** 投稿日 (初回の公開日時)。null = 一度も公開していない */
   readonly publishedAt: Date | null;
@@ -41,6 +43,7 @@ export type BlogProps = Omit<BlogSummary, "tags"> & {
 export class Blog {
   readonly #id: string;
   #title: string;
+  readonly #summary: string | null;
   #body: string;
   #status: PublishStatus;
   readonly #publishedAt: Date | null;
@@ -52,6 +55,7 @@ export class Blog {
   constructor(props: BlogProps) {
     this.#id = props.id;
     this.#title = props.title;
+    this.#summary = props.summary;
     this.#body = props.body;
     this.#status = props.status;
     this.#publishedAt = props.publishedAt;
@@ -70,6 +74,11 @@ export class Blog {
   }
   set title(value: string) {
     this.#title = value;
+  }
+
+  /** AI で生成した要約。公開したときに web (サービス層) が生成する。null = まだ生成していない */
+  get summary(): string | null {
+    return this.#summary;
   }
 
   get body(): string {

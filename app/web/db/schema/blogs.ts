@@ -17,6 +17,8 @@ export const blogs = sqliteTable(
     title: text("title").notNull(),
     /** 本文 (Markdown) */
     body: text("body").notNull(),
+    /** AI で生成した要約。未設定 = まだ生成していない (本文を編集すると未設定に戻し、生成し直す) */
+    summary: text("summary"),
     /** 公開状態 */
     status: text("status", { enum: blogStatuses }).notNull(),
     /** 投稿日。初回公開時にサービス層で設定する。未設定 = 一度も公開していない */
