@@ -8,6 +8,7 @@ const blog = (overrides: Partial<ConstructorParameters<typeof Blog>[0]> = {}) =>
     id: "0193b2c4-0000-7000-8000-000000000001",
     title: "タイトル",
     body: "本文",
+    summary: "要約",
     status: "draft",
     publishedAt: null,
     views: 0,
@@ -18,6 +19,14 @@ const blog = (overrides: Partial<ConstructorParameters<typeof Blog>[0]> = {}) =>
   });
 
 describe("Blog", () => {
+  test("本文が変わったら要約を捨て、本文が同じならほかの項目を変えても残す", () => {
+    const edited = blog();
+    edited.content = { ...edited.content, title: "変更後", status: "published" };
+    expect(edited.summary).toBe("要約");
+    edited.content = { ...edited.content, body: "変更後の本文" };
+    expect(edited.summary).toBeNull();
+  });
+
   test("フィールドは外から直接参照できず、アクセサ経由で読み書きする", () => {
     const entity = blog();
     expect(Object.keys(entity)).toEqual([]);

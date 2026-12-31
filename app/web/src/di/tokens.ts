@@ -8,6 +8,10 @@ export const TOKENS = {
   STORAGE_BUCKET: Symbol.for("STORAGE_BUCKET"),
   /** ファイルの配信 URL のベース (R2 のカスタムドメイン) */
   ASSETS_BASE_URL: Symbol.for("ASSETS_BASE_URL"),
+  /** Workers AI の binding */
+  AI: Symbol.for("AI"),
+  /** Workers AI を呼び出すときに介する AI Gateway の ID */
+  AI_GATEWAY_ID: Symbol.for("AI_GATEWAY_ID"),
   CAREER_REPOSITORY: Symbol.for("CAREER_REPOSITORY"),
   STORAGE: Symbol.for("STORAGE"),
   CAREER_INTERACTOR: Symbol.for("CAREER_INTERACTOR"),
@@ -25,6 +29,7 @@ export const TOKENS = {
   PRODUCT_INTERACTOR: Symbol.for("PRODUCT_INTERACTOR"),
   PRODUCT_CONTROLLER: Symbol.for("PRODUCT_CONTROLLER"),
   BLOG_REPOSITORY: Symbol.for("BLOG_REPOSITORY"),
+  BLOG_SUMMARIZER: Symbol.for("BLOG_SUMMARIZER"),
   BLOG_INTERACTOR: Symbol.for("BLOG_INTERACTOR"),
   BLOG_CONTROLLER: Symbol.for("BLOG_CONTROLLER"),
   MEDIA_REFERENCE_REPOSITORY: Symbol.for("MEDIA_REFERENCE_REPOSITORY"),

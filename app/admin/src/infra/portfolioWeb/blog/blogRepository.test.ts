@@ -14,6 +14,7 @@ const AT = new Date("2026-12-01T00:00:00.000Z");
 const record = {
   id: ID,
   title: "タイトル",
+  summary: "要約",
   status: "draft" as const,
   publishedAt: null,
   views: 0,
@@ -43,6 +44,7 @@ describe("BlogRepository", () => {
     expect(list.ok && list.data.items[0]).toEqual({
       id: ID,
       title: "タイトル",
+      summary: "要約",
       status: "draft",
       publishedAt: null,
       views: 0,
@@ -53,6 +55,7 @@ describe("BlogRepository", () => {
     const one = await repository.findById(ID);
     expect(one.ok && one.data.createdAt).toEqual(AT);
     expect(one.ok && one.data.body).toBe("本文");
+    expect(one.ok && one.data.summary).toBe("要約");
   });
 
   test("編集はブログの内容 (タグは ID) を渡す", async () => {

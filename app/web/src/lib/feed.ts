@@ -33,14 +33,20 @@ const toRssItem = ({ id, title, publishedAt, tags }: BlogFeedEntry, origin: stri
   categories: tags.map(({ name }) => name),
 });
 
-/** ブログの一覧のフィード (本文は載せない) */
-export const blogListFeed = (blogs: readonly BlogFeedEntry[], origin: string): string =>
+/** ブログの一覧のフィード (本文は載せず、要約があれば載せる) */
+export const blogListFeed = (
+  blogs: readonly (BlogFeedEntry & { summary: string | null })[],
+  origin: string,
+): string =>
   toRssXml({
     title: PAGE_OGP.blog.title,
     description: PAGE_OGP.blog.description,
     url: origin + BLOG_LIST_PATH,
     feedUrl: origin + BLOG_FEED_PATH,
-    items: blogs.map((blog) => toRssItem(blog, origin)),
+    items: blogs.map((blog) => ({
+      ...toRssItem(blog, origin),
+      description: blog.summary ?? undefined,
+    })),
   });
 
 /** ブログの記事のフィード (その記事 1 件だけを、本文の全文つきで載せる) */

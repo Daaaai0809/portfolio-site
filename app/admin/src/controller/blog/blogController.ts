@@ -40,6 +40,7 @@ const toFormInput = (body: unknown): BlogFormInput => ({
 const toSummaryResponse = (blog: BlogSummaryOutput): BlogSummaryResponse => ({
   id: blog.id,
   title: blog.title,
+  summary: blog.summary,
   status: blog.status,
   publishedAt: blog.publishedAt,
   views: blog.views,

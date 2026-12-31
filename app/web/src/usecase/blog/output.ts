@@ -6,6 +6,8 @@ import { blogOgImagePath } from "../../domain/ogImage/ogImage";
 export type BlogSummaryOutput = {
   id: string;
   title: string;
+  /** AI で生成した要約。null = まだ生成していない */
+  summary: string | null;
   status: PublishStatus;
   /** 投稿日 (初回の公開日時)。null = 一度も公開していない */
   publishedAt: Date | null;
@@ -28,6 +30,7 @@ export type BlogOutput = BlogSummaryOutput & {
 export const toSummaryOutput = (blog: Blog): BlogSummaryOutput => ({
   id: blog.id,
   title: blog.title,
+  summary: blog.summary,
   status: blog.status,
   publishedAt: blog.publishedAt,
   views: blog.views,

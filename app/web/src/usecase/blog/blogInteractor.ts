@@ -14,7 +14,13 @@ import {
 } from "@portfolio/schema";
 import { inject, injectable } from "inversify";
 import { TOKENS } from "../../di/tokens";
-import { type Blog, newBlog, UnknownTagError } from "../../domain/blog/blog";
+import type { IAiClient } from "../../domain/ai/aiClient";
+import {
+  type Blog,
+  type BlogSummarySource,
+  newBlog,
+  UnknownTagError,
+} from "../../domain/blog/blog";
 import type { IBlogRepository } from "../../domain/blog/blogRepository";
 import { isBot } from "../../domain/blog/bot";
 import type { IUnusedMediaRemover } from "../media";
@@ -42,6 +48,11 @@ export interface IBlogInteractor {
    * 本文から外したメディアは、ほかの本文で使われていなければ削除する
    */
   update(id: string, input: BlogContentInput): Promise<Result<BlogOutput>>;
+  /**
+   * 公開済みで要約がまだないブログの要約を生成して保存する (下書き・要約があるブログには何もしない)
+   * 時間がかかるため、ブログを保存した応答を返した後に呼び出す
+   */
+  generateSummary(id: string): Promise<Result<null>>;
   /** ブログを物理削除する (タグとの紐づけも消える)。本文のメディアも、ほかの本文で使われていなければ削除する */
   delete(id: string): Promise<Result<null>>;
 }
@@ -59,6 +70,7 @@ export class BlogInteractor implements IBlogInteractor {
   constructor(
     @inject(TOKENS.BLOG_REPOSITORY) private readonly blogs: IBlogRepository,
     @inject(TOKENS.UNUSED_MEDIA_REMOVER) private readonly unusedMedia: IUnusedMediaRemover,
+    @inject(TOKENS.BLOG_SUMMARIZER) private readonly summarizer: IAiClient<BlogSummarySource>,
   ) {}
 
   async list(
@@ -134,6 +146,16 @@ export class BlogInteractor implements IBlogInteractor {
     if (!blog) return notFound();
     await this.unusedMedia.removeUnused(previousBody, blog.body);
     return ok(toOutput(blog));
+  }
+
+  async generateSummary(id: string): Promise<Result<null>> {
+    const blog = isId(id) ? await this.blogs.findById(id) : undefined;
+    if (!blog) return notFound();
+    if (!blog.isPublished || blog.summary !== null) return ok(null);
+    const { title, body } = blog;
+    const summary = await this.summarizer.generate({ title, body });
+    await this.blogs.saveSummary(id, summary, body);
+    return ok(null);
   }
 
   async delete(id: string): Promise<Result<null>> {

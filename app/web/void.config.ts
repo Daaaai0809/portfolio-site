@@ -21,6 +21,8 @@ type TargetConfig = {
   databaseId: string;
   bucket: string;
   assetsBaseUrl: string;
+  /** Workers AI を呼び出すときに介する AI Gateway の ID (ダッシュボードで作成しておく) */
+  aiGatewayId: string;
 };
 
 const targets = {
@@ -33,6 +35,8 @@ const targets = {
     bucket: "portfolio-assets",
     // NOTE: ローカルは Vite の dev サーバーの /assets (routes/assets/[...key].dev.ts がローカルの R2 から配信する) を使う
     assetsBaseUrl: "http://localhost:5173/assets",
+    // NOTE: Workers AI はローカルで動かせず、実際のアカウントの AI Gateway を使う
+    aiGatewayId: "portfolio-web-dev",
   },
   dev: {
     name: "portfolio-web-dev",
@@ -44,6 +48,7 @@ const targets = {
     bucket: "portfolio-assets-dev",
     // NOTE: R2 (portfolio-assets-dev) のカスタムドメイン
     assetsBaseUrl: "https://dev-cdn.kabos-dev.com",
+    aiGatewayId: "portfolio-web-dev",
   },
   production: {
     name: "portfolio-web",
@@ -54,6 +59,7 @@ const targets = {
     bucket: "portfolio-assets",
     // NOTE: R2 (portfolio-assets) のカスタムドメイン
     assetsBaseUrl: "https://cdn.kabos-dev.com",
+    aiGatewayId: "portfolio-web",
   },
 } satisfies Record<Target, TargetConfig>;
 
@@ -89,6 +95,7 @@ export default defineConfig({
     vars: {
       // NOTE: 画像 (R2) の配信 URL のベース
       ASSETS_BASE_URL: target.assetsBaseUrl,
+      AI_GATEWAY_ID: target.aiGatewayId,
     },
   },
   // NOTE: binding 名は HonoX のときと同じ (DB / BUCKET) にする
@@ -113,6 +120,8 @@ export default defineConfig({
         migrations_dir: "./db/migrations",
       },
     ],
+    // NOTE: ブログの要約の生成に使う
+    ai: { binding: "AI" },
     r2_buckets: [{ binding: "BUCKET", bucket_name: target.bucket }],
   },
 });

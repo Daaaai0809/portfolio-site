@@ -5,6 +5,8 @@ export type RssItem = {
   url: string;
   publishedAt: Date | null;
   categories: readonly string[];
+  /** 要約 (プレーンテキスト)。省略すると載せない */
+  description?: string;
   /** 本文の HTML。省略すると載せない */
   contentHtml?: string;
 };
@@ -34,7 +36,14 @@ const escapeXml = (value: string): string =>
 
 const element = (name: string, value: string): string => `<${name}>${escapeXml(value)}</${name}>`;
 
-const toItem = ({ title, url, publishedAt, categories, contentHtml }: RssItem): string =>
+const toItem = ({
+  title,
+  url,
+  publishedAt,
+  categories,
+  description,
+  contentHtml,
+}: RssItem): string =>
   [
     "<item>",
     element("title", title),
@@ -43,6 +52,7 @@ const toItem = ({ title, url, publishedAt, categories, contentHtml }: RssItem): 
     // NOTE: toUTCString は RSS の日時の形式 (RFC 822) で返す
     ...(publishedAt ? [element("pubDate", publishedAt.toUTCString())] : []),
     ...categories.map((category) => element("category", category)),
+    ...(description === undefined ? [] : [element("description", description)]),
     // NOTE: HTML は CDATA にせずエスケープする (本文に ]]> があっても壊れない)
     ...(contentHtml === undefined ? [] : [element("content:encoded", contentHtml)]),
     "</item>",
