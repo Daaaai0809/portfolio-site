@@ -168,6 +168,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "reflect-metadata": "^0.2.2",
+    "three": "^0.188.0",
     "void": "catalog:",
     "zod": "^4.6.7"
   },
@@ -179,6 +180,7 @@
     "@types/bun": "^1.5.0",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/three": "^0.188.0",
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "miniflare": "^5.20261208.1",
     "storybook": "^11.0.6",
