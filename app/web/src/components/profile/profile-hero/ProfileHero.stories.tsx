@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import DriftBackground from "../drift-background/drift-background";
 import { ProfileHero } from "./profile-hero";
 
 /**
@@ -11,6 +12,7 @@ const meta = {
   title: "Profile/ProfileHero",
   component: ProfileHero,
   parameters: { layout: "fullscreen" },
+  args: { background: <DriftBackground /> },
 } satisfies Meta<typeof ProfileHero>;
 
 export default meta;

@@ -4,6 +4,7 @@ import { HEADER_SPACE } from "./site-header.css";
 
 /** 1 画面分の高さのセクション。背景はベースカラーの紫のグラデーション (テーマによらず固定) */
 export const section = style({
+  position: "relative",
   display: "grid",
   // NOTE: カードの幅 (min(100%, 60rem)) を画面の幅で決めるため、列の幅を固定する (auto だと中身の幅に引っ張られてはみ出す)
   gridTemplateColumns: "minmax(0, 1fr)",
@@ -18,8 +19,16 @@ export const section = style({
   containerType: "inline-size",
 });
 
-/** 明るいカード (左に文字、右に画像)。狭い画面では画像を上、文字を下に並べる */
+/**
+ * 背景の装飾の枠 (セクションいっぱいに重ねる)
+ * NOTE: island は Void が要素で包むため、そのまま置くとグリッドの行が増えてカードが中央からずれる
+ */
+export const background = style({ position: "absolute", inset: 0, overflow: "hidden" });
+
+/** 半透明のカード (左に文字、右に画像)。狭い画面では画像を上、文字を下に並べる */
 export const card = style({
+  // NOTE: 背景の装飾 (position: absolute) より手前に置く
+  position: "relative",
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr) auto",
   gridTemplateAreas: '"text image"',
@@ -30,7 +39,8 @@ export const card = style({
   // NOTE: ダークモードでもグラデーションの濃い部分 (950) とカードの境目がわかるよう、枠線を付ける
   border: `1px solid ${vars.color.border}`,
   borderRadius: vars.radius.xl,
-  backgroundColor: vars.color.surface,
+  // NOTE: 後ろを走る車が透けて見えるよう、半透明にする (文字が読める濃さにとどめる)
+  backgroundColor: `color-mix(in oklab, ${vars.color.surface} 78%, transparent)`,
   boxShadow: vars.shadow.lg,
   "@container": {
     "(max-width: 40rem)": {
