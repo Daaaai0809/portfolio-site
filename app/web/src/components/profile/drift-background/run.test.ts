@@ -30,12 +30,12 @@ const plan = (
   turn: 1 | -1 = -1,
   variation: DriftRun["variation"] = { start: 0.3, end: 0.5, middle: 0.5 },
 ) => planRun({ pattern, direction: 1, turn, variation }, road);
-const PATTERNS: DriftPattern[] = ["drift", "transition", "spin", "tandem"];
+const PATTERNS: DriftPattern[] = ["drift", "transition", "spin", "tandem", "tandem-transition"];
 
 describe("pickRun", () => {
-  test("10% で追走", () => {
-    expect(pickRun(sequence(0)).pattern).toBe("tandem");
-    expect(pickRun(sequence(0.099)).pattern).toBe("tandem");
+  test("10% で追走、そのうち半分が振っ返し", () => {
+    expect(pickRun(sequence(0, 0.49)).pattern).toBe("tandem-transition");
+    expect(pickRun(sequence(0.099, 0.5)).pattern).toBe("tandem");
   });
 
   test("30% で振っ返し、そのうち 30% がスピン", () => {
@@ -49,15 +49,21 @@ describe("pickRun", () => {
     expect(pickRun(sequence(0.999)).pattern).toBe("drift");
   });
 
-  test("全体では 通常 60% / 振っ返し 21% / スピン 9% / 追走 10% になる", () => {
-    const count = { drift: 0, transition: 0, spin: 0, tandem: 0 };
+  test("全体では 通常 60% / 振っ返し 21% / スピン 9% / 追走 5% / 追走の振っ返し 5% になる", () => {
+    const count = { drift: 0, transition: 0, spin: 0, tandem: 0, "tandem-transition": 0 };
     const steps = 100;
     for (let i = 0; i < steps; i++) {
       for (let j = 0; j < steps; j++) {
         count[pickRun(sequence((i + 0.5) / steps, (j + 0.5) / steps)).pattern]++;
       }
     }
-    expect(count).toEqual({ drift: 6000, transition: 2100, spin: 900, tandem: 1000 });
+    expect(count).toEqual({
+      drift: 6000,
+      transition: 2100,
+      spin: 900,
+      tandem: 500,
+      "tandem-transition": 500,
+    });
   });
 
   test("左右どちらからも来る", () => {
@@ -140,6 +146,21 @@ describe("samplePose", () => {
     }
   });
 
+  test("追走の 2 台目は、1 台目より少し内側のラインを通る", () => {
+    for (const turn of TURNS) {
+      for (const variation of VARIATIONS) {
+        const target = plan("tandem", turn, variation);
+        for (const rate of [-1, -0.5, 0, 0.5, 1]) {
+          const x = target.halfLength * rate;
+          // NOTE: 曲がる向き (turn) の側が、コーナーの内側
+          const offset = (target.pathAt(x, 1).z - target.pathAt(x, 0).z) * target.turn;
+          expect(offset).toBeGreaterThanOrEqual(0.7 - 1e-9);
+          expect(offset).toBeLessThanOrEqual(1.5 + 1e-9);
+        }
+      }
+    }
+  });
+
   test("上端の近くでは手前へ、下端の近くでは奥へ曲がる", () => {
     const turnAt = (turn: 1 | -1, middle: number) =>
       plan("drift", turn, { start: 0.5, end: 0.5, middle }).turn;
@@ -149,7 +170,7 @@ describe("samplePose", () => {
 
   test("振っ返しは、曲がる向きと車体の向きが途中で反対になる", () => {
     const target = plan("transition");
-    const curve = (x: number) => target.pathAt(x + 0.1).slope - target.pathAt(x - 0.1).slope;
+    const curve = (x: number) => target.pathAt(x + 0.1, 0).slope - target.pathAt(x - 0.1, 0).slope;
     const half = target.halfLength / 2;
     expect(Math.sign(curve(-half))).toBe(-Math.sign(curve(half)));
     const start = samplePose(target, 0, 0).slip;
@@ -157,6 +178,25 @@ describe("samplePose", () => {
     expect(Math.abs(start)).toBeGreaterThan(0.5);
     expect(Math.abs(end)).toBeGreaterThan(0.5);
     expect(Math.sign(start)).toBe(-Math.sign(end));
+  });
+
+  test("追走の振っ返しは、2 台とも同じ所で続けて切り返し、2 台目は前後とも内側を通る", () => {
+    for (const turn of TURNS) {
+      const target = plan("tandem-transition", turn);
+      const switchTime = (car: number) => {
+        const sign = Math.sign(samplePose(target, car, 0).slip);
+        let time = 0;
+        while (Math.sign(samplePose(target, car, time).slip) === sign) time += 1 / 120;
+        return time;
+      };
+      expect(samplePose(target, 0, switchTime(0)).x).toBeCloseTo(0, 0);
+      expect(samplePose(target, 1, switchTime(1)).x).toBeCloseTo(0, 0);
+      expect(switchTime(1)).toBeGreaterThan(switchTime(0));
+
+      const offset = (x: number) => (target.pathAt(x, 1).z - target.pathAt(x, 0).z) * turn;
+      expect(offset(-target.halfLength / 2)).toBeGreaterThanOrEqual(0.7);
+      expect(offset(target.halfLength / 2)).toBeLessThanOrEqual(-0.7);
+    }
   });
 
   test("スピンは 1 回転し、進む向きを向いて走り去る", () => {
