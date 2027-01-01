@@ -11,6 +11,9 @@ import ProductCarousel from "../src/components/product/product-carousel/product-
 import { AboutSection } from "../src/components/about/about-section/about-section";
 import HomeReveal from "../src/components/home/home-reveal/home-reveal" with { island: "load" };
 import HomeScroll from "../src/components/home/home-scroll/home-scroll" with { island: "load" };
+import DriftBackground from "../src/components/profile/drift-background/drift-background" with {
+  island: "load",
+};
 import { ProfileHero } from "../src/components/profile/profile-hero/profile-hero";
 import * as styles from "../src/styles/home.css";
 import * as reveal from "../src/styles/reveal.css";
@@ -31,7 +34,7 @@ const CAREER_ID = "career";
 export default function Home({ currentOrg, careers, blogs, products }: Props) {
   return (
     <main className={styles.main}>
-      <ProfileHero id={PROFILE_ID} />
+      <ProfileHero id={PROFILE_ID} background={<DriftBackground />} />
       <div id={SECTIONS_ID} className={`${styles.sections} ${reveal.root}`}>
         <section id={ABOUT_ID} className={styles.section} aria-labelledby="about-heading">
           <h2 id="about-heading" className={`${styles.heading} ${reveal.item}`}>
