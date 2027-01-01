@@ -13,7 +13,10 @@ const meta = {
   component: DriftBackground,
   parameters: { layout: "fullscreen" },
   argTypes: {
-    pattern: { control: "inline-radio", options: ["drift", "transition", "spin", "tandem"] },
+    pattern: {
+      control: "inline-radio",
+      options: ["drift", "transition", "spin", "tandem", "tandem-transition"],
+    },
     direction: { control: "inline-radio", options: [1, -1] },
   },
   render: (args) => <ProfileHero background={<DriftBackground {...args} />} />,
@@ -44,6 +47,11 @@ export const Spin: Story = {
 export const Tandem: Story = {
   name: "追走",
   args: { pattern: "tandem" },
+};
+
+export const TandemTransition: Story = {
+  name: "追走の振っ返し",
+  args: { pattern: "tandem-transition" },
 };
 
 export const Narrow: Story = {
